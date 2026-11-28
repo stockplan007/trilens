@@ -1,0 +1,35 @@
+name: Mirror the Trilens website
+on:
+  schedule:
+    - cron: '37 1,13 * * *'   # about 9:37 am and 9:37 pm Singapore time
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: trilens-mirror
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy the latest website from rsajan/trilens
+        run: |
+          git clone -q --depth 1 https://github.com/rsajan/trilens.git src
+          mkdir _site
+          cp -r src/index.html src/manifest.webmanifest src/sw.js src/assets src/data _site/
+          rm -f _site/data/technical/bundle.local.json _site/data/technical/prices.local.json
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
