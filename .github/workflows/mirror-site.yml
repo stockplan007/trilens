@@ -21,6 +21,24 @@ jobs:
           cp -r src/index.html src/manifest.webmanifest src/sw.js src/assets src/data _site/
           rm -f _site/data/technical/bundle.local.json _site/data/technical/prices.local.json
           touch _site/.nojekyll
+      - name: Apply my layout
+        run: |
+          cat >> _site/assets/css/app.css <<'CSS'
+          /* my layout: chart on top, toolbar and menu at the bottom */
+          .cx-page .cx-toolbar { order: 2; border-bottom: 0; border-top: 1px solid var(--line-soft); }
+          .cx-page .cx-main { order: 1; }
+          .cx-page ~ .banner, .main.wide .banner.warn { display: none; }
+          @media (min-width: 900px) {
+            .shell { padding-left: 0; }
+            .nav { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 60px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; grid-auto-rows: 60px; padding: 0; border-right: 0; border-top: 1px solid var(--line-soft); }
+            .nav a { height: 60px; }
+            .nav a[aria-current="page"]::before { top: 0; bottom: auto; left: 28%; right: 28%; width: auto; height: 3px; border-radius: 0 0 3px 3px; }
+            .main { padding-bottom: 86px; }
+            .main.wide { padding: 0 0 60px; }
+            .cx-page, .tv-page { height: calc(100dvh - var(--head-h) - env(safe-area-inset-top, 0px) - 60px); }
+          }
+          CSS
+          sed -i "s/\(const VERSION = 'trilens-v[0-9]*\)'/\1-bottom1'/" _site/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
