@@ -1,0 +1,2273 @@
+{
+  "_note": "Hand-written from the spec files and script comments in the reversal_strategy and Accumulation_Bot folders. Metrics marked metrics_from are refreshed from the Excel workbooks every time PUBLISH.bat runs; everything else is edited here.",
+  "strategies": [
+    {
+      "id": "v5",
+      "name": "v5 + risk throttle",
+      "family": "Reversal bot: doji or hammer at a 30-day low",
+      "status": "live",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Buys a confirmed reversal off a 30-session low, only when the market is healthy and the stock is above its 200-day average. About 8 signals a year across the whole universe.",
+      "metrics": {
+        "trades": 222,
+        "per_year": 8.2,
+        "win_pct": 60.36,
+        "avg_r": 0.3449,
+        "pf": 1.839,
+        "t_stat": 3.78,
+        "mdd_1pct": -6.79,
+        "cagr20": 4.94,
+        "cells": "4/4",
+        "train_avg_r": 0.3249,
+        "test_avg_r": 0.3688
+      },
+      "entry": [
+        "Pattern bar: its low is the lowest low of the last 30 sessions.",
+        "The pattern bar is a doji (body no more than 10% of its range) or a strict hammer (body at least 5% of range, lower wick at least 2.5 times the body, upper wick no more than half the body, close in the top quarter).",
+        "The next bar closes above the pattern bar's high plus 0.10 times ATR14.",
+        "That confirmation bar closes in the top 30% of its own range.",
+        "RSI14 is at least 45 on the confirmation bar. RSI and ATR are SMA-smoothed, not Wilder, which differs from TradingView.",
+        "The close is above the stock's 200-day SMA.",
+        "Confirmation-bar volume is at least 1.3 times its 20-day average.",
+        "Entry is the next session's open. The confirmation close is never fillable on an end-of-day scanner."
+      ],
+      "exit": [
+        "Stop: the pattern bar's low, with no buffer. Risk (R) is entry minus stop.",
+        "At +1R sell half and move the stop to entry.",
+        "The remaining half exits at +4R. The normal best case is therefore +2.5R, not +4R.",
+        "No trailing stop and no time stop. If one bar touches both stop and target, the stop is assumed.",
+        "Costs of 0.20% round trip are charged in R, so very tight stops pay a lot."
+      ],
+      "filters": [
+        "Regime gate: new entries only while more than 50% of the whole universe trades above its own 200-day average. Each market uses its own breadth.",
+        "At most 5 positions open at once. Extra signals are skipped, not queued.",
+        "Risk throttle: size is halved while v5's own total-R curve is below its 50-day mean. The multiplier is frozen at entry.",
+        "Trade the whole list. Never rank or filter symbols by their past results under this strategy.",
+        "Use it as an overlay: about 0.5% of the account per trade, 0.25% when the throttle is on."
+      ],
+      "verdict": "Chosen under the strictest protocol: selected on 2000-2015, confirmed on an untouched 2016-2026 half, positive in all 4 market and era cells. Without the throttle the drawdown is -9.55% and growth at a 20% drawdown budget is 4.68%. It is too sparse to carry an account alone, so it works as an overlay that is almost uncorrelated with long equity exposure (+0.06).",
+      "caveats": [
+        "The universe uses today's index members projected backward, so older years read optimistically.",
+        "The breadth gate is directionally right but not calibrated.",
+        "Weekly-timeframe signals are scanned but were never backtested and are labelled unvalidated."
+      ],
+      "rejected": [
+        "Resistance-becomes-support filter: no stable edge (t about 0.65) and the sign flips at looser settings.",
+        "Tighter position caps, breadth thresholds and stop-width limits: they cut drawdown only by trading less.",
+        "Releasing the break-even stop: better on the full sample but splits 7.20% and 2.56% across halves, so it is fitted.",
+        "Ranking symbols by past performance: split-half correlation of 0.18 is noise.",
+        "Win rate as an objective: across 1,344 configs it correlates negatively with total profit (r = -0.21)."
+      ],
+      "docs": [
+        "v5-spec"
+      ]
+    },
+    {
+      "id": "v6",
+      "name": "v6 shadow build",
+      "family": "Reversal bot: shorter lookback",
+      "status": "shadow",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "v5 with an 11-session swing low, an RSI floor of 30 and an EMA200 trend filter. Tracked live next to v5 so the two can be compared on real signals.",
+      "metrics": {
+        "trades": 584,
+        "per_year": 21.6,
+        "win_pct": 59.8,
+        "avg_r": 0.302,
+        "t_stat": 5.43,
+        "cagr20": 7.67,
+        "cells": "4/4",
+        "train_avg_r": 0.258,
+        "test_avg_r": 0.354
+      },
+      "entry": [
+        "Pattern bar: its low is the lowest low of the last 11 sessions (v5 uses 30).",
+        "Same doji or strict hammer shape rules as v5.",
+        "Confirmation bar closes above the pattern high plus 0.10 times ATR14 and in the top 30% of its range.",
+        "RSI14 at least 30 (v5 uses 45).",
+        "Close above the 200-day EMA (v5 uses the 200-day SMA).",
+        "Volume at least 1.3 times the 20-day average. Entry at the next session's open."
+      ],
+      "exit": [
+        "Same as v5: stop at the pattern low, half off at +1R with the stop to entry, the rest at +4R.",
+        "No trailing or time stop. Costs 0.20% round trip."
+      ],
+      "filters": [
+        "Same breadth gate and 5-position cap as v5.",
+        "No risk throttle: it was measured on v6 and lowered return at equal drawdown."
+      ],
+      "verdict": "2.6 times the trade frequency of v5 with growth at a 20% drawdown budget of 7.67% against v5's 4.68%, and the hold-out average R (0.354) above the training half (0.258). It has not yet been through v5's full select-early, confirm-late protocol, so v5 stays the live pick.",
+      "caveats": [
+        "Its raw drawdown at 1% risk is larger than v5's because it holds more trades at once, so size it smaller."
+      ],
+      "rejected": [
+        "Waiting 20-30 bars after the swing low before confirming (Reading A): no edge out of sample (hold-out average R -0.0008, t = 1.77).",
+        "RSI at least 30 alone, or an any-of-EMA20/50/200 trend filter alone, on the 30-bar window: both lowered growth at a common drawdown.",
+        "The any-EMA trend filter is the weakest element tested, because the close is above the 20-day EMA most of the time."
+      ],
+      "docs": [
+        "v6-spec"
+      ]
+    },
+    {
+      "id": "logic3",
+      "name": "Logic 3: double bottom and engulfing",
+      "family": "Double bottom, bullish engulfing, EMA cross, breakout",
+      "status": "validated",
+      "status_label": "Validated, not live",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "A second low near the first, a bullish engulfing candle, then a breakout above the latest bullish candle. The only build that has passed the full honest protocol, but not yet put into live scanning. Scored with 2008 and 2020 excluded, the owner's standing convention for this backtest.",
+      "metrics": {
+        "trades": 574,
+        "per_year": 23.0,
+        "win_pct": 51.57,
+        "avg_r": 0.5223,
+        "pf": 2.052,
+        "t_stat": 8.34,
+        "mdd_1pct": -14.93,
+        "cagr20": 15.18,
+        "sharpe": 0.937,
+        "cells": "4/4",
+        "train_avg_r": 0.6004,
+        "test_avg_r": 0.4293
+      },
+      "metrics_from": {
+        "file": "G:\\trading\\new back test\\LOGIC3_SKIP0820_RESULTS.xlsx",
+        "sheet": "summary",
+        "match": {
+          "variant": "VALIDATED"
+        },
+        "map": {
+          "trades": "trades",
+          "per_year": "per_yr",
+          "win_pct": "win_pct",
+          "avg_r": "avg_r",
+          "pf": "PF",
+          "t_stat": "t_stat",
+          "mdd_1pct": "mdd_at_1pct",
+          "cagr20": "cagr_at_20dd",
+          "sharpe": "sharpe",
+          "cells": [
+            "cells_of_4",
+            "{}/4"
+          ],
+          "train_avg_r": "TRAIN_avgR",
+          "test_avg_r": "TEST_avgR"
+        }
+      },
+      "entry": [
+        "A big downtrend into the first bottom: the 40-bar high minus the low is at least 3 ATR and at least 5%, with EMA5 below EMA20 and the close below EMA50.",
+        "A second bottom 1 to 9 candles later within 0.5 ATR of the first, with a bounce of at least 0.5 ATR between them. Adjacent lows (tweezer bottoms) are accepted.",
+        "A bullish engulfing candle, or a dragonfly doji, within 5 bars of the second bottom.",
+        "EMA5 crosses above EMA20 at or within 5 bars after that candle.",
+        "The double bottom retraces 38.2% to 61.8% of the prior 90-bar up-leg.",
+        "A buy-stop rests above the high of the most recent bullish candle for up to 5 bars, and breakout volume must be at least 1.2 times its 20-day average."
+      ],
+      "exit": [
+        "Stop: 0.5 ATR below the lower of the two bottoms. Skip the trade if risk is over 15% of price.",
+        "Target: 2.0R. No break-even move, trail, scale-out or time stop.",
+        "If one bar touches both stop and target, the stop is assumed.",
+        "Costs of 0.20% round trip."
+      ],
+      "filters": [
+        "One position per symbol and at most 8 open at once.",
+        "Size it through the same risk throttle as v5 and v6; its monthly correlation to v6 is only +0.14."
+      ],
+      "verdict": "768 configurations were tested with the grid fixed in advance. Selected on 2000-2015 only and run once on 2016-2026 it returned +0.4253R (a 23% haircut from the +0.5487R selection value, still t = 4.66). A walk-forward from 2010, re-selecting each year, returned +0.4202R over 409 trades using only 5 distinct configs in 19 years. Losing years: 2 of 27. With 2008 and 2020 excluded from scoring (the owner's standing convention for this backtest), the edge gets stronger, not weaker (avg R 0.4929 to 0.5223) -- the other four configs tested the same way (spec, TUNED, TUNED2, TUNED3) mostly got WORSE once those two crash years were dropped, which is the honest signal that this build's edge isn't a crash-reversal artifact the way theirs partly are. This re-scored the chosen config; it did not re-run the TRAIN-only selection itself with those years excluded, which is the next thing to do before sizing real risk on the difference.",
+      "caveats": [
+        "Entry timing is worth about half the edge. Entering at the next open instead of on the intraday buy-stop roughly halves growth, so this needs a resting stop order. Check the fill assumption on real intraday data first.",
+        "The universe is survivorship-biased.",
+        "At about 23 trades a year the live sample takes months to say anything, so paper trade it alongside v5 and v6.",
+        "2008 and 2020 are excluded from every metric above by dropping the trades that exit in those years, not by deleting price bars -- see the 2008/2020 write-up for the full before/after comparison."
+      ],
+      "rejected": [
+        "Any break-even move: the single worst change on the board (+0.75R costs -0.107R).",
+        "3.0R target: strong on training (0.472) and gone on test (0.240).",
+        "Breadth gate on this setup: 0.251 on training, 0.125 on test.",
+        "Lows within 0.30 ATR, a cross within 3 bars, or engulfing strictly after the second bottom: all fitted to training.",
+        "Dragonfly doji as a required bottom shape: only 19 trades.",
+        "Fibonacci zone as a sizing tilt or a ranking rule: no gain in compounding.",
+        "ATR trailing stops and an 8-bar breakout window."
+      ],
+      "docs": [
+        "logic3-spec",
+        "logic3-skip0820-summary"
+      ]
+    },
+    {
+      "id": "s1",
+      "name": "S1: double bottom and engulfing (frozen build)",
+      "family": "Three-strategy study S1/S2/S3",
+      "status": "shadow",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Big downtrend, then a double bottom 10-20 candles apart, a bullish engulfing candle, an EMA5 cross above EMA20, and a break of the recent candle's high. Scanned live and paper-traded.",
+      "metrics": {
+        "trades": 370,
+        "per_year": 13.7,
+        "win_pct": 49.46,
+        "avg_r": 0.7054,
+        "pf": 2.361,
+        "t_stat": 7.74,
+        "mdd_1pct": -12.6,
+        "cagr20": 15.26,
+        "sharpe": 0.826,
+        "cells": "4/4",
+        "train_avg_r": 0.7748,
+        "test_avg_r": 0.6163
+      },
+      "metrics_from": {
+        "file": "{reversal_dir}/S123_FINAL_REPORT.xlsx",
+        "sheet": "Summary",
+        "match": {
+          "build": "S1 tuned"
+        },
+        "map": {
+          "trades": "trades",
+          "per_year": "per_yr",
+          "win_pct": "win_pct",
+          "avg_r": "avg_r",
+          "pf": "PF",
+          "t_stat": "t_stat",
+          "mdd_1pct": "mdd_at_1pct",
+          "cagr20": "cagr_at_20dd",
+          "sharpe": "sharpe",
+          "cells": [
+            "cells_of_4",
+            "{}/4"
+          ],
+          "train_avg_r": "TRAIN_avgR",
+          "test_avg_r": "TEST_avgR"
+        }
+      },
+      "entry": [
+        "Big downtrend into the first bottom, then a double bottom 10 to 20 candles apart with lows within 0.5 ATR.",
+        "A bullish engulfing candle with volume at least 1.2 times the prior bar's.",
+        "EMA5 closes above EMA20.",
+        "A buy-stop above the recent candle's high; the actual fill price is what gets recorded."
+      ],
+      "exit": [
+        "Stop below the double bottom with a 0.10 ATR buffer; skip if risk is over 15%.",
+        "Target: 2.5R. No break-even, trail or scale-out.",
+        "Costs 0.20% round trip."
+      ],
+      "filters": [
+        "Not capped or throttled in the paper-trade book. The study pooled it at 12 positions, so live per-trade R is comparable but portfolio return reads slightly high."
+      ],
+      "verdict": "The table shows the 'S1 tuned' research row, ranked first on the training years. In the 2010-2026 walk-forward the live frozen build was expected to win about 45.4% of trades at +0.56R. The hold-out half is weaker than training (0.62R against 0.77R) but clearly positive.",
+      "caveats": [
+        "Fills happen intraday on a buy-stop, so the same execution risk as Logic 3 applies."
+      ],
+      "rejected": [
+        "The checklist as first written (S1 spec): +0.2267R, about a third of the tuned result.",
+        "Entering at the next open instead of on the stop: +0.57R against +0.71R."
+      ],
+      "docs": []
+    },
+    {
+      "id": "s2",
+      "name": "S2: trend, Fibonacci pullback, dragonfly doji",
+      "family": "Three-strategy study S1/S2/S3",
+      "status": "retired",
+      "status_label": "Not carried forward",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "An uptrend, a retracement into the 50-61.8% Fibonacci band, then a dragonfly doji. Buys the next open. The weakest of the three and left out of the live blend.",
+      "metrics": {
+        "trades": 610,
+        "per_year": 22.6,
+        "win_pct": 41.15,
+        "avg_r": 0.1661,
+        "pf": 1.264,
+        "t_stat": 2.77,
+        "mdd_1pct": -18.93,
+        "cagr20": 3.68,
+        "sharpe": 0.413,
+        "cells": "4/4",
+        "train_avg_r": 0.2425,
+        "test_avg_r": 0.0886
+      },
+      "metrics_from": {
+        "file": "{reversal_dir}/S123_FINAL_REPORT.xlsx",
+        "sheet": "Summary",
+        "match": {
+          "build": "S2 robust"
+        },
+        "map": {
+          "trades": "trades",
+          "per_year": "per_yr",
+          "win_pct": "win_pct",
+          "avg_r": "avg_r",
+          "pf": "PF",
+          "t_stat": "t_stat",
+          "mdd_1pct": "mdd_at_1pct",
+          "cagr20": "cagr_at_20dd",
+          "sharpe": "sharpe",
+          "cells": [
+            "cells_of_4",
+            "{}/4"
+          ],
+          "train_avg_r": "TRAIN_avgR",
+          "test_avg_r": "TEST_avgR"
+        }
+      },
+      "entry": [
+        "An uptrend in the first half of the window.",
+        "A retracement into the 50% to 61.8% Fibonacci band.",
+        "A dragonfly doji, then buy at the next open."
+      ],
+      "exit": [
+        "Structural stop and an R-multiple target, with the same 0.20% costs as the other studies."
+      ],
+      "filters": [
+        "Shared portfolio cap and cost model with S1 and S3."
+      ],
+      "verdict": "The 'robust' version is the only S2 with a positive hold-out, and that edge is nearly gone (test average R 0.0886, t = 1.04). The tuned version scored 0.0588 on the test years.",
+      "caveats": [
+        "Not part of the recommended blend."
+      ],
+      "rejected": [
+        "The checklist as written: +0.2622R but only 173 trades and t = 2.31."
+      ],
+      "docs": []
+    },
+    {
+      "id": "s3",
+      "name": "S3: range break (frozen build)",
+      "family": "Three-strategy study S1/S2/S3",
+      "status": "shadow",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Price ranges at one level for 10-15 candles, then closes outside the zone. Buys the next open on an upside break. Long only, 2R target.",
+      "metrics": {
+        "trades": 694,
+        "per_year": 25.7,
+        "win_pct": 45.24,
+        "avg_r": 0.3136,
+        "pf": 1.55,
+        "t_stat": 5.54,
+        "mdd_1pct": -17.08,
+        "cagr20": 8.87,
+        "sharpe": 0.607,
+        "cells": "4/4",
+        "train_avg_r": 0.3486,
+        "test_avg_r": 0.2594
+      },
+      "metrics_from": {
+        "file": "{reversal_dir}/S123_FINAL_REPORT.xlsx",
+        "sheet": "Summary",
+        "match": {
+          "build": "S3 tuned"
+        },
+        "map": {
+          "trades": "trades",
+          "per_year": "per_yr",
+          "win_pct": "win_pct",
+          "avg_r": "avg_r",
+          "pf": "PF",
+          "t_stat": "t_stat",
+          "mdd_1pct": "mdd_at_1pct",
+          "cagr20": "cagr_at_20dd",
+          "sharpe": "sharpe",
+          "cells": [
+            "cells_of_4",
+            "{}/4"
+          ],
+          "train_avg_r": "TRAIN_avgR",
+          "test_avg_r": "TEST_avgR"
+        }
+      },
+      "entry": [
+        "Price holds the same level for 10 to 15 candles, forming a tight zone.",
+        "A close outside the upper edge of the zone.",
+        "Buy the next session's open."
+      ],
+      "exit": [
+        "Target: 2.0R from a structural stop.",
+        "No break-even, trail or scale-out. Costs 0.20% round trip."
+      ],
+      "filters": [
+        "Long only. The both-directions version at 1:1 scored +0.0357R and was dropped."
+      ],
+      "verdict": "Holds up on the hold-out half (test 0.2594, t = 2.87) and in both markets. A higher-frequency variant ('S3 freq', 849 trades) scored 11.1% growth at a 20% drawdown budget on the test years.",
+      "caveats": [
+        "Edge is smaller in the US (+0.33R) than in India (+0.23R on fewer trades)."
+      ],
+      "rejected": [
+        "Both directions at 1:1: no edge (t = 1.41)."
+      ],
+      "docs": []
+    },
+    {
+      "id": "blend",
+      "name": "S1 + S3 blend (cap 12)",
+      "family": "Three-strategy study S1/S2/S3",
+      "status": "validated",
+      "status_label": "Recommended blend",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Run S1 tuned and S3 frequent together with up to 12 positions open. The headline figure is in-sample; the clean out-of-sample figure from 2010 is lower and is the one to plan around.",
+      "metrics": {
+        "trades": 923,
+        "per_year": 54.3,
+        "win_pct": 43.88,
+        "avg_r": 0.3358,
+        "pf": 1.575,
+        "t_stat": 6.52,
+        "mdd_1pct": -26.91,
+        "cagr20": 12.36,
+        "sharpe": 0.708,
+        "cells": "4/4"
+      },
+      "metrics_from": {
+        "file": "{reversal_dir}/S123_WALKFORWARD.xlsx",
+        "sheet": "FROZEN Summary",
+        "row": 0,
+        "map": {
+          "trades": "trades",
+          "per_year": "per_yr",
+          "win_pct": "win_pct",
+          "avg_r": "avg_r",
+          "pf": "PF",
+          "t_stat": "t_stat",
+          "mdd_1pct": "mdd_at_1pct",
+          "cagr20": "cagr_at_20dd",
+          "sharpe": "sharpe",
+          "cells": [
+            "cells_of_4",
+            "{}/4"
+          ]
+        }
+      },
+      "entry": [
+        "Signals come from the S1 and S3 detectors described above.",
+        "Both run on the same price cache and the same cost model."
+      ],
+      "exit": [
+        "Each leg keeps its own exits: S1 at 2.5R, S3 at 2.0R."
+      ],
+      "filters": [
+        "Up to 12 positions open across both strategies (14 at the peak in the walk-forward).",
+        "The three strategies' returns correlate only about 0.19 with each other."
+      ],
+      "verdict": "The numbers shown are the frozen 2010-2026 out-of-sample run: 923 trades, +0.3358R, 12.36% growth at a 20% drawdown budget, drawdown -26.9% at 1% risk. The in-sample 'recommended' blend scored 16.86% (+0.4131R, t = 9.1, hold-out 0.3887), and the annually re-fitted walk-forward scored 11.41%. Plan around the lower, honest numbers.",
+      "caveats": [
+        "The worst recent stretch: 2025 was -9.4% and 2026 is -5.6% to date in the walk-forward.",
+        "Drawdown at 1% risk is large; size down to about 0.7-0.9% per trade for a 20% drawdown."
+      ],
+      "rejected": [
+        "Annual re-selection of settings (11.41%) did worse than freezing the 2010 settings (13.13%), so constant re-tuning is not helping."
+      ],
+      "docs": []
+    },
+    {
+      "id": "accumulation",
+      "name": "Accumulation Bot v2.3",
+      "family": "Smart-money swing breakout, US and India",
+      "status": "live",
+      "universe": "S&P 500, S&P 400 and Nasdaq-100; Nifty 500",
+      "headline": "Finds stocks that institutions appear to be accumulating, then waits for a tight-base breakout on heavy volume in a confirmed market uptrend. Quality first: few trades, high win rate.",
+      "metrics": {
+        "trades": 67,
+        "per_year": 2.7,
+        "win_pct": 64,
+        "avg_r": 0.6,
+        "pf": 2.64
+      },
+      "entry": [
+        "A. Preliminary: price over $5, daily dollar volume over $20M, tight spread, earnings date known, and SPY or QQQ in an uptrend.",
+        "B. Seven points: price trend, moving-average alignment, relative strength (RS line near its 6-month high and the industry group in the top 30%), up/down volume and accumulation days (shown as support only in version 2), a tight base no deeper than 12%, and sound fundamentals.",
+        "C. Plan: entry within 3% of the pivot, risk no more than 8% of price, reward to risk at least 2:1, no earnings surprise inside the window.",
+        "Breakout volume at least 1.75 times the 20-day average. Grade A+ needs 2 times or more.",
+        "Only buys when the market regime reads Confirmed uptrend (the buy gate)."
+      ],
+      "exit": [
+        "Stop below the base; move to break-even at +1.5R; trail the 21-day EMA; time stop at 60 days.",
+        "Size: 1% account risk per trade (A+ takes 100% of that, A takes 75%), at most 8 positions and 20% in one name."
+      ],
+      "filters": [
+        "India uses the same rules on the Nifty 500 with rupee thresholds (price over Rs 50, turnover over Rs 20 crore).",
+        "Days with no new trading bar are skipped automatically."
+      ],
+      "verdict": "Version 2 raised the win rate from 55% to 64% and profit per trade from +0.28R to +0.60R against version 1, on 200 large caps from 2001 to 2026. A+ only: 40 trades, 68% win, +0.74R, profit factor 3.33.",
+      "caveats": [
+        "That test used a hand-picked list of today's winners with rules chosen on the same data, so confirm on the full universe and paper trade before sizing up.",
+        "The India rules were tuned on US data. Run the backtest on IN first.",
+        "Fundamentals, earnings dates, spreads and institutional data have no free point-in-time history, so they only apply to the live scan, not the backtest."
+      ],
+      "rejected": [
+        "Version 1's looser rules (50th-percentile industry, up/down volume and accumulation days required, 1.5 times volume)."
+      ],
+      "docs": [
+        "acc-readme",
+        "acc-sop"
+      ]
+    },
+    {
+      "id": "revdip",
+      "name": "Revenue trend and price dip",
+      "family": "Screen: growing revenue, oversold price",
+      "status": "candidate",
+      "status_label": "Watch list only",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Looks for companies with a rising revenue record whose share price has dipped 15-40% from its 52-week high and just turned up. Use it as a watch list, not for sizing trades.",
+      "metrics": {},
+      "entry": [
+        "Close is 15% to 40% below its 52-week high.",
+        "RSI14 was at or below 40 within the last 3 sessions, and today is a reversal day (close up and RSI up).",
+        "The market gate: the equal-weight index of that market must be above its 200-day average, otherwise signals are blocked.",
+        "Revenue over the last 5 fiscal years is positive: CAGR above zero and at least 3 of 4 yearly changes up. US uses SEC EDGAR when a contact is set in revenue_dip_config.json, otherwise Yahoo; India uses Yahoo."
+      ],
+      "exit": [
+        "Stop: 2.5 times ATR14, clipped to 5-12% below the close.",
+        "Trail the stop to the highest close minus 3 ATR.",
+        "Exit after 80 trading days.",
+        "Risk 0.75% of equity per trade, position at most 12% of equity."
+      ],
+      "filters": [
+        "Revenue is fetched only for stocks with a dip signal or in the dip zone, then cached for 14 days."
+      ],
+      "verdict": "Tested on 200 US stocks from 2001 to 2026 (today's survivors). With the market filter and ATR exits it earned about 11% a year with a -23% worst drawdown, but did not beat simply holding those stocks. With a stock list chosen only from past data it earned about 5% a year. The revenue filter itself has not been tested yet.",
+      "caveats": [
+        "Screening output only. Do not size real trades from it yet."
+      ],
+      "rejected": [],
+      "docs": []
+    },
+    {
+      "id": "context",
+      "name": "Market context classifier",
+      "family": "Structural pre-filter: what is this stock's chart doing right now",
+      "status": "candidate",
+      "status_label": "Classifier, not a signal",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Tags every stock with one of six structural states -- new ATH breakout, inside a 300-day sideways range, below or above its daily trendline, or pulling back shallow vs. deep inside an uptrend -- before any entry logic is applied to it. Not a buy/sell signal on its own.",
+      "metrics": {},
+      "entry": [
+        "New ATH: today's close exceeds the full-history close high, and that prior high had stood for at least 60 bars (a base, not a level set last week).",
+        "300-day range: no new ATH, and net price progress over the last 300 sessions is under half the range's own width (sideways, not trending).",
+        "Trendline direction: fit a line through the last 3 confirmed swing highs (descending) or swing lows (ascending), a standard causal fractal -- a swing point only confirms 5 bars after it happens, so there is no lookahead.",
+        "Descending trendline: BELOW it is DOWNTREND_INTACT, a close back ABOVE it is DOWNTREND_BREAK.",
+        "Ascending trendline: retracement = (most recent swing high minus today's close) / (that high minus the swing low before it). <=50% is UPTREND_PULLBACK_SMALL, >50% is UPTREND_PULLBACK_DEEP.",
+        "No match (too few confirmed swing points, or neither trendline direction qualifies) is UNCLASSIFIED."
+      ],
+      "exit": [
+        "Not applicable -- this assigns a context tag, it does not open or close positions."
+      ],
+      "filters": [
+        "Evaluated top to bottom, first match wins: NEW_ATH_BREAKOUT, then RANGE_CORRECTION_300D, then the trendline read.",
+        "Runs daily in scan_US.bat / scan_India.bat and writes LATEST_CONTEXT_<market>.json to the scans folder; only the actionable tags (new ATH, downtrend break, small/deep pullback) ship rows to this page -- the sideways and unclassified buckets, usually 70-80% of the universe, show as counts only."
+      ],
+      "verdict": "Reconstructed from a whiteboard sketch on 2026-10-30 and implemented directly -- no backtest behind the tag boundaries yet (the 50% RANGE_PROGRESS_RATIO and the 50% retracement split are textbook defaults, not fitted to this project's own data the way v5/v6 were). Use it to decide which existing bot's signals are worth acting on today, not as a standalone edge.",
+      "caveats": [
+        "RANGE_CORRECTION_300D caught 78% of the US+India universe on the first live run -- the sideways-progress threshold likely needs tightening once checked against known cases.",
+        "A retracement over 100% (seen live on a handful of names) means price broke below the swing low that started the up-leg -- the ascending trendline is stale, treat UPTREND_PULLBACK_DEEP with a >100% figure as a broken trend, not a deep dip.",
+        "Classifies structure only; carries no opinion on entry price, stop or size."
+      ],
+      "rejected": [],
+      "docs": [
+        "context-spec"
+      ]
+    },
+    {
+      "id": "analog",
+      "name": "Analog setup scanner (stage 1 + stages 2-4)",
+      "family": "Context gate, then weekly breakout validated by the stock's own history, 4H trade plan",
+      "status": "candidate",
+      "status_label": "First pass, not yet tuned",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Combines the context classifier above with stages 2-4: for each stock currently tagged a fresh breakout, finds every prior weekly base-and-breakout in its own history, backtests how the retest actually played out each time, and only produces today's entry/stop/target plan if at least 2 of those precedents confirmed. This card is stage 1 AND stages 2-4 run together, not stage 2-4 alone.",
+      "metrics": {},
+      "entry": [
+        "Stage 1 (context gate): the stock's CURRENT market_context.py tag must be NEW_ATH_BREAKOUT or DOWNTREND_BREAK -- the two tags that mean the chart just broke a level today. Everything else (sideways, intact up/downtrend, deep pullback) is excluded before stages 2-4 even run.",
+        "Stage 2 (weekly): a base is 5 consecutive weekly bars whose high-low range stays within 12% of the base's own low; a breakout is the next weekly bar closing above the base's high. Scanned across the stock's full weekly history, each event skips the scan past it so zones never overlap.",
+        "Stage 3 (daily, per historical event): search up to 20 daily bars for the 1st bar whose low comes back within 1% of the broken level, then the first bar after that which closes back above it (confirmation). Entry = next bar's open. Stop = the retest low, discarded as noise if under 0.5% of price. The trade is then walked forward up to 60 bars to see whether it actually hit +2R or the stop first.",
+        "Stage 4 (live): only produced when the stock's MOST RECENT weekly event is currently inside its own retest window (touched the level, not yet confirmed, not yet failed, not timed out) AND at least 2 of its prior events confirmed AND the stage-1 context gate passes. Target is sized off the median R actually achieved by those confirmed analogs, not assumed."
+      ],
+      "exit": [
+        "Stop: the live retest's low.",
+        "Break-even: +1R, the same convention v5/v6 use.",
+        "Target: entry + (median achieved R of the confirmed historical analogs) x risk."
+      ],
+      "filters": [
+        "Stage-1 context gate (NEW_ATH_BREAKOUT or DOWNTREND_BREAK) is a hard requirement, enforced in code -- analog_setup.py calls the same classify_context() function market_context.py uses, not just a run-order assumption.",
+        "Hard gate: fewer than 2 CONFIRMED historical analogs (not just 2 prior base+breakout events) and the setup is not surfaced at all -- a base that occurred before but never completed its own retest isn't evidence this works for this stock.",
+        "Runs daily in scan_US.bat / scan_India.bat, after the context classifier. Writes LATEST_ANALOG_<market>.json."
+      ],
+      "verdict": "Transcribed from a hand-marked-up chart (MINDA CORP LTD) on 2026-10-30 and implemented directly -- no walk-forward or out-of-sample protocol behind it yet, the way v5/v6/logic3 went through. The first version ran stages 2-4 without actually checking the stage-1 context tag and surfaced 22 US + 22 India stocks; adding the real stage-1 gate (2026-10-30) cut that to 1 US (CFG) + 1 India (JSWSTEEL) on the same data -- stage 1 is doing real filtering, not a rubber stamp.",
+      "caveats": [
+        "The whiteboard asked for a 4H chart at stages 3-4; this project has no intraday data pipeline and free sources only cover 60-730 days, far short of what multi-year-old analogs need. Stages 3-4 run on DAILY bars instead -- a fully-automatable proxy, but it loses the finer structure a 4H chart would show inside each daily bar.",
+        "Z_MIN (5 weeks), the 12% base-width cap, the 1% retest tolerance and the 2R backtest target are first-pass defaults, not tuned the way v5/v6's constants were.",
+        "Per-symbol only: a stock with a short or quiet history may never clear the 2-confirmed-analog gate, regardless of how good today's setup looks.",
+        "No position sizing, portfolio cap or regime gate -- unlike v5/v6/logic3, nothing here limits how many of these 44 names could be taken at once."
+      ],
+      "rejected": [],
+      "docs": [
+        "context-spec"
+      ]
+    },
+    {
+      "id": "basebreakout",
+      "name": "Base + breakout scanner (stage 1 + stage 2)",
+      "family": "Context gate, then weekly base-and-breakout detection only -- no backtest",
+      "status": "candidate",
+      "status_label": "Wider candidate list, not a signal",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "The wider screen between the context classifier and the analog scanner: every stock currently tagged a fresh breakout (stage 1) that also has a weekly base-and-breakout within the last 8 weeks (stage 2) -- no retest backtest, no entry/stop/target math, no 2-confirmed-analog gate. Shows what's forming before precedent-validation narrows it down to a trade plan.",
+      "metrics": {},
+      "entry": [
+        "Stage 1 (context gate): the stock's CURRENT market_context.py tag must be NEW_ATH_BREAKOUT or DOWNTREND_BREAK, same as the analog scanner's gate.",
+        "Stage 2 (weekly): a base is 5 consecutive weekly bars whose high-low range stays within 12% of the base's own low; a breakout is the next weekly bar closing above the base's high. Scanned across the stock's full weekly history, each event skips the scan past it so zones never overlap.",
+        "Recency filter: only the stock's MOST RECENT weekly base+breakout counts, and only if it happened within the last 8 weekly bars -- otherwise it's old history, not a current candidate."
+      ],
+      "exit": [
+        "Not applicable -- this is a detection screen, not a trade plan. See the analog scanner above for actual entry/stop/target levels once a setup has enough validated history."
+      ],
+      "filters": [
+        "Both the stage-1 context gate and the stage-2 base+breakout detection are shared code with the context classifier and the analog scanner (classify_context(), find_base_breakout_events()).",
+        "No MIN_ANALOGS gate here -- that's what makes this list wider than the analog scanner's. Cross-reference against the analog scanner card to see which of these already have validated precedent.",
+        "Runs daily in scan_US.bat / scan_India.bat, after the analog scanner. Writes LATEST_BASEBREAKOUT_<market>.json."
+      ],
+      "verdict": "Added 2026-10-30 as a third card between the context classifier (very wide, no stage-2 structure) and the analog scanner (narrow, fully validated). First live run: 23 US + 3 India candidates, against the analog scanner's 1 + 1 on the same data -- confirms this sits where intended, between the two.",
+      "caveats": [
+        "The 8-week recency window is a first-pass default, not tuned.",
+        "No historical win-rate or R:R behind these -- that's deliberately what the analog scanner adds on top of this list.",
+        "Per-symbol only, like the analog scanner: no position sizing, portfolio cap or regime gate."
+      ],
+      "rejected": [],
+      "docs": [
+        "context-spec"
+      ]
+    },
+    {
+      "id": "weinstein",
+      "name": "Weinstein Stage-2 scanner (30-week MA bull market bottom)",
+      "family": "Weekly: Stage 1 base then Stage 2 breakout, read off the 30-week MA",
+      "status": "validated",
+      "status_label": "Backtested, scanned live",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Stan Weinstein's stage analysis on a single 30-week MA: the average has to have been falling, then flatten into a base, before a weekly close back above it (with the MA itself turning up and volume confirming) counts as a Stage-2 breakout. Transcribed from five reference weekly charts with arrows marking the MA's turn, then backtested on this project's own 1,003-name universe.",
+      "metrics": {
+        "trades": 650,
+        "per_year": 26.1,
+        "win_pct": 34.46,
+        "avg_r": 0.8776,
+        "pf": 4.816,
+        "t_stat": 4.34,
+        "mdd_1pct": -15.2,
+        "cagr20": 30.43,
+        "sharpe": 0.536,
+        "cells": "4/4"
+      },
+      "entry": [
+        "Stage 1 base: the 30-week MA was net lower than it was a year (52 weeks) before the base started, then flattened -- at most 3% drift over the 10 weeks right before the breakout.",
+        "Stage 2 cross: a weekly close above the 30-week MA, with the prior week's close at or below it -- a fresh cross, not price already extended above.",
+        "The MA itself has stopped falling: this week's MA value is at or above last week's.",
+        "Breakout-week volume is at least 1.5 times its 10-week average -- Weinstein's own confirmation rule.",
+        "Entry is the following week's open."
+      ],
+      "exit": [
+        "Stop: the lowest low of the 26 weeks before the breakout (the base low), no buffer.",
+        "Exit: the first weekly CLOSE back below the 30-week MA -- the stage reversal itself. No fixed target, no trailing stop, no time stop.",
+        "Costs of 0.20% round trip are charged in R, same as the rest of the reversal bot."
+      ],
+      "filters": [
+        "Indicators are computed on the full continuous weekly series; only the base-flatness and prior-downtrend checks look back from the week before the cross, so there is no look-ahead.",
+        "Runs daily (weekly-bar) in scan_US.bat / scan_India.bat, after the base+breakout scanner. Writes LATEST_WEINSTEIN_<market>.json.",
+        "No market breadth gate, relative-strength filter or position cap yet -- see caveats."
+      ],
+      "verdict": "Built 2026-10-30 from two reference images of weekly charts (five examples) with arrows pointing at the 30-week MA's turn. A 7-variant sweep confirmed the Stage-1 structure is most of the edge: stripping it to a naive 'close crosses a rising 30-week MA' (no prior-downtrend or flattening check, no volume) gave 39x more trades at a third the average R and 12x worse drawdown relative to total return. A tighter stop at the MA instead of the base low looked better on avg R but was 9x worse on drawdown -- same 'tight stop is not free leverage' lesson as v5. Asked to exclude 2008 and 2020 as crash years: 2008 was a genuine drag (14 trades, -5.7R) but 2020 was the single best entry-year in the dataset (48 trades, +102R, ~18% of all-time return -- the COVID V-recovery is the cleanest version of this pattern in the sample), so the live rule excludes neither.",
+      "caveats": [
+        "Weekly stops are wide (median ~18-20% of price) -- size positions for that explicitly, don't risk-size the way a tight daily stop would let you.",
+        "No market breadth gate yet, unlike v5/ema20confirm -- a likely next addition (see docs).",
+        "No relative-strength-vs-index filter yet, even though it's Weinstein's other core screening criterion alongside the stage.",
+        "No position sizing or portfolio cap: with 26 signals/year clustering at real market bottoms, uncapped exposure can stack correlated longs in the same quarter.",
+        "No live track record yet, like basebreakout and ema20confirm."
+      ],
+      "rejected": [
+        "Stop at the MA value instead of the base low: avg R looked better (2.16 vs 0.88) but max drawdown was 9x worse (-148R vs -16R) -- a tight stop inflates R-multiples on both sides.",
+        "Fixed 4R target instead of the MA-cross stage exit: cut total return nearly in half (556R to 291R) -- the edge lives in a small number of trades that run for over a year.",
+        "Excluding 2008 AND 2020 entries as 'crash years': nets negative vs. the unfiltered rule, because 2020's entries were the best cohort in the dataset, not a risk to avoid."
+      ],
+      "docs": [
+        "weinstein-stage2-spec",
+        "weinstein-backtest-2026-10-30"
+      ]
+    },
+    {
+      "id": "ema20confirm",
+      "name": "EMA20 cross + confirm 1.8R",
+      "family": "Reversal bot: EMA20 cross, next-candle confirmation, liquidity-filtered India",
+      "status": "shadow",
+      "status_label": "Scanned live, no live track record yet",
+      "universe": "1,003 names: S&P 500 + Nifty 500, India narrowed to the top 250 by $-volume at scan time",
+      "headline": "Buys the next session's open when a stock's close crosses above its 20 EMA and the next candle confirms above that close, with the market healthy and the stock above its own 200-day average. Started as a chart screenshot on 2026-10-29, then tuned and validated against this project's own universe.",
+      "metrics": {
+        "trades": 743,
+        "per_year": 27.5,
+        "win_pct": 46.16,
+        "avg_r": 0.2584,
+        "pf": 1.464,
+        "t_stat": 5.04,
+        "mdd_1pct": -20.09,
+        "cagr20": 6.81,
+        "sharpe": 0.583,
+        "cells": "4/4",
+        "train_avg_r": 0.265,
+        "test_avg_r": 0.2549
+      },
+      "metrics_from": {
+        "file": "{reversal_dir}/EMA20_CONFIRM_COMBO_VALIDATION.xlsx",
+        "sheet": "Neighbourhood",
+        "match": {
+          "build": "RR=1.8"
+        },
+        "map": {
+          "trades": "trades",
+          "per_year": "per_yr",
+          "win_pct": "win_pct",
+          "avg_r": "avg_r",
+          "pf": "PF",
+          "t_stat": "t_stat",
+          "mdd_1pct": "mdd_at_1pct",
+          "cagr20": "cagr_at_20dd",
+          "sharpe": "sharpe",
+          "cells": [
+            "cells_of_4",
+            "{}/4"
+          ],
+          "train_avg_r": "TRAIN_avgR",
+          "test_avg_r": "TEST_avgR"
+        }
+      },
+      "entry": [
+        "Signal bar: close crosses above the 20 EMA (the prior close was at or below it).",
+        "Confirmation bar: the next candle closes above the signal bar's close.",
+        "Close is above the stock's own 200-day SMA.",
+        "The market's breadth gate is open: more than 50% of the whole universe trades above its own 200-day average (same gate as v5/v6, each market scored separately).",
+        "India only: the symbol is in the top 250 India names by trailing $ volume (close times volume, averaged over the last 500 bars) -- a liquidity proxy; this project has no market-cap feed.",
+        "Entry is the next session's open."
+      ],
+      "exit": [
+        "Stop: entry minus (1.25 times ATR14, plus 5 points). Risk (R) is entry minus stop.",
+        "Target: entry plus 1.8 times risk. No break-even move, trail, scale-out or time stop.",
+        "If one bar touches both stop and target, the stop is assumed.",
+        "Costs of 0.20% round trip are charged in R, same as the rest of the reversal bot."
+      ],
+      "filters": [
+        "Same breadth gate and 5-position cap as v5/v6.",
+        "India universe narrowed to the top 250 by $ volume, recomputed from trailing data at every scan, not a fixed list.",
+        "No risk throttle, unlike v5: not yet measured with one."
+      ],
+      "verdict": "Transcribed from a chart screenshot (VOLTAS LTD, 1D) on 2026-10-29 as a plain EMA20-cross-and-confirm rule with a 1:1.4 target. Unfiltered it backtested flat-to-negative (avg R -0.006 to -0.022 depending on the data snapshot, clearly negative out of sample). The decay traced almost entirely to India post-2015 (avg R -0.107) while the US side stayed stable (+0.016). v5's own trend200 + breadth>50% filters rescued it to modestly positive (avg R +0.036, t=1.06). Seven more filter ideas were then tested against the data and rejected -- see below. Narrowing India to its most liquid 250 names, widening the stop and a neighbourhood sweep of the R:R target did help: the final build (1.25xATR stop, 1.8R target, liquid-250 India) scores avg R +0.2584, t=5.04, PF 1.46, 743 trades 2000-2026, 4 of 4 market-and-era cells positive, with train (+0.265) and test (+0.255) nearly identical -- no sign of the earlier decay. Every neighbour of R:R, ATR multiplier, liquidity cut, trend length and breadth threshold in the sensitivity sweep stayed positive, which is the main reason to trust this more than the first filtered attempt.",
+      "caveats": [
+        "No live track record: this has not been through the months of paper-trading v5/v6/S1/S3 went through before being trusted. Watch it before sizing.",
+        "The liquidity cut is $ volume (close times volume), not true market capitalization -- this project has no free market-cap feed.",
+        "Rolling 3-year windows were checked separately; most are positive, but the newest ones were the softest part of the sample, so treat the most recent months as the part most likely to disappoint.",
+        "Costs, the breadth gate and the position cap are shared with v5/v6 by convention, not re-derived for this rule specifically.",
+        "2026-10-30 multi-timeframe study (see the two cards below and the MTF spec doc): waiting for an hourly intraday breakout before taking this daily entry was tested and made results WORSE (avg R +0.412 on the subset that eventually confirmed intraday, if bought blind at the open, vs +0.136 if you wait for that confirmation and chase the higher price). Keep entering at the next day's open exactly as written above."
+      ],
+      "rejected": [
+        "A percentage-based stop buffer (0.5% of price instead of a flat +5 points): actively harmful, t=-2.38 -- for most of this universe that buffer was far tighter than 5 points, and tight stops lost.",
+        "Confirmation-bar volume at least 1.2 times its 20-day average: average R went negative (t=-0.27).",
+        "RSI14 at least 45 on the confirmation bar: average R dropped to roughly zero (t=-0.06).",
+        "Requiring the confirmation bar to also make a higher high: no real improvement (t=0.21).",
+        "Requiring the confirmation close to clear the signal close by at least 0.15 ATR: improved the full-sample average, but only on the training years -- the post-2015 period got worse, not better.",
+        "Gating this daily entry on weekly-timeframe trend alignment (weekly close > weekly EMA20): only filtered ~5% of trades and made the survivors slightly worse (t 5.01->4.42, PF 1.49->1.43) -- the existing 200-day trend filter already captures most of this.",
+        "Waiting for an hourly intraday breakout above the entry day's opening range before buying: avg R dropped from +0.412 (blind open entry on the same eventually-confirming subset) to +0.136 -- chasing the confirmed price gives back more than the confirmation is worth."
+      ],
+      "docs": [
+        "ema20-tbl-combo",
+        "ema20-tbl-improvements",
+        "ema20-tbl-decay",
+        "ema20-mtf-spec"
+      ]
+    },
+    {
+      "id": "ema20confirmwk",
+      "name": "EMA20 cross + confirm, weekly",
+      "family": "Reversal bot: same rule as EMA20 cross + confirm 1.8R, run on weekly bars",
+      "status": "validated",
+      "status_label": "Validated 2026-10-30, not yet scanned live",
+      "universe": "1,003 names: S&P 500 + Nifty 500, resampled to weekly (week ending Friday)",
+      "headline": "The same EMA20-cross-and-confirm rule as the daily build, run on weekly candles instead: a weekly close crosses above the weekly 20 EMA, the next week confirms above that close, the weekly trend and market breadth must be healthy. A real but weaker secondary edge -- daily stays the primary system.",
+      "metrics": {
+        "trades": 356,
+        "per_year": 13.2,
+        "win_pct": 44.38,
+        "avg_r": 0.2228,
+        "pf": 1.393,
+        "t_stat": 3.02,
+        "mdd_1pct": -27.46,
+        "cagr20": 1.92,
+        "sharpe": 0.288,
+        "cells": "4/4",
+        "train_avg_r": 0.343,
+        "test_avg_r": 0.145
+      },
+      "metrics_from": {
+        "file": "{reversal_dir}/EMA20_CONFIRM_WEEKLY_VALIDATION.xlsx",
+        "sheet": "Summary",
+        "row": 0,
+        "map": {
+          "trades": "trades",
+          "per_year": "per_yr",
+          "win_pct": "win_pct",
+          "avg_r": "avg_r",
+          "pf": "PF",
+          "t_stat": "t_stat",
+          "mdd_1pct": "mdd_at_1pct",
+          "cagr20": "cagr_at_20dd",
+          "sharpe": "sharpe",
+          "cells": [
+            "cells_of_4",
+            "{}/4"
+          ],
+          "train_avg_r": "TRAIN_avgR",
+          "test_avg_r": "TEST_avgR"
+        }
+      },
+      "entry": [
+        "Signal bar: weekly close crosses above the weekly 20 EMA (about 100 trading days).",
+        "Confirmation bar: the next week's close is above the signal week's close.",
+        "Close is above a 40-week SMA (about 200 trading days -- the same /5 scaling this project already uses for weekly breadth, see logic2_scanner.build_regime).",
+        "The market's weekly breadth gate is open: more than 50% of the universe above its own 40-week average, computed on weekly bars.",
+        "Entry is the next week's open. No India liquidity cut (not yet tested on weekly)."
+      ],
+      "exit": [
+        "Stop: entry minus (1.25 times weekly ATR14, plus 5 points) -- same constants as the daily build.",
+        "Target: entry plus 1.8 times risk. Costs 0.20% round trip, same model as every other build here."
+      ],
+      "filters": [
+        "Same breadth-gate convention as v5/v6/daily EMA20confirm, computed on weekly bars.",
+        "5-position concurrency cap, same as the rest of the reversal bot."
+      ],
+      "verdict": "This rule had never been backtested on weekly bars before 2026-10-30 (run_daily_scan.py's own weekly section for v1/v5 has carried a 'not validated' warning for months). It is now validated: 356 trades 2000-2026, t=3.02, PF 1.39, 4 of 4 market-and-era cells positive. It is real but clearly weaker than daily -- the TEST-era t-stat is only 1.54 (barely above noise) and 2025 alone lost -14.84R in the by-year table. Tested as a filter ON TOP of the daily rule (requiring weekly trend alignment for daily entries) and that combination was REJECTED (see the daily card's rejected list) -- weekly works as its own separate, smaller system, not as a daily filter.",
+      "caveats": [
+        "No live scanner yet -- this is a backtest validation only, not wired into run_daily_scan.py's daily output. Treat it the way the project treats a new idea before it earns a scanner: prove it further before building the live plumbing.",
+        "Much thinner evidence than daily: about 13-14 trades a year across the whole 1,003-name universe, so a live track record will take a long time to say anything.",
+        "2024-2026 was weak on both this and the daily build in the same window -- treat it as one shared regime signal, not two separate problems (see the MTF spec doc)."
+      ],
+      "rejected": [
+        "See the daily card's rejected list -- the weekly rule has not had its own separate filter-idea sweep yet, only the cross-timeframe test described there."
+      ],
+      "docs": [
+        "ema20-tbl-weekly",
+        "ema20-mtf-spec"
+      ]
+    },
+    {
+      "id": "ema20confirmhr",
+      "name": "EMA20 cross + confirm, hourly (pilot)",
+      "family": "Reversal bot: same rule as EMA20 cross + confirm 1.8R, literally transplanted to hourly bars",
+      "status": "rejected",
+      "status_label": "Pilot tested 2026-10-30: no edge found",
+      "universe": "~77 liquid names (top ~40 US + ~40 India by trailing $-volume), ~2.2 years of hourly bars (yfinance's live serving window, not this project's 2000-2026 archive)",
+      "headline": "The same EMA20-cross-and-confirm rule, unchanged, run on hourly candles. Does not work as a literal timeframe transplant: the flat +5-point stop buffer and the 0.20% round-trip cost, both tuned for daily price ranges, dominate the much smaller hourly ATR. Kept here as a documented negative result, not a live or shadow build.",
+      "metrics": {
+        "trades": 755,
+        "win_pct": 38.94,
+        "avg_r": -0.026,
+        "pf": 0.962,
+        "t_stat": -0.52,
+        "cells": "1/4"
+      },
+      "metrics_from": {
+        "file": "{reversal_dir}/EMA20_CONFIRM_HOURLY_PILOT.xlsx",
+        "sheet": "Summary",
+        "row": 0,
+        "map": {
+          "trades": "trades",
+          "win_pct": "win_pct",
+          "avg_r": "avg_r",
+          "pf": "PF",
+          "t_stat": "t_stat",
+          "cells": [
+            "cells",
+            "{}/4"
+          ]
+        }
+      },
+      "entry": [
+        "Identical rule to the daily build (EMA20 cross + next-bar confirm + trend filter), just evaluated on hourly bars instead of daily.",
+        "Trend filter scaled by trading hours/day (about 6.5 US, 6.25 India) to approximate the daily rule's 200-session filter.",
+        "No breadth gate: the ~77-symbol pilot pool is too small to build a meaningful market-wide breadth signal."
+      ],
+      "exit": [
+        "Stop: entry minus (1.25 times hourly ATR14, plus 5 points) -- same constants as daily, NOT rescaled for hourly noise.",
+        "Target: entry plus 1.8 times risk. Same 0.20% round-trip cost model as daily."
+      ],
+      "filters": [
+        "None beyond the trend filter -- this is the literal transplant, deliberately not yet redesigned for the timeframe."
+      ],
+      "verdict": "755 trades over a ~2.2-year pilot come back net negative: avg R -0.026, PF 0.96, only 1 of 4 market-x-half-sample cells positive. A sweep of the stop width (ATR_MULT 1.25 to 4.0) found a tempting peak at 3.0x (t=3.0, PF 1.44), but its neighbours (2.5x: t=0.39, 3.5x: t=1.37, 4.0x: t=-0.15) are all much weaker -- a fitted cliff on a 285-trade sample, not a plateau, by this project's own neighbourhood-sweep standard (see the daily card's verdict). Separately, using hourly bars only to time the ENTRY of an already-confirmed daily signal (wait for an intraday breakout, then buy) was also tested and made the daily rule worse, not better (see the daily card's caveats). Do not trade hourly with this rule in either form yet.",
+      "caveats": [
+        "Short sample: ~2.9 years is the most yfinance serves for 1h bars, nowhere near the daily/weekly rule's 26-year, 2000-2026 evidence.",
+        "Small pool: ~77 names vs the full 1,003-name universe, and no breadth gate.",
+        "If a standalone hourly system is wanted later: needs a cost model fit for hourly turnover, an ATR-only stop (drop the flat +5 points), and several years more data before any parameter is trusted -- not a rescaled copy of the daily rule."
+      ],
+      "rejected": [
+        "ATR_MULT swept from 1.25 to 4.0 at RR=1.8: only 3.0 looked good, and it is a cliff, not a plateau (see verdict) -- not adopted.",
+        "Hourly-breakout entry timing on top of the daily signal: avg R dropped from +0.412 (blind open entry) to +0.136 (waiting for the breakout) on the matched subset -- not adopted."
+      ],
+      "docs": [
+        "ema20-tbl-hourly",
+        "ema20-tbl-entrytiming",
+        "ema20-mtf-spec"
+      ]
+    },
+    {
+      "id": "bbladder",
+      "name": "BB Ladder: trough + ascending ladder + breakout",
+      "family": "Bollinger Band bottom-fish: lower-band touch, failed-rally ladder, basis-reclaim breakout",
+      "status": "validated",
+      "status_label": "Backtested, scanned live",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Buys a breakout above a ladder of rising, rejected rally highs that formed after price touched the lower Bollinger Band. Transcribed from a hand-annotated chart on 2026-10-31; the one lever the honest protocol kept is requiring the breakout bar's close, not just its high, back above the Bollinger basis.",
+      "metrics": {
+        "trades": 305,
+        "per_year": 11.7,
+        "win_pct": 53.11,
+        "avg_r": 0.5698,
+        "pf": 2.188,
+        "t_stat": 6.64,
+        "mdd_1pct": -17.24,
+        "cagr20": 7.12,
+        "sharpe": 0.593,
+        "cells": "4/4",
+        "train_avg_r": 0.7196,
+        "test_avg_r": 0.4493
+      },
+      "metrics_from": {
+        "file": "G:/trading/new back test/BB_LADDER_RESULTS_daily.xlsx",
+        "sheet": "variants",
+        "match": {
+          "variant": "+ reclaim basis on breakout bar"
+        },
+        "map": {
+          "trades": "trades",
+          "win_pct": "win_pct",
+          "avg_r": "avg_r",
+          "t_stat": "t_stat",
+          "pf": "PF",
+          "mdd_1pct": "mdd_at_1pct",
+          "cagr20": "cagr_at_20dd",
+          "sharpe": "sharpe",
+          "cells": [
+            "cells_of_4",
+            "{}/4"
+          ],
+          "train_avg_r": "TRAIN_avgR",
+          "test_avg_r": "TEST_avgR"
+        }
+      },
+      "entry": [
+        "Trough: the lowest low of the last 10 bars touches or pierces the lower Bollinger Band (basis = SMA20, band = 2.0x population stdev, TradingView convention), with the basis still falling into the trough so this is a real slide, not noise.",
+        "Ladder: searching up to 60 bars forward, at least 2 pivot highs each strictly higher than the last and each still a failed rally (no more than 0.25 ATR above the basis). A pivot that breaks the ladder rule is skipped, not a reset; a low back below the trough kills the setup.",
+        "Breakout: within 5 bars of the ladder being confirmed, the first bar whose high clears the highest ladder pivot AND whose close is back above the Bollinger basis -- the one lever the honest protocol kept.",
+        "Entry: the trigger price or that bar's open, whichever is higher, so a gap cannot fill cheaper than the actual break."
+      ],
+      "exit": [
+        "Stop: just under the trough low, with a 0.10 ATR buffer. Risk (R) is entry minus stop; skipped if risk is over 20% of price.",
+        "Target: 2.0R, flat. No break-even move, trail, scale-out or time stop -- deliberately, the same prior v5/Logic 3's own lever sweeps carry forward.",
+        "If one bar touches both stop and target, the stop is assumed. Costs of 0.20% round trip."
+      ],
+      "filters": [
+        "One detector, two timeframe presets sharing the same price cache: daily (default) and weekly (W-FRI resample of the same daily bars, same costs).",
+        "Portfolio cap: 8 concurrent positions, oldest-first.",
+        "Hourly is specified, not implemented -- this project has no intraday price source, and Yahoo caps 60-minute history at about 730 days, too short for a real backtest."
+      ],
+      "verdict": "192 pre-declared configs, each backtested once: selected on 2000-2015 only and run once on 2016-2026, this lever returned +0.3121R over 189 trades never seen during selection (t=3.43) -- a real pass, though a steeper haircut from its +0.6038R training value than Logic 3 took. The stronger finding: the plain, fixed reclaim-basis build with every other knob left at the chart's own defaults beats BOTH that train-selected pick and a yearly walk-forward re-selection (+0.5456R / t=5.60 fixed, against +0.3121R selected and +0.4025R walk-forward, over the identical 2008-2026 window). Three independent reads of the data -- the one-at-a-time sweep, the train-only pick, and the fixed build beating its own re-optimised descendants -- agree on the same single lever. Confirmed within noise on a second cache rebuilt straight from the current EOD workbooks, 2.5 months of fresh data later.",
+      "caveats": [
+        "Wired into the daily live scan on 2026-11-21 (daily timeframe only; weekly is not scanned live). No live track record yet -- watch it before sizing, the same caution given to EMA20 cross + confirm and VCP when they went live.",
+        "Weekly is directional only (66-75 trades over 26 years, misses a cell in 3 of 5 variants) -- not run through the honest protocol.",
+        "Hourly has no data behind it yet (see above).",
+        "Not yet checked for monthly-R correlation against v5/v6/Logic 3 -- structurally close to Logic 3's double bottom, so it may not be as diversifying as it looks until that check runs.",
+        "Resistance is frozen at the ladder's highest pivot once armed; it does not ratchet up if a higher pivot prints during the 5-bar wait (unlike Logic 3's dynamic_ref) -- untested, not measured."
+      ],
+      "rejected": [
+        "A volume filter on the breakout bar: -44% of trades for a worse CAGR (2.93% against 7.12%) -- the opposite of Logic 3, where volume helped.",
+        "rr_target, touch_atr and basis_slack_atr away from the chart's own defaults: each looked like an improvement in some single cut of the data and lost on the next one -- exactly what the honest protocol exists to catch.",
+        "The chart's literal 3-pivot ladder as a hard gate: only 9 trades in 26 years across 1,003 names -- real but too rare to filter on; better as a confidence tag on the 2-pivot signal."
+      ],
+      "docs": [
+        "bbladder-spec",
+        "bbladder-validation",
+        "bbladder-results-daily",
+        "bbladder-results-weekly"
+      ]
+    },
+    {
+      "id": "mtf",
+      "name": "MTF Trend Strategy",
+      "family": "Monthly → Weekly → Daily trend alignment, ATR or swing-low exit",
+      "status": "shadow",
+      "status_label": "Scanned live from 2026-11-01, no live track record yet",
+      "universe": "986 names: 500 Nifty + 503 S&P 500 (the 17 dropped from 1,003 had under 260 bars of history)",
+      "headline": "Started from a trader's own annotated chart screenshots (monthly key-level flip, weekly Fibonacci confluence, daily trendline break). Each visual rule was turned into an explicit, testable one, backtested on 26 years of data, then stress-tested with a 60-combination parameter sweep and a first-half-vs-second-half stability check before anything was scanned live.",
+      "metrics": {
+        "trades": 4620,
+        "per_year": 185,
+        "win_pct": 42.2,
+        "avg_r": 0.592,
+        "pf": 2.04,
+        "mdd_1pct": -25.0,
+        "calmar": 109.3
+      },
+      "entry": [
+        "Monthly: close breaks above the trailing 12-month high, and that month's candle is bullish (close above open) and closes above the prior month's close -- the chart's 'key level resistance becomes support, with momentum'.",
+        "Weekly: close above a rising 20-week SMA, weekly RSI14 above 50, price pulled back into the 0.5-0.618 Fibonacci zone of the last 26-week swing within the last 6 weeks, and the latest completed weekly candle is bullish and closes in the top half of its range -- the chart's 'area of confluence'.",
+        "Daily: 3-bar fractal swing detection; the latest confirmed swing low is higher than the one before it AND the latest swing high is higher than the one before it (first higher-high/higher-low), and the close breaks above the swing high that defined the prior down-leg -- the chart's 'trendline broke'.",
+        "Entry is the next session's open, same convention as every other strategy here. The original chart also called for a 4H/1H entry trigger; this project has no intraday data, so two systematic daily-bar proxies were tested and the live scan carries both (see Exit)."
+      ],
+      "exit": [
+        "B (recommended, the one sized live): stop = 2.0 x ATR14, target = entry + 2.0 x stop. The center of a broad, stable plateau found by sweeping 10 ATR multipliers x 6 reward:risk ratios (60 combinations) -- avg R was within 0.6% between the first and second half of the 26-year backtest, and its India/US performance gap was the smallest of anything tested, meaning the edge isn't concentrated in one market.",
+        "A (shown alongside, not sized): stop = the lowest low of the trailing 3 days, target = entry + 3R. This is the single best full-sample number of everything tested (avg R +0.592, Calmar 109 against B's 94), but it decayed 8.6% between the first and second half of history and its win rate collapsed to 11.9% during its worst drawdown (the April-June 2010 Flash Crash window) -- more fragile under stress than B.",
+        "No trailing stop, break-even move or time stop beyond a 90-trading-day cutoff used only in the backtest. If one bar touches both stop and target, the stop is assumed. No commissions or slippage are modelled."
+      ],
+      "filters": [
+        "No regime gate, position cap or risk throttle yet -- unlike v5/v6/logic3, nothing here limits how many of these signals could fire at once.",
+        "The backtest found this is exactly the open problem: up to 303 positions were open at the same time across the full signal set, and the single worst drawdown (Dec 2017-Mar 2018, -47.3R combined) lined up with the February 2018 volatility spike -- one correlated macro shock hitting many open positions together, not many independent bad picks. A concurrent-position cap and a losing-streak cooldown are the top candidates for a version 2."
+      ],
+      "verdict": "Built and tested in one sitting on 2026-10-29/30: an 8,746-trade backtest (both daily-bar entry proxies, 2008 and 2020 excluded) showed a genuine, consistent edge (avg R +0.59, profit factor ~2.1, positive in all 9 market-and-entry slices and all 6 five-year periods). A parameter sweep across the user's own suggested change (replace the discretionary swing-low stop with a pure ATR-based stop and reward:risk target) found a broad, non-spiky plateau around ATR 2.0x-3.0x / RR 1.5-2.5 (Calmar 85-109) rather than one fragile peak, which is the main reason to trust it enough to scan live. The original swing-low approach (A) still has the better backtested number; the ATR approach (B) is the more mechanical, more stable one, which is why it is the one actually sized.",
+      "caveats": [
+        "This is one objective reading of a trader's visual chart annotations ('area of confluence', 'candlestick patterns', 'trendline break'), not a transcription of exact discretionary judgment -- a different, equally reasonable coding of the same screenshots could score differently.",
+        "The daily-bar entry proxies (A and B) stand in for a 4H/1H entry this project cannot backtest or scan live -- there is no free intraday history going back to 2000, and the live scanner only ever sees end-of-day bars.",
+        "Survivorship bias on the US side: the S&P 500 sheet lists today's constituents, so delisted/acquired/bankrupt names are missing from the 2000s-2010s part of the backtest, which flatters the US numbers somewhat.",
+        "No position cap, correlation control or cost model yet (see Filters) -- the live scan can and will flag many names on the same day during a broad market uptrend, exactly the scenario that produced the worst backtested drawdowns.",
+        "No live track record. Watch it the way ema20confirm and v6 are being watched before sizing real money."
+      ],
+      "rejected": [
+        "Stop = 1.25 x ATR14 + a flat 5-point add (the first version of the user's parameter idea): the flat points term is trivial on a $500 stock and catastrophic on a $6 one (split-adjusted history), pushing some stops to 99.7% of the entry price. Dropping the flat add fixed it completely (median stop fell from 9.4% to 2.9% of price).",
+        "The single best grid cell from the 60-combination sweep (ATR 2.0x / RR 2.5, Calmar 101): picking the literal best cell from an in-sample search with no out-of-sample test is exactly how a backtest gets curve-fit. The plateau's center (ATR 2.0x / RR 2.0) was chosen instead, and it is also the most stable of every config tested, which the single best cell was not.",
+        "Reporting drawdown from the first pass of the grid sweep: that version concatenated each symbol's trades in symbol order instead of sorting the whole trade list by actual date, which understated drawdown by up to 3x. Caught by spot-checking the top candidates against a correctly-dated recomputation before anything was trusted."
+      ],
+      "docs": [
+        "mtf-dashboard"
+      ]
+    },
+    {
+      "id": "msr",
+      "name": "Master Support & Resistance Framework",
+      "family": "6-step, 100-point checklist scorer on three timeframe pairings (Hourly/Daily, Daily/Weekly, Weekly/Monthly)",
+      "status": "candidate",
+      "status_label": "Checklist scorer, not backtested -- track its score against real outcomes before trusting it",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Started from a trader's own written checklist (Support/Resistance quality, Market Bias, Area of Value, Confirmation pattern, Risk:Reward, Multi-timeframe Confluence -- each 0-15/0-20 points, 100 total, graded A+ to D) covering three named strategies: Hourly swing (2-10 days, entry on the hour, trend read from Daily), Daily positional (2-8 weeks, entry on the day, trend from Weekly), and Weekly position (2-12 months, entry on the week, trend from Monthly). Unlike every backtested strategy on this page, this one has not been tested against history at all yet -- it is a live mechanical scorer only, built to let the checklist run itself instead of being eyeballed chart by chart.",
+      "metrics": {},
+      "entry": [
+        "Step 1 Support/Resistance (0/5/10/15): swing highs and lows (3-bar fractals) within 1.5% of each other are grouped into one zone; score comes from how many times that zone has been touched (2 touches = 5, 3-4 = 10, 5+ = 15).",
+        "Step 2 Market Bias (0/5/10/15): direction (bullish/bearish/neutral) from the literal checklist rule -- higher-high + higher-low vs lower-high + lower-low on the last two confirmed swings. Strength/quality is read from ADX(14) rather than eyeballed (sideways <15, weak 15-20, clear 20-30, strong 30+), since 'is the trend obvious' isn't otherwise mechanical. Neutral bias is a hard stop -- no direction means no trade, straight from the checklist's own Golden Rule.",
+        "Step 3 Area of Value (0/5/10/15): 0 if price sits away from any level, 5 within 3%, 10 on an actual touch, 15 if the latest bar both touched the zone and closed back away from it (a rejection wick).",
+        "Step 4 Confirmation (0/10/15/20): bullish/bearish engulfing, hammer/shooting star, a strong trend candle, an inside-bar breakout, and a same-direction double bottom/top are all checked on the latest bars; a double top/bottom alone scores 15, any single signal scores 10, a pattern plus a strong candle together scores 20.",
+        "Step 5 Risk:Reward (0/5/10/15): stop = nearest swing low/high in the trailing 10 bars, minus/plus 1x ATR(14) (exactly the checklist's formula). Target is the nearest opposing S&R zone if it clears 1.5R, otherwise a flat 2.5R projection. Scored 0 under 1.5R, 5 at 1.5R, 10 at 2.0R, 15 at 3.0R+.",
+        "Step 6 Multi-timeframe Confluence (0/10/20): compares this timeframe's bias against the next one up (Hourly checks Daily, Daily checks Weekly, Weekly checks Monthly when there's enough history -- Monthly is explicitly optional in the checklist). Same direction on both = 20, either side unclear or the higher timeframe unavailable = 10, opposite directions = 0.",
+        "A symbol only becomes a row in the live scan once its total clears that strategy's own minimum (Hourly 75+, Daily 80+, Weekly 85+, straight from the checklist) -- everything scored below that is computed but dropped, not shown as a weak signal."
+      ],
+      "exit": [
+        "Stop and target come out of Step 5 above (ATR-based stop, nearest-opposing-zone-or-2.5R target) -- the same levels used to score Risk:Reward are the ones reported for the trade.",
+        "No trailing stop, break-even rule, or time stop -- the checklist doesn't specify one for this framework, unlike the position-sizing detail in some of the other strategies here.",
+        "Entry is approximated by the scanned bar's close, same convention used for display (not execution) elsewhere on this page -- the live scanner reports today's/this hour's/this week's setup, not a backtested fill."
+      ],
+      "filters": [
+        "Three independent passes per symbol, not one: Hourly uses 60-minute bars (Yahoo only keeps ~730 days of those) with the Daily chart as its higher timeframe; Daily and Weekly share one ~5-year daily fetch, with Weekly and Monthly built locally by resampling it.",
+        "No regime gate, position cap, correlation control, or cost model of any kind -- this is a per-symbol checklist score, nothing portfolio-level.",
+        "Scheduled alongside the MTF scan -- see scan_US.bat / scan_India.bat in MSR_Strategy/. Writes LATEST_MSR_<market>.json (three strategies in one file) and a dated three-sheet Excel archive."
+      ],
+      "verdict": "Built 2026-11-01 directly from the trader's own 6-step scoring table and three strategy definitions, pasted in full. This is the one strategy on this page shipped with ZERO backtest -- every other live scanner here (MTF, Weinstein, dbpyramid, etc.) went through a historical validation pass first; this one didn't, because the checklist as written is a discretionary scoring rubric, not a single testable entry/exit rule, and turning six judgment calls into six formulas (documented in msr_core.py's own docstring) is itself the thing that needs checking against outcomes before it's trusted. Treat every row as 'the checklist's own math says this', not as a proven edge.",
+      "caveats": [
+        "Not backtested. No win rate, profit factor, or drawdown number exists for this strategy and none should be assumed -- that is exactly the gap the Suggested improvements note below exists to close.",
+        "Several of the checklist's own scoring inputs aren't fully mechanical in the original text (e.g. 'strong rejection zone', 'is the trend obvious') -- the coded version makes a specific, documented choice for each (see msr_core.py's docstring), and a different reasonable reading of the same checklist could score differently, same caveat as the MTF strategy above.",
+        "The Hourly strategy's higher-timeframe check (Daily) and the Weekly strategy's (Monthly, when available) only compare DIRECTION, not strength -- two markets with the same bias but very different trend quality score the same on Step 6.",
+        "Fixed 1.5% zone-clustering tolerance and 3-bar fractal window are shared across all three timeframes (hours, days, weeks) for simplicity; a tolerance tuned per timeframe would likely group zones more sensibly, especially on the Weekly chart.",
+        "No position sizing, portfolio cap, or regime filter -- same gap as the MTF strategy, not yet addressed here either."
+      ],
+      "rejected": [],
+      "docs": [
+        "msr-spec"
+      ]
+    },
+    {
+      "id": "dbpyramid",
+      "name": "Double-bottom pyramid (RSI divergence + trendline + EMA20 + breakout + retest)",
+      "family": "Scaled-in reversal: EMA20 reclaim, then confirmed breakout, then a held retest",
+      "status": "candidate",
+      "status_label": "Backtested 2026-10-31, scanned live from 2026-11-01, no live track record yet",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Started from a trader's own 6-step annotated chart (RSI divergence, a double bottom or inverse head-and-shoulders, a broken descending trendline, an EMA20 reclaim, a break of structure, then a breakout-and-retest), coded into exact rules, backtested on 26 years of daily EOD data, then live-scanned daily. The backtest's own biggest finding: the first tranche alone is a false start two-thirds of the time -- see Verdict.",
+      "metrics": {
+        "trades": 886,
+        "per_year": 34.1,
+        "win_pct": 50.2,
+        "avg_r": 0.071,
+        "pf": 1.14
+      },
+      "entry": [
+        "Pattern: two swing lows (3-bar fractal) 10-180 bars apart, the second within -15%/+4% of the first, separated by a base peak at least 8% above the first low.",
+        "Filter 1, RSI divergence: RSI14 at the second low is higher than RSI14 at the first low (classic bullish divergence).",
+        "Filter 2, trendline break: close above the line connecting the swing high before the first low and the base peak, when that line is descending (if no such line exists, this filter is skipped for that pattern).",
+        "Tranche 1 (25%): first close above the 20 EMA at or after the trendline break.",
+        "Tranche 2 (25%): first close above the base peak after tranche 1 fires -- the chart's 'close above previous LH and make HH'.",
+        "Tranche 3 (50%): after tranche 2, price pulls back to within 3% of the base peak and closes back above it within 5 bars -- the chart's 'breakout and retrace at same level'.",
+        "Live scanner only surfaces a pattern whose tranche-1 EMA reclaim happened in the last 20 trading days, and drops it the moment the stop is breached, so the page never shows a stale or already-invalidated setup."
+      ],
+      "exit": [
+        "Stop: 1% below the second swing low. Trades where that stop is under 2% of the entry price are skipped entirely -- a sub-2% stop is a real risk-sizing problem, not just a backtest edge case: the first version of this backtest let a handful of these through, and the resulting divide-by-near-zero R-multiples (one hit +128R) accounted for more than 100% of the whole backtest's reported profit before the floor was added.",
+        "Target: the base peak plus the pattern's own height (peak minus first low), the standard double-bottom measured move.",
+        "Time stop: 252 trading bars. No break-even move, trail or scale-out modelled.",
+        "No commissions or slippage modelled."
+      ],
+      "filters": [
+        "2008 and 2020 excluded from the backtest by request (crisis years treated as outliers, not representative of normal conditions).",
+        "One position per symbol; no portfolio cap, regime gate or risk throttle yet -- unlike v5/v6/logic3, nothing here limits how many of these could fire at once.",
+        "The live scanner uses yfinance split/dividend-adjusted prices; the backtest used raw (unadjusted) Close/High/Low with a same-day >50% move filter to catch bad prints, so a handful of backtested Indian-market patterns may be bonus-issue artifacts that the live scanner, on adjusted data, will not reproduce."
+      ],
+      "verdict": "886 trades, 2000-2026 ex 2008/2020, 1,003 names: win rate 50.2%, avg R +0.07, profit factor 1.14 -- barely better than breakeven taken as specified, and in India the lifetime drawdown (-52R) dwarfs the lifetime gain (+12R). But splitting by how far each pattern actually got changes the picture completely: patterns that stalled at tranche 1 (33% of all setups, EMA reclaim only, breakout never came) won just 6.4% of the time at -0.52R average -- pure value destruction. Patterns that reached a confirmed breakout (tranche 2 or 3, 67% of setups) won 72.1% of the time at +0.365R average, profit factor 2.36. Treating the EMA reclaim as a watch-alert rather than a funded entry, and only sizing once the breakout confirms, is therefore the single highest-leverage change to this strategy. A second finding: the edge is heavily front-loaded -- pre-2018 confirmed-breakout trades scored +0.40R (PF 2.58); 2018-2026 confirmed-breakout trades scored only +0.10R (PF 1.25) overall, and were a net loser in the US subsample alone (avg R -0.11, PF 0.80, n=22 -- a small sample, a warning sign rather than proof).",
+      "caveats": [
+        "No walk-forward or train/test split was run -- unlike v5/v6/logic3/mtf, this has not been through the full honest protocol yet (select on early years, confirm once on held-out later years never touched during selection).",
+        "The exit rules (stop/target/time-stop) were not specified by the original chart annotations and were chosen by whoever coded this -- a different, equally reasonable choice of exits could score differently.",
+        "The retest requirement (tranche 3) adds only a little over just trading the confirmed breakout alone (+0.38R blended full-pyramid vs +0.16R breakout-only-no-retest in the raw trade split) -- decide deliberately whether waiting for it is worth missing fast breakouts that never pull back.",
+        "Post-2018 performance, especially in the US, is materially weaker than the lifetime average and should not be assumed to carry forward; re-validate on a rolling recent window before sizing real money.",
+        "No live track record yet. Watch it the way ema20confirm, v6 and the MTF strategy are being watched before sizing real money."
+      ],
+      "rejected": [
+        "Trusting the first run's headline number (avg R +0.25, looked profitable): 6 of 927 trades had a stop sitting within 2% (one within 0.1%) of entry, blowing their R-multiples up to +18R/+30R/+128R; those 6 trades alone summed to more than the entire backtest's total profit. Rejected in favor of a hard minimum-stop-distance floor (see Exit), after which the honest number is +0.07R, not +0.25R.",
+        "Sizing tranche-1-only trades at their nominal 25% weight: for R-multiple comparability every trade in this backtest is renormalized to 100% of whatever tranches actually filled, so a tranche-1-only trade's -0.52R average overstates its real portfolio impact (it was only ever a 25% position) -- a straight read of the Verdict's numbers should account for that before concluding tranche 1 alone is this costly in real equity terms."
+      ],
+      "docs": []
+    },
+    {
+      "id": "v4",
+      "name": "v4 scale-out (replaced)",
+      "family": "Reversal bot",
+      "status": "retired",
+      "status_label": "Retired 2026-08-07",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "The live pick until 7 August 2026. Sold 34% at 0.75R with a 4R target and had no per-stock trend filter. Replaced by v5.",
+      "metrics": {
+        "win_pct": 64.9,
+        "avg_r": 0.238
+      },
+      "entry": [
+        "Same pattern and confirmation as v5 but with no 200-day trend filter."
+      ],
+      "exit": [
+        "Sell 34% at +0.75R and move the stop to break-even; the rest to a 4R target."
+      ],
+      "filters": [
+        "Same breadth gate and 5-position cap as v5."
+      ],
+      "verdict": "v5 beat it in the bake-off: 5.95 against 4.66 R a year at a common 20% drawdown, a maximum drawdown of -6.92R against -9.88R, and 4 of 4 market and era cells positive. Grafting the trend filter onto v4's own exit shape lifted the win rate but failed the 4-cell check, so it was rejected.",
+      "caveats": [
+        "Older v4 signals still sit in the paper-trade register, so the code stays."
+      ],
+      "rejected": [],
+      "docs": []
+    },
+    {
+      "id": "logic2-v0",
+      "name": "Logic 2 as first written",
+      "family": "Reversal bot: the starting point",
+      "status": "rejected",
+      "status_label": "Rejected: no edge",
+      "universe": "Watchlist backtest",
+      "headline": "The original code, run exactly as written. It was the baseline that the later versions were built to beat.",
+      "metrics": {
+        "trades": 82,
+        "win_pct": 25.61,
+        "avg_r": -0.0122,
+        "pf": 0.977,
+        "t_stat": -0.09
+      },
+      "metrics_from": {
+        "file": "{reversal_dir}/logic2_output/variant_summary.csv",
+        "match": {
+          "variant": "V0_literal_original"
+        },
+        "map": {
+          "trades": "trades",
+          "win_pct": "win_rate_pct",
+          "avg_r": "avg_r",
+          "pf": "profit_factor",
+          "t_stat": "t_stat"
+        }
+      },
+      "entry": [
+        "A 10-bar exact-equality low window, so the pattern almost never fired.",
+        "The RSI filter was dead code.",
+        "The confirmation bar was re-checked for stop and target, which is look-ahead."
+      ],
+      "exit": [
+        "Fixed target with a break-even shift."
+      ],
+      "filters": [],
+      "verdict": "82 trades, 25.6% win rate and -0.0122R per trade: no edge. Fixing the 30-session low, applying the RSI filter and removing the look-ahead (the 'core' baseline) gave +0.2073R over 1,592 trades, and adding next-open entry, a trend filter and a regime gate eventually produced v5. The full variant table is in the Library.",
+      "caveats": [],
+      "rejected": [
+        "The literal code.",
+        "Entering at the confirmation close, which an end-of-day scanner can never fill."
+      ],
+      "docs": []
+    },
+    {
+      "id": "ema_vcp",
+      "name": "EMA-VCP Positional Strategy",
+      "family": "Weekly -> Daily -> Hourly VCP (volatility contraction pattern), EMA-anchored trade management",
+      "status": "shadow",
+      "status_label": "Backtested and threshold-swept on 26 years; scanned live from 2026-11-01, no live track record yet",
+      "universe": "986 names: 500 Nifty + 503 S&P 500 (same universe as the MTF Trend Strategy)",
+      "headline": "Started from a trader-pasted VCP checklist (Weekly -> Daily -> Hourly multi-timeframe scorecard, 110 points, Elite/A+/B/Watchlist/Reject grading) with every checkbox turned into an explicit formula. Running the checklist's own literal thresholds produced only 16 trades across the whole 26-year universe -- too few to mean anything -- so a threshold sweep was run before anything shipped live. The sweep found the checklist's own Daily-Structure-score gate (>=15/20) is a cliff where the edge collapses outright, not a safety margin; lowering it to >=10 with the breakout-volume requirement at 1.25x (down from the checklist's 1.4x) restores a statistically solid result while keeping the Weekly/Volume/Hourly gates at the checklist's own literal numbers, which tested fine as written.",
+      "metrics": {
+        "trades": 134,
+        "per_year": 5.15,
+        "win_pct": 48.51,
+        "avg_r": 0.6402,
+        "pf": 2.243,
+        "mdd_1pct": -8.34,
+        "t_stat": 3.46
+      },
+      "entry": [
+        "Weekly VCP Analysis (score >=30/40): price above a rising 30-week MA, higher weekly highs and lows, a relative-strength line making new highs against an equal-weight universe benchmark, tight weekly candles with volume drying up -- no market-cap index exists in this project, so RS and the Market Filter below both use the same equal-weight synthetic index + breadth already built for the other strategies here.",
+        "Daily VCP Structure (score >=10/20, lowered from the checklist's own >=15 -- see headline): a base 4-20 weeks old, 3+ progressively smaller contractions, the final one <=5%, volatility (ATR%) trending down.",
+        "Volume Dry-Up (score >=10/15) and Breakout (pivot clarity + volume >=1.25x the 50-day average, close above the base's high): the final contraction's own volume well below average, then a real expansion on the breakout bar.",
+        "Hourly Precision Entry (score >=10/15): on real data this needs intraday bars; the live scanner uses a daily-bar VWAP/EMA20 proxy for now (another strategy on this page, Pullback-Retest MTF, already proved real 60-minute Yahoo bars are available live -- upgrading this strategy's Hourly leg to real hourly data is the next concrete step, not yet done).",
+        "Market Filter: universe breadth (% of names above their own 200-day SMA) > 40%, same house threshold used elsewhere on this page -- no real S&P500/Nifty500 index is cached in this project to check directly."
+      ],
+      "exit": [
+        "Stop = the lower of the final contraction's low and the breakout candle's low.",
+        "Scale out 25% at +10%, 25% at +20%, trail the remaining 50% on the 21-day EMA once both partials are taken; hard stop throughout.",
+        "Also exits on two consecutive daily closes below the 21 EMA."
+      ],
+      "filters": [
+        "Market breadth > 40%.",
+        "Risk (entry to stop) under 8% of entry price."
+      ],
+      "verdict": "134 trades over 26 years (about 5/year across both markets combined), 48.5% win rate, avg R +0.64, profit factor 2.24, t=3.46 -- a real, if infrequent, signal at the swept thresholds. The checklist's own exact Daily-Structure threshold is actively harmful (t collapses to 0.1-1.6 at >=15 across every breakout-volume setting tested), which is the headline finding of the whole exercise: formalizing a discretionary checklist into exact numbers is only useful if each number then gets checked against history, not assumed correct because it came from an experienced trader's own notes.",
+      "caveats": [
+        "No real hourly data backs the Hourly leg -- a daily-bar proxy stands in for it, same caveat as MTF's 4H/1H leg.",
+        "The Market Filter and Strategy 1's relative-strength line both use an equal-weight synthetic index built from this project's own universe, not a real market-cap index -- there is none cached here.",
+        "Only the Daily Structure x breakout-volume gate (2 of 5 dimensions) was swept on a grid; Weekly/Volume/Hourly minimums were only spot-checked, not swept as finely.",
+        "A concurrency cap (20 open positions) paradoxically worsened this backtest's realized drawdown rather than improving it, most likely a small-sample trade-ordering artifact -- flagged, not resolved."
+      ],
+      "rejected": [
+        "The checklist's own literal Daily Structure score minimum (>=15/20) -- empirically destroys the edge rather than protecting it."
+      ],
+      "docs": [
+        "ema_vcp-spec",
+        "ema_vcp-results"
+      ]
+    },
+    {
+      "id": "pbmtf",
+      "name": "Pullback-Retest MTF Swing Strategy",
+      "family": "Weekly -> Daily -> Hourly pullback/retest/entry, each on its own 100-point scorecard, plus a 100-point alignment model that sets position size",
+      "status": "shadow",
+      "status_label": "Weekly+Daily backtested on 26 years; scanned live from 2026-11-01 using REAL hourly bars, no live track record yet",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Started from a trader-supplied 6-stage pullback/retest/entry framework pasted in full, run independently on Weekly, Daily and Hourly bars with its own 100-point scorecard per timeframe, plus a separate Multi-Timeframe Alignment Model (100 pts) that sizes the trade in R. The live scanner uses real hourly bars (not a daily-bar proxy), since free Yahoo data covers about 2 years of 60-minute bars -- more than this strategy's own 1-10 day hourly holding period needs.",
+      "metrics": {
+        "trades": 3212,
+        "per_year": 124,
+        "win_pct": 48.6,
+        "avg_r": 0.111,
+        "pf": 1.32,
+        "mdd_1pct": -32.6,
+        "calmar": 11.0
+      },
+      "entry": [
+        "Stage 1 Trend filter (per timeframe): close above (long) / below (short) a 50-EMA that is itself rising/falling, plus a confirmed higher-high+higher-low (long) or lower-high+lower-low (short) from 3-bar fractal swings. Neither -> no trade on that timeframe.",
+        "Stage 2 Pullback: a fresh confirmed swing high (long) / low (short) that is itself a new extreme anchors the pullback. From there, 2+ consecutive candles against the trend must follow, with the pullback staying on the correct side of the confirmed swing before the anchor (the major structure level).",
+        "Stage 3 Retest zone: once the pullback ends, its own extreme becomes the retest zone -- price must revisit it (within 1%) and the zone must hold.",
+        "Stage 4 Entry trigger: the first candle back in the trend's direction that closes beyond the high/low of the most recent counter-trend candle, after the retest holds. Enter at the next bar's open.",
+        "Weekly Position scorecard (100 pts, 3-12 month hold): EMA/trend (20), HH-HL (20), base breakout (15), pullback length 2-5 candles (10), retest holds (15), reversal candle at support (10), volume expansion (10).",
+        "Daily Swing scorecard (100 pts, 1-8 week hold): daily trend (20), weekly aligned (15), fresh swing (15), 2+ candle pullback (10), volume dry-up (10), retest holds (15), trigger candle (15).",
+        "Hourly Swing scorecard (100 pts, 1-10 day hold): daily trend (20), hourly trend (15), hourly HH-HL (15), 2+ candle pullback (10), retest tested (15), reversal candle (15), real RR >= 2:1 against the nearest structural target (10).",
+        "Multi-Timeframe Alignment Model (100 pts): Weekly uptrend (35), Daily uptrend + active pullback (30), Hourly trigger fired (20), volume expansion (10), RR >= 2 (5). Final Rule: only take a trade at alignment >= 85 AND all three timeframes agreed AND the hourly trigger fires on the latest bar -- the checklist's own claim is this removes 70-80% of low-quality setups."
+      ],
+      "exit": [
+        "Stop = the pullback/structure level minus (long) / plus (short) 1x ATR(14), moved to breakeven the first time the trade reaches +1R.",
+        "T1 = 1.5R, close 50%. T2 = 2.0R, close 25%. Remaining 25% runs to T3 (the prior opposing swing high/low) or exits on a close back across the 50-EMA, or a 40-trading-day time stop (the checklist's own 1-8 week daily holding period), whichever comes first.",
+        "Position size from the Alignment Model's score: 90-100 -> 1.0R, 80-89 -> 0.75R, 70-79 -> 0.5R, under 70 -> no trade."
+      ],
+      "filters": [
+        "Backtest covers Weekly+Daily only (both directions), 2000-2026, 2008 and 2020 excluded -- this project has no free intraday history back to 2000, so the Hourly layer (which carries its own full scorecard and entry trigger, unlike MTF/EMA Positional's intraday layers which are pure entry-timing) is dropped rather than faked with a daily-bar proxy.",
+        "The short side is DISABLED in the live scanner (ALLOW_SHORT = False in pbmtf_scan.py): the backtest found it loses money outright (40 trades, 25% win rate, avg R -0.42, profit factor 0.34) while longs carry the whole edge.",
+        "No concurrent-position cap, correlation control or liquidity filter -- same open gap as every other strategy on this page."
+      ],
+      "verdict": "Built 2026-11-01 directly from the trader's own pasted 6-stage framework and three scorecards. The Weekly+Daily mechanics have a real, positive, consistent edge in both markets (avg R +0.09 to +0.14, profit factor 1.26-1.44) -- entirely on the long side. Two real bugs were found and fixed while building this: a tautological Risk:Reward check (comparing price to a target that is always exactly 2R by construction, so it could never fail) was rewritten to grade against the real nearest structural target instead; and a one-bar lookahead in how a 3-bar fractal swing becomes \"known\" (shared by this project's MTF, EMA Positional and MSR strategies) was fixed here and flagged for backporting.",
+      "caveats": [
+        "The Hourly layer's contribution to the Multi-Timeframe Alignment Model has not been walk-forward tested over any meaningful history -- free hourly data only goes back about 2 years. Treat the backtest numbers above as validating the Weekly+Daily mechanics only; the live scanner's three-way-aligned signal is unproven beyond what accumulates from here forward.",
+        "Short side disabled by default after the backtest showed it loses money -- do not re-enable it without a market-level regime filter or a rebuild.",
+        "\"Strong breakout from base\" and the candlestick/volume checks are this project's own systematized reading of visual checklist items, not a literal transcription -- see PBMTF_STRATEGY_SPEC.md for every one.",
+        "India's EOD archive has patchy/zero Volume data for smaller Nifty 500 names, especially pre-2010 -- every volume-based check silently scores false rather than erroring when that happens.",
+        "No concurrent-position cap or losing-streak cooldown -- pullback-continuation setups are exactly the kind that cluster in a single correlated market move."
+      ],
+      "rejected": [],
+      "docs": [
+        "pbmtf-spec"
+      ]
+    },
+    {
+      "id": "breakretest",
+      "name": "Break & Retest Master Framework",
+      "family": "C.E.S.T model (Conditions / Entry / Stop / Target), 100-point scorer on three timeframe pairings",
+      "status": "shadow",
+      "status_label": "Daily and Weekly backtested and scanned live from 2026-11-01; Hourly is live-only, no live track record yet",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Started from a trader's own 'C.E.S.T' write-up and its 100-point scoring rubric, covering three named strategies: Hourly swing (2-10 days), Daily positional (2 weeks-3 months) and Weekly position (1-12 months). One of three chart patterns must exist (trend-continuation break, consolidation-range break, or triangle break), each followed by a retest of the broken level and a rejection candle, scored across five sections (Trend Quality, Breakout Quality, Retest Quality, Multi-Timeframe Alignment, Risk:Reward) for a 0-100 total. Daily and Weekly were backtested on 26 years of daily EOD data (the Weekly strategy simulated on daily bars so a stop can't be blurred through mid-week); Hourly has no free source of 60-minute bars going back further than about 2 years, so it is live-only -- see Caveats.",
+      "metrics": {
+        "trades": 4905,
+        "win_pct": 46.0,
+        "avg_r": 0.272,
+        "pf": 1.55
+      },
+      "entry": [
+        "Conditions (one of three): Pattern 1 Trend Continuation -- an uptrend (confirmed higher-high/higher-low swing structure) breaks its most recent swing high (downtrend/swing-low break for shorts). Pattern 2 Consolidation -- a tight multi-bar range with 2+ touches of both edges, broken by a strong-bodied candle. Pattern 3 Triangle -- a rising triangle (flat resistance, rising swing lows) breaking up, or a falling triangle breaking down.",
+        "Retest -- within a timeframe-sized window of bars after the break, price must return to within a small ATR-based tolerance of the broken level without re-breaking the structure behind the move, then show a rejection candle (hammer/pin bar/engulfing/strong close).",
+        "Entry Level 1 (Aggressive): right at the retest touch. Level 2 (Conservative): on the rejection candle's own close -- the level this framework's signal actually fires on. Level 3 (Professional) is Section D's multi-timeframe alignment scoring full marks, not a separate rule.",
+        "Hourly strategy adds: Weekly trend agrees, Daily is above/below its 20-EMA in the trade direction, volume expands on the 1H breakout. Daily strategy adds: Weekly trend agrees, Daily's own HH-HL structure agrees, and a next-bar follow-through close stands in for the doc's '4H reversal pattern' (no 26-year 4H archive to backtest against -- see Caveats). Weekly strategy adds: price above its rolling 30-week MA, Daily confirms the same direction."
+      ],
+      "exit": [
+        "Stop: below the retest low or the swing low behind the whole move, whichever is lower (mirrored for shorts) -- exactly the doc's own rule.",
+        "Target: never less than 1.5R; uses the next major structural level (a rolling high/low over a longer lookback, standing in for 'previous resistance / weekly resistance') when that reaches further than 2R, otherwise a flat 2R.",
+        "Entry for the backtest/live fill is the next bar's open on that same timeframe (this project's universal convention). If one bar's range contains both the stop and the target, the stop is assumed. No commissions or slippage modelled."
+      ],
+      "filters": [
+        "Score gate per strategy, straight from the doc's own checklists: Hourly needs the total score at or above 80, Daily at or above 85, Weekly at or above 90 -- the strictest of the three, matching the doc calling the weekly setup 'the highest probability'.",
+        "No concurrent-position cap or losing-streak cooldown yet -- same open problem MTF_STRATEGY_SPEC.md already found for its own strategy: a correlated macro shock can hit many open positions from this framework at once, not many independent bad picks."
+      ],
+      "verdict": "Full-universe backtest (1,003 symbols, 2001-2026, 2008/2020 excluded), simulated on daily bars for both: Daily strategy 3,180 trades, 43.7% win rate, avg R +0.294, profit factor 1.53, total +933.7R, max drawdown -50.4R, Calmar 18.5. Weekly strategy 1,725 trades, 49.9% win rate, avg R +0.238, profit factor 1.58, total +410.0R, max drawdown -60.3R, Calmar 6.8. Both net positive, and India outperformed the US on every metric for both strategies -- the same ranking MTF_STRATEGY_SPEC.md found independently for an unrelated strategy, which makes it look like a structural fact about these two markets rather than a coincidence of this framework. Weekly's win rate and profit factor beat Daily's, matching the original doc's own claim that the weekly setup is the highest-probability of the three -- but Weekly's max drawdown is actually worse than Daily's despite that, a sign of the same correlated-position risk noted in Filters. One literal reading of the Weekly checklist ('3R minimum' AND 'highest volume in 8-12 weeks', both hard-gated at their strictest wording) produced zero signals in 24 years on a sample test -- both were relaxed to be scored, not separately hard-gated, which is what actually produced the numbers above; see the full spec for why.",
+      "caveats": [
+        "No free source of 60-minute (or 4-hour) bars going back further than about 2 years (yfinance's own limit) -- the Hourly strategy, and the Daily strategy's '4H reversal pattern' checklist item, cannot be backtested over this project's full 2001-2026 window the way Daily and Weekly were. Both use a systematic daily-bar proxy where a true intraday backtest isn't possible, the same kind of substitution MTF_Strategy and EMA_Positional_Strategy already made for their own intraday layers.",
+        "'Obvious to everyone' (breakout clarity), triangle flat-vs-sloped, and 'strong/neutral/against' trend are all discretionary chart-reading calls in the original doc, turned into explicit ATR-relative and regression-slope rules here -- a different, equally reasonable coding of the same wording could score differently.",
+        "The Weekly strategy's '3R minimum' and 'highest volume in 8-12 weeks' checklist items are scored (feeding the 0-100 total) rather than separately hard-gated at their strictest literal reading, because hard-gating both at once produced zero trades in 24 years -- see Verdict.",
+        "Section D (Multi-Timeframe Alignment) substantially re-measures the same trend agreement Section A already scores, just packaged differently -- 40 of the 100 points are not fully independent information.",
+        "No position sizing, concurrent-position cap, or out-of-sample (train/test split) stability check yet -- unlike MTF_Strategy and EMA_Positional_Strategy, which were both stress-tested before being sized. Treat the backtest numbers above as 'the logic is sound and net positive', not 'these exact parameters are optimal'."
+      ],
+      "rejected": [
+        "Hard-gating the Weekly strategy's '3R minimum' (rr_score >= 15) together with its volume item at the strictest literal reading (volume_expansion_score >= 10): produced zero signals across a 60-symbol-per-market sample over 24 years. Relaxed both to feed the score instead of double-hard-gating, which is what produced a believable ~200-trade result."
+      ],
+      "docs": [
+        "breakretest-spec"
+      ]
+    },
+    {
+      "id": "inversehs",
+      "name": "Inverse head & shoulders",
+      "family": "Reversal pattern: LS/head/RS swing lows, neckline break, retest or breakout entry",
+      "status": "candidate",
+      "status_label": "First pass, narrow edge, US only",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Classic three-swing-low reversal pattern (left shoulder, a deeper head, a right shoulder) that breaks back above the neckline through the two bounces between them. Two entry styles were tested: buy the breakout itself, or wait for price to come back and hold the neckline first. No single configuration wins everywhere -- the two validated results are both in the US; nothing tested makes India reliably work.",
+      "metrics": {},
+      "entry": [
+        "Three consecutive confirmed swing lows (left shoulder, head, right shoulder), the head strictly the deepest, shoulders within 1.5x ATR14 of each other in price and inside a loose time-symmetry band.",
+        "Neckline = the higher of the two reaction highs between the shoulders and the head (a flat line, not sloped -- a sloped neckline extrapolated forward was tried first and rejected for producing unstable targets).",
+        "Breakout entry: next bar's open after a green candle closes back above the neckline on at least 1.3x average volume, closing in the top 40% of its own range.",
+        "Retest entry (the better of the two styles in 3 of 4 cells, after a bug that inflated early results was found and fixed -- see caveats): instead of buying the breakout bar, wait for price to pull back to the neckline within 1%, hold a reclaim close back above it, then buy the next bar's open. Stop is the retest bar's own low, rejected if that stop is under 0.5% of price (too close to be a real risk-defined level).",
+        "The one filter that helped almost everywhere: requiring rolling-average volume to strictly decline left-shoulder to head to right-shoulder (volume drying up ahead of the breakout). Requiring the US daily setup's weekly chart to also be constructive (classify_context() on the weekly-resampled series) helped US daily specifically but hurt India daily when added to the same stack."
+      ],
+      "exit": [
+        "Target: the classic measured move -- neckline value at confirmation plus the vertical drop from neckline to head.",
+        "Breakout-style stop: the right shoulder's own low, no buffer.",
+        "Retest-style stop: the retest bar's own low (tighter, but only usable once the minimum-risk check passes).",
+        "A close back below the neckline after confirmation (a failed reclaim) exits regardless of the nominal stop -- this is the single biggest failure mode of the breakout style, 39-61% of confirmed patterns even after every filter tested."
+      ],
+      "filters": [
+        "A downtrend-context gate (reusing market_context.py, read at either the left or right shoulder) was tested and does not help -- flat to slightly negative at both anchors, settled as a closed question rather than left open.",
+        "A pattern-height floor (1x ATR14) was tested and has no effect -- it almost never binds once the shoulder/time-symmetry checks already applied have run.",
+        "RSI bullish divergence at the head was tested and hurts, consistently, in every one of 8 comparisons across both entry styles -- the shoulder-symmetry rule already favors fast moves where momentum often hasn't diverged yet.",
+        "A 2-bar hold requirement on the breakout (the close must stay above the neckline a second bar, not just one) helps the base pattern modestly and rescues the one weak India-weekly cell when stacked with retest entry, but costs the best India-daily result when stacked the same way -- not a free add-on.",
+        "Runs daily in scan_US.bat / scan_India.bat, surfacing only live setups (forming, awaiting a retest/reclaim, or an open trade) using the best validated config per market and timeframe, not a historical dump. Writes LATEST_INVERSEHS_<market>.json."
+      ],
+      "verdict": "26-year backtest (2000-2026, 2008/2020 excluded), 1,003 names, pooled trade-level stats. Every suggestion from the original spec was tested: context gate (both anchors), 2-bar confirmation, height floor, RSI divergence, volume shape, retest entry, and nested weekly-context gating, alone and in combination. The two results that actually clear this project's own v5/v6 bar (avg R 0.25-0.34): US weekly with retest entry + volume shape (+0.281R blended) and US daily with retest entry + volume shape + weekly context (+0.172R, smaller sample). India's best anywhere is daily retest entry + volume shape alone (+0.108R) -- every further filter stacked on top made India worse, not better, four separate times, which looks like a real market difference rather than noise, though the mechanism isn't identified.",
+      "caveats": [
+        "A real bug was found and fixed mid-project: the retest-entry stop had no minimum-risk floor (unlike analog_setup.py's own backtest_retest(), which it was modeled on), so a handful of near-zero-risk trades produced 50-200x R-multiple outliers that inflated several early results, India daily most of all (originally reported as high as +0.258R, corrected to +0.040-0.108R depending on configuration). All affected numbers were re-run and corrected; the figures above are post-fix.",
+        "No train/test split -- this is one 26-year sample, not validated the way v5/v6/logic3 went through a select-early/confirm-late protocol.",
+        "The US daily result (retest + volume shape + weekly context) ran on a few hundred trades, smaller than most other cells here -- hold it a little more loosely than the US weekly result.",
+        "Hourly was never implemented: this project has no intraday data pipeline, and free sources only cover 60-730 days, far short of what a pattern that can take months to form needs.",
+        "Live scanning only surfaces the single most recent swing-low triple per symbol per timeframe (same convention as the analog setup scanner), using the per-cell config above -- not a blend or a vote across configs."
+      ],
+      "rejected": [
+        "A sloped neckline through the two reaction highs, extrapolated forward: unstable, could put the target below entry on a steep slope (caught via a negative-R target exit in testing).",
+        "Downtrend-context gate at either shoulder: flat to slightly negative, inside the same noise band at both anchors.",
+        "RSI bullish divergence at the head, with either entry style: hurts in all 8 comparisons tested.",
+        "Pattern-height floor at 1x ATR14: no measurable effect, removes under 0.4% of patterns anywhere."
+      ],
+      "docs": [
+        "inversehs-spec",
+        "inversehs-summary"
+      ]
+    },
+    {
+      "id": "fundamental-analysis",
+      "name": "Fundamental Analysis screen",
+      "family": "Quality/value screen: the automatable slice of a 100-point fundamental checklist (screening, financial analysis, sector-relative valuation)",
+      "status": "candidate",
+      "status_label": "Live-scanned from 2026-11-01, no backtest -- this is a screen, not a priced entry/exit system",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "Started from a trader-supplied 100-point fundamental checklist (screening, SWOT, financials, management, valuation, final thesis). Only the parts an SEC filing or a price feed can actually answer are scanned daily -- 3-year revenue/EPS CAGR, ROE, debt/equity, FCF and its conversion from net income, margin trends, and valuation relative to the stock's own sector peers in this watchlist (not a fixed PE cutoff). SWOT, management quality and the final bull/bear/devil's-advocate thesis stay a manual judgement call on the owner's own worksheet -- this page does not invent a score for those.",
+      "metrics": {},
+      "entry": [
+        "Screening (automatable, ~14 of 15 pts): revenue CAGR > 15% (3yr, not 5 -- the free annual statement feed only covers ~4 fiscal years), EPS CAGR > 15%, ROE > 15%, debt/equity < 0.5, free cash flow positive, net margin trending up. 'Market/niche leader' (1 pt) is left out: no data feed can honestly judge that.",
+        "Financial analysis (automatable subset of 25 pts): income statement growth and margin trends, debt and current ratio, cash > debt, dilution check (diluted share count trend), operating and free cash flow, FCF growing, and FCF/net-income conversion -- a conversion below 80% flags earnings that aren't turning into cash even when FCF is nominally positive.",
+        "Valuation (15 pts, sector-relative): the stock's trailing PE against the MEDIAN trailing PE of its own GICS sector within this same watchlist (not a fixed multiple, and not a fabricated 'industry average' -- it's computed fresh each run from whichever peers the scan actually has data for), plus analyst consensus upside (mean target price vs current price) as the margin-of-safety proxy.",
+        "Score is scaled to whatever inputs were actually available for that ticker (missing fields are listed, never guessed), so a ticker with a thin data feed isn't silently scored as if it failed every unavailable test."
+      ],
+      "exit": [
+        "Not a trading system with an entry/exit/stop -- this ranks the watchlist for further research. A ticker clearing the quant bar is a candidate to run through the full checklist's manual phases (SWOT, management, thesis) before anything resembling a position decision."
+      ],
+      "filters": [
+        "Accounting-shenanigans checklist (revenue up while FCF down, receivables or inventory outgrowing revenue, large gap between net and normalized income, heavy stock-based compensation): 2+ triggers deduct 5 points from the financial-analysis subtotal.",
+        "Quality veto: 4 or more combined screening red flags and shenanigans force a Reject regardless of the raw score, the same logic as the owner's manual scorer worksheet -- a high score built on weak earnings quality shouldn't rank like a clean one.",
+        "Fundamentals are cached 7 days per ticker, not refetched every run: unlike price-action signals, quarterly financials don't move daily, and re-hammering Yahoo for ~1,000 names every morning is both slow and the kind of thing that gets this project rate-limited. The daily schedule re-ranks with the latest price/PE; the underlying statements refresh roughly weekly."
+      ],
+      "verdict": "This is a pre-screen, not a backtested strategy -- there is no win rate or R-multiple to report, by design (a discretionary quality/value checklist has no priced entry and exit to backtest). What it is: an honest, data-only first pass over 1,003 names on the parts of the checklist a filing can answer, so the owner's own time on SWOT, management and the final thesis review goes to names that already clear a quantitative bar. Live results are on the Signals tab.",
+      "caveats": [
+        "yfinance fundamentals are self-reported company data via Yahoo, not independently audited by this project -- treat a borderline score as a reason to open the filing, not as a verdict.",
+        "The CAGR and margin-trend figures use whatever annual history Yahoo's free endpoint returns, typically about 4 fiscal years (a 3-year CAGR), not the full 5 years the checklist asks for.",
+        "Sector-relative valuation needs at least 3 same-sector peers with a usable PE in the same run to compute a median; thin sectors fall back to 'not enough data' rather than a guessed benchmark.",
+        "The shenanigans checklist is a set of heuristic proxies (e.g. stock comp over 5% of revenue, receivables growth materially outrunning revenue growth), not the actual forensic-accounting judgement a human analyst would apply -- false positives and false negatives are both expected.",
+        "No position sizing, stop or backtest-validated edge here, unlike the price-action strategies on this page -- do not size real money off this score alone."
+      ],
+      "rejected": [
+        "Scoring SWOT, management quality or the bull/bear/devil's-advocate thesis from data: rejected outright. Those are judgement calls about competitive moats, capital-allocation track record and what's already priced in -- a feed that fabricated a number for them would be inventing data, which this project's own rules forbid."
+      ],
+      "docs": []
+    },
+    {
+      "id": "master_framework",
+      "name": "Fundamental Analysis Master Framework",
+      "family": "6-stage fundamentals scorer: business quality, industry rank, valuation, forward earnings, catalysts, red flags",
+      "status": "candidate",
+      "status_label": "Checklist scorer on financial statements, not backtested -- track its grades against real outcomes before trusting it",
+      "universe": "StockLens's own watchlist only (8 US + 4 NSE names), NOT the 1,003-name universe every other strategy here scans",
+      "headline": "A pasted fundamentals rubric (Revenue/EPS growth, margin trend, ROIC, debt, industry leadership, PEG, margin-of-safety DCF discount, forward EPS growth, catalysts, a 10-item red-flag checklist) turned into Quality (0-100) and Opportunity (0-100) scores, blended 60/40 into an Investment Score and an A+-D grade, plus a Minervini-style weekly/daily technical-confirmation layer. Runs inside the StockLens app (G:\\STOCK) against its own tracked watchlist, not this project's 1,003-name price universe, because fundamentals need several separate Yahoo Finance calls per symbol (statements, not one batched OHLCV call) -- scanning 1,003 names for fundamentals daily would be slow and likely to trip Yahoo's rate limiter for data that doesn't change daily the way prices do.",
+      "metrics": {},
+      "entry": [
+        "Quality (0-100): Growth 25pts (5yr-or-best-available revenue + EPS CAGR, banded), Margins 15pts (gross+operating trend), ROIC 15pts, Balance Sheet 10pts (debt/equity banded), Industry Position 20pts (this symbol's growth/margin/ROIC percentile against every OTHER symbol scanned this run in the same Yahoo sector -- a real cross-sectional rank, just over a small peer group), Management 15pts (buyback/no-dilution + ROIC>WACC + gross-margin level as a capital-allocation/moat proxy).",
+        "Opportunity (0-100): Valuation 40pts (PEG banded + DCF-intrinsic-value discount to price, DCF reused from StockLens's own fundamentals engine), Forecast Growth 40pts (forward EPS growth estimate, else the DCF's own growth path, else historical EPS CAGR), Catalysts 20pts across 4 signals worth 5pts each -- all computable from statements/quotes, substituted for the original rubric's news-driven catalysts (new product, new management): sector-tailwind keyword match, operating-margin-expansion trend, EPS growth accelerating YoY, forward PE below trailing PE.",
+        "Investment Score = Quality x 60% + Opportunity x 40%. Grade: 90+ A+, 80+ A, 70+ B, 60+ C, else D. A category with zero data this run is dropped from that score's weighting rather than scored as 0, so a stock isn't punished for a statement line Yahoo doesn't carry.",
+        "Red flags (7 of the original 10 are computable: revenue/EPS declining, negative FCF, rising debt, share dilution, falling ROIC, margin compression; insider selling, guidance cuts and auditor concerns are NOT computable from statements and are explicitly excluded from the count rather than assumed clean) -- 3+ triggered sets reject=true.",
+        "Phase-4 technical confirmation (weekly price/30-week-MA + MA slope, a momentum proxy for RS line, and four daily heuristics -- Bollinger-bandwidth contraction standing in for a real VCP detector, plus the existing 20-day volume ratio for dry/breakout volume) scores 0-100; the framework's own buy rule (fundamentals grade A/A+ AND technical score > 80) is reported per symbol as finalBuy."
+      ],
+      "exit": [
+        "No stop/target/exit rule -- this is a fundamentals grade and a position-sizing suggestion (risk % and portfolio allocation %, straight from the pasted framework's own A+/A/B bands), not a timed trade signal like the price-based strategies on this page."
+      ],
+      "filters": [
+        "Runs inside StockLens's own backend (app/analysis/master_framework.py), not as a standalone script against eod_cache.pkl like the other live scanners here -- MasterFramework_Strategy/master_framework_scan.py imports that app directly and reuses its tested scoring code rather than re-implementing it.",
+        "Scheduled as 'MasterFramework Scan_US' (07:00 SGT) and 'MasterFramework Scan_India' (19:00 SGT) daily, both calling the SAME underlying watchlist scan and filtering by exchange -- the India run mostly hits StockLens's own 24h fundamentals cache the US run already warmed. Writes LATEST_MASTERFRAMEWORK_<market>.json.",
+        "Industry Position and the sector-average-PE check are only as good as how many watchlist symbols share that sector this run -- with under 3 peers in a sector it degrades to 'not ranked' rather than guessing."
+      ],
+      "verdict": "Built 2026-11-02 from a pasted 'FUNDAMENTAL ANALYSIS MASTER FRAMEWORK' scoring rubric (Quality/Opportunity categories, grading table, red-flag checklist, position-sizing table). Unlike every price-based strategy on this page, there is no trade log or R-multiple here to validate against -- it's a financial-statement scorer, and the only thing tested so far is that the arithmetic matches the rubric's own bands (5 unit tests against synthetic good/bad-company fixtures) and that it runs cleanly end-to-end against the real watchlist. One real bug was caught building it: Yahoo's annual-statement window sometimes has a trailing all-null fiscal year at the oldest edge (confirmed on NVDA), which silently zeroed the entire 25-point growth category before the CAGR calculation was fixed to walk back to the oldest NON-null year instead of blindly indexing the last column.",
+      "caveats": [
+        "Not backtested, same caveat as MSR above -- no win rate or forward-return number exists for these grades yet.",
+        "Scans a 12-symbol watchlist, not the 1,003-name universe -- Industry Position and sector-average-PE are real cross-sectional comparisons, just over a much smaller and less representative peer set than a proper industry benchmark.",
+        "3 of the pasted framework's 10 red flags (insider selling, management lowering guidance, auditor concerns) aren't computable from Yahoo's financial statements and are excluded from the reject count, not treated as 'not triggered' -- a stock can still be hiding one of these three.",
+        "Stage-5 catalysts substitute 4 computable statement/quote signals for the original rubric's genuinely qualitative ones (new product cycle, new management, industry tailwind as written, margin expansion) -- a real news-driven catalyst can be happening and still score 0 here.",
+        "Phase-4 'VCP pattern' and 'tight consolidation' are a Bollinger-bandwidth-contraction proxy, not real pattern recognition -- flagged as a heuristic in the code and should be read as a rough stand-in, not a true VCP detector like the EMA-VCP strategy above (which also only approximates VCP, but with more structure).",
+        "Capital-allocation/moat scoring (Management, 15pts) is the weakest sub-score in the rubric -- buybacks + ROIC>WACC + gross-margin level is a coarse proxy for something that usually needs a human analyst's read."
+      ],
+      "rejected": [],
+      "docs": []
+    },
+    {
+      "id": "alpha_framework",
+      "name": "Ultimate Hedge Fund Manager Alpha Framework (Multi-Market)",
+      "family": "90-point oversold-opportunity scanner: price dislocation, valuation, quality, institutional, growth, catalyst",
+      "status": "candidate",
+      "status_label": "Checklist scorer on financial statements, not backtested -- track its tiers against real outcomes before trusting it",
+      "universe": "StockLens's own watchlist only (8 US + 4 NSE names), NOT the 1,003-name universe every other strategy here scans",
+      "headline": "A pasted 'Ultimate Hedge Fund Manager Alpha Framework' (US + India oversold-opportunity screen) turned into a 90-point Stage 2-4 scanner: Price Dislocation 15pts, Valuation 15pts, Quality 20pts, Institutional Validation 10pts, Growth 15pts, Catalyst 15pts, rolled into a conviction tier (Tier 1 Strong Buy through Tier 4 Reject). Runs inside the StockLens app (G:\\STOCK) against its own tracked watchlist, same reasoning as the Master Framework above -- fundamentals need several separate Yahoo Finance calls per symbol, so this scores the curated watchlist rather than the 1,003-name price universe.",
+      "metrics": {},
+      "entry": [
+        "Price Dislocation (15pts, hard filter -- must satisfy at least one): down >20% from the 52-week high, OR a negative 1-year return worse than the benchmark index (reuses the app's existing regression-beta benchmark-relative stats).",
+        "Valuation (15pts, hard filter -- must satisfy at least one): PEG < 1.5, DCF fair-value upside > 25% (reused from the app's own DCF engine), EV/EBITDA below the sector median (computed fresh each run from this watchlist's peers, same cross-sectional approach as Master Framework's sector-average PE), or consensus analyst target price > 25% above the current price. The pasted framework's 5th check (forward PE below its own 5-year average) is dropped -- no historical PE time series is available.",
+        "Quality (20pts, MANDATORY -- all five checked): ROIC > 10%, ROE > 15%, positive free cash flow, interest coverage > 5x, debt/equity < 1. A stock that explicitly fails any one of these (not just 'unknown, no data') is gated, regardless of its raw point total.",
+        "Institutional Validation (10pts): proxied by analyst recommendation-mean <= 2.0 (1.0=Strong Buy..5.0=Strong Sell) since yfinance has no buy/hold/sell count. Insider buying and an institutional-ownership trend aren't computable from a single data snapshot and are shown as a level only, not scored.",
+        "Growth (15pts): Deep-Value bucket at revenue AND EPS CAGR both > 5%, High-Growth bucket at both > 15% -- the bucket a stock lands in is what the pasted framework's own Stage-5 output format (Deep Value Bucket / High-Growth Bucket) groups it under.",
+        "Catalyst (15pts, hard filter -- must have at least one): industry tailwind/AI-adoption sector-keyword match, operating-margin expansion, EPS growth accelerating YoY, forward PE below trailing PE, or a buyback (no net share dilution) -- the same computable-proxy substitution Master Framework already makes for the original rubric's news-driven catalysts (product launches, regulatory approvals, management changes)."
+      ],
+      "exit": [
+        "No stop/target/exit rule -- this is a conviction tier and the framework's own stated position-sizing band (Tier 1: 5-10% allocation, Tier 2: 3-5%, Tier 3/4: 0%), not a timed trade signal."
+      ],
+      "filters": [
+        "Runs inside StockLens's own backend (app/analysis/alpha_framework.py), reusing the Master Framework's cagr()/eps_growth_accelerating()/margin-trend helpers directly rather than re-implementing them -- AlphaFramework_Strategy/alpha_framework_scan.py imports the app directly, same pattern as MasterFramework_Strategy.",
+        "Scheduled as 'AlphaFramework Scan_US' (07:00 SGT) and 'AlphaFramework Scan_India' (19:00 SGT) daily, both calling the SAME underlying watchlist scan and filtering by exchange. Writes LATEST_ALPHAFRAMEWORK_<market>.json.",
+        "Stage 1 of the pasted framework (macro/sentiment regime: interest-rate trend, inflation, GDP outlook, market liquidity, VIX, put-call ratio, fund flows, retail sentiment) is deliberately NOT implemented. yfinance only covers 2 of its 8 factors (VIX level, 10-year-yield trend) -- rather than ship a score that's 75% data gaps, it was scoped out entirely on 2026-11-21. A free FRED API key would unlock the rest (CPI, Fed funds rate, GDP) if revisited later.",
+        "Price Dislocation and the Quality Filter are true hard filters, not just scored categories: when there's enough data to know one is definitively failed, the stock is forced to Tier 4 regardless of its raw point total -- a stock that isn't actually oversold, or that fails the mandatory quality gate, isn't a candidate at all no matter how it scores elsewhere."
+      ],
+      "verdict": "Built 2026-11-21 from a pasted 'Ultimate Hedge Fund Manager Alpha Framework (Multi-Market)' document -- first run live-tested end to end with real web research against 8 current US/India names before being coded up as a proper scanner. 5 new unit tests (synthetic oversold-quality fixture, plus explicit tests for each of the two hard-filter overrides), 44/44 backend tests pass overall. Same caveat as every fundamentals scorer on this page: no win rate or forward-return number exists yet, since this is a financial-statement screen, not a priced entry/exit system.",
+      "caveats": [
+        "Not backtested -- no win rate or forward-return number exists for these tiers yet, same caveat as Master Framework above.",
+        "Scans a 12-symbol watchlist, not the 1,003-name universe -- the sector-median EV/EBITDA check is a real cross-sectional comparison, just over a much smaller peer set than a proper industry benchmark.",
+        "'Minimum 75% Buy Ratings' (the pasted framework's actual institutional-validation bar) is proxied by a single recommendation-mean figure, not real buy/hold/sell analyst counts -- yfinance doesn't expose those.",
+        "Stage 1 (macro/sentiment regime) isn't scored at all here -- this scanner only ever reflects Stage 2-4 (the per-stock screen), never the framework's own Risk-Off/Defensive/Neutral/Risk-On market-regime read.",
+        "Catalyst detection reuses the same sector-keyword/margin-trend/EPS-acceleration proxies as Master Framework -- a real news-driven catalyst (product launch, regulatory approval, management change) can be happening and still score 0 here."
+      ],
+      "rejected": [
+        "A thin best-effort Stage 1 using only VIX level + 10-year-yield trend (2 of 8 macro factors): considered and explicitly declined by the owner in favor of skipping Stage 1 entirely for now, rather than shipping a score that's mostly data gaps.",
+        "Wiring in FRED's free API for the rest of Stage 1 (CPI, Fed funds rate, GDP): offered, owner declined the account signup for now -- left as a documented option to revisit, not built."
+      ],
+      "docs": []
+    },
+    {
+      "id": "akshatvcp",
+      "name": "Akshat Shrivastava Fundamental + VCP Hybrid",
+      "family": "5-step 100-point checklist: Industry, Business Quality, Valuation, Supply/Demand, VCP Technical",
+      "status": "candidate",
+      "status_label": "Checklist scorer on financial statements + price action, not backtested -- track its grades against real outcomes before trusting it",
+      "universe": "503 US + 500 India names, same watchlist as the EMA-VCP scanner",
+      "headline": "A pasted 'Akshat Shrivastava fundamental investing framework' checklist, scored end to end: Industry (25pts: growth potential, government-support themes, competitive intensity), Business Quality (30pts: ROCE, revenue/profit CAGR, debt/equity, promoter holding, cash flow), Valuation (20pts: PE vs sector, PEG, margin of safety against a Graham-formula intrinsic value), Supply/Demand (15pts: relative strength vs the benchmark index, institutional-holding level, an OBV-slope volume-accumulation proxy), and VCP Technical (10pts, reusing the EMA-VCP scanner's own contraction/volume-dry-up detector). Totals to a 100-point Decision Matrix (A+/A/B/Watchlist/Reject), a Trade Execution Checklist, position sizing by grade, and an Exit Framework (stop at the lower of the final contraction low or the 10-week MA, partial profit at +20%/+40%).",
+      "metrics": {},
+      "entry": [
+        "Fundamental gate: Industry score >=18/25, Business Quality score >=22/30, Valuation score >=12/20 -- all three must pass.",
+        "Technical gate: close above both the 50-day and 200-day moving averages, a VCP base present (contraction legs tightening, final leg <=5%), relative strength strong versus the benchmark index, some volume dry-up in the final leg, and a breakout day with volume >=150% of the 50-day average.",
+        "Entry trigger: price closes above the VCP pivot, volume confirms (>1.5x the 50-day average), and the benchmark index itself is bullish (above its own rising 50/200-day average)."
+      ],
+      "exit": [
+        "Stop: the lower of the final VCP contraction leg's low or the 10-week moving average.",
+        "Partial profit: sell 25% at +20%, another 25% at +40%.",
+        "Final exit on any of: the 10-week MA breaking, a heavy-distribution-volume day, next-quarter fundamental deterioration (flagged for manual review -- not automatable from free annual-only statements), or relative strength weakening run-over-run."
+      ],
+      "filters": [
+        "Position sizing by grade: A+ risks 1.5% of portfolio / 15-20% capital allocation, A risks 1.0% / 10-15%, B risks 0.5% / 5-10% -- straight from the pasted framework's own table.",
+        "Scheduled as 'Akshat Scan_US' (07:00 SGT) and 'Akshat Scan_India' (19:00 SGT) daily, in Fundamental_Scanner/akshat_scan.py. Writes LATEST_AKSHAT_<market>.json.",
+        "Fundamentals are cached 7 days (ROCE/debt/promoter-holding don't move day to day); price bars and the benchmark index are fetched live every run."
+      ],
+      "verdict": "Built 2026-11-01/02 from a pasted 5-step scoring checklist attributed to Akshat Shrivastava, combined with this project's own EMA-VCP contraction detector for the technical leg. Two of the checklist's own sub-score groups didn't sum to their stated step maximum as written (Industry's three factors summed to 15, not the stated 25; Valuation's three summed to 15, not 20) and were rescaled proportionally rather than left to silently cap every score short of its band. Like Fundamental Analysis Master Framework above, there is no trade log or R-multiple here -- only that the scanner runs cleanly end to end against the full 1,003-name universe and that a handful of names (NVDA, AAPL, MSFT, GOOGL) score in the expected direction by eye. Two real bugs were caught building it: a negative year-over-year profit ratio raised to a fractional CAGR exponent silently produced a Python complex number that crashed the fundamentals cache, and Yahoo's free endpoint rate-limits hard after roughly 100-120 sequential per-ticker calls, which the first version handled by just dropping every later symbol from the output with no retry.",
+      "caveats": [
+        "Not backtested -- the Decision Matrix bands (A+/A/B/Watchlist/Reject) are the checklist's own numbers, unvalidated against this universe's actual forward returns.",
+        "Institutional Interest (part of Supply/Demand) is a current holding level, not the FII/DII/MF trend the checklist actually wants -- no free API exposes the point-in-time shareholding history that would need.",
+        "Promoter Holding (part of Business Quality) uses Yahoo's insider-ownership field, which is not India's disclosed promoter-holding figure and is frequently blank or stale for NSE names.",
+        "Margin of Safety uses a Benjamin Graham formula (EPS x (8.5 + 2g)) as a single-number intrinsic-value stand-in, not a real DCF -- fine for ranking the universe, not for sizing a specific position.",
+        "The VCP leg reuses the EMA-VCP scanner's contraction/volume-dry-up detector but scores it against this checklist's own 0-10 bands, not the EMA-VCP backtest's own validated production thresholds -- cross-check a borderline VCP pass against EMA_VCP_BACKTEST_RESULTS.md before trusting it."
+      ],
+      "rejected": [],
+      "docs": []
+    },
+    {
+      "id": "tef",
+      "name": "Master Stock Analysis & Trade Execution Framework",
+      "family": "7-stage, 155-point checklist: Business Quality (Akshat-style) + Fundamentals/Valuation/Turnaround (CA Rachana Ranade-style) + Weekly/Daily/Hourly VCP timing (Minervini-style)",
+      "status": "candidate",
+      "status_label": "Checklist scorer, not backtested -- its Weekly/Daily/Hourly VCP stages are a fresh implementation of this pasted rubric's own numbers, distinct from the already-backtested EMA-VCP strategy's thresholds",
+      "universe": "Same 503 US + 500 India watchlist as EMA_VCP_Strategy / MSR_Strategy / Fundamental_Scanner",
+      "headline": "A pasted 7-stage rubric turned into a literal scorer: Stage 1 Business Quality (20pts: industry tailwind, moat-by-gross-margin, governance red-flag count -- Q1 'do I understand the business' is excluded, not guessed), Stage 2 Fundamentals (25pts: sales/profit CAGR, ROCE proxied by ROIC, ROE, debt/equity), Stage 3 Valuation (15pts: PE vs this run's sector-peer average, EPS trend, PEG), Stage 4 Turnaround (15pts: QoQ sales/profit growth and operating-margin delta from yfinance's quarterly statements -- the first scanner in this project to fetch quarterly, not just annual, data), Stage 5 Weekly VCP (30pts: 30W/40W trend template, volume dry-up, contraction-leg shape), Stage 6 Daily Setup (30pts: 20/50/200-DMA alignment, % off 52-week high, volume breakout), Stage 7 Hourly Entry (20pts: higher-high/higher-low, volume expansion, breakout-retest-hold, from real 60-minute bars, not a daily-bar stand-in).",
+      "metrics": {},
+      "entry": [
+        "Total Score = sum of all 7 stages (0-155), rescaled proportionally over whichever stages had data this run. Decision Matrix: 130-155 Aggressive Buy (A+), 115-129 Buy (A), 100-114 Watchlist, 85-99 Monitor, below 85 Reject -- the checklist's own raw-total bands.",
+        "Golden Rule (goldenRuleBuy) = Fundamentals% (Stages 1-4 over 75) >= 70 AND Technicals% (Stages 5-7 over 80) >= 70 AND Total >= 115. Position sizing (risk %/allocation %) is keyed to the 0-100% score, not the raw total -- see caveats, these two tables don't fully reconcile in the pasted text.",
+        "Every sub-score is independently optional: a missing input (no PEG, too few quarters, not enough weekly history, ...) drops out of that stage's own renormalization rather than scoring 0 or failing the symbol -- same discipline as master_framework.py above."
+      ],
+      "exit": [
+        "No stop/target/exit rule, same as master_framework above -- this is a 7-stage grade and a position-sizing suggestion straight from the pasted framework's own Risk Management table, not a timed trade signal."
+      ],
+      "filters": [
+        "Standalone scanner (TradeExecutionFramework_Strategy/tef_scan.py), not integrated into StockLens's backend -- reuses Fundamental_Scanner's statement-row helper and EMA_VCP_Strategy's swing/base/contraction-leg detection directly rather than reimplementing them.",
+        "Scheduled as 'TradeExecutionFramework Scan_US' (07:00 SGT) and 'TradeExecutionFramework Scan_India' (19:00 SGT) daily, same convention as every other scanner here. Writes LATEST_TEF_<market>.json.",
+        "Fundamentals cached 7 days; a full 500-symbol run takes roughly 14-15 minutes cold (measured on an 85-symbol batch), faster on a warm cache."
+      ],
+      "verdict": "Built 2026-11-02 from a pasted 'MASTER STOCK ANALYSIS & TRADE EXECUTION FRAMEWORK' checklist (Akshat-style business-quality filter + CA Rachana Ranade-style fundamentals/valuation/turnaround + Minervini-style weekly/daily/hourly VCP). Smoke-tested at 3, 15 and 85 symbols on both markets with zero scoring errors; one real bug was caught and fixed building it (yfinance returns a MultiIndex column even for a single-ticker download on this yfinance version, which the batch-fetch helper mishandled for a trailing 1-symbol chunk). Full known-gaps and improvement-suggestions list lives in TradeExecutionFramework_Strategy/TRADE_EXECUTION_FRAMEWORK_SPEC.md.",
+      "caveats": [
+        "The Position-Sizing bands (90+/80-89/70-79/below 70) and the Golden Rule's 'Total >= 115' don't fully agree with each other -- a stock scoring exactly 70%/70% on Fundamentals/Technicals averages to ~70% of 155 but still fails the 115 cutoff. See the spec's Known Gaps #1.",
+        "Q1 ('do I understand the business?') has no financial-statement proxy and is excluded from the automated score -- a high Stage-1 score means nothing mechanical disqualifies the name, not that the business is understood.",
+        "ROE/ROCE/Debt-Equity can be distorted or sign-flipped for buyback-heavy, low-or-negative-book-equity companies (AAPL showed this immediately in testing) -- the checklist's bands assume a 'normal' balance sheet.",
+        "Stage 3's 'PE vs median PE' is proxied by PE vs this run's own sector-peer average, not a real historical-PE time series (yfinance has none free) -- a different signal (cross-sectional, not time-series) than the checklist intends.",
+        "Stage 4 (Turnaround) credits a single quarter's QoQ move, with no persistence check across 2+ quarters.",
+        "Stage 5/6/7 (the VCP timing layer) have NO backtest behind them at all, and this project already has a backtested VCP system (EMA_VCP_Strategy) with different point thresholds -- treat any Stage 5-7 pass here as a pre-screen, not a proven edge, until checked against EMA_VCP_Strategy's own validated grade on the same name.",
+        "No market-regime filter or position cap, same unresolved gap flagged on MSR/MTF/several others above -- nothing here stops many same-direction 'Aggressive Buy' rows from firing together on a broad market move."
+      ],
+      "rejected": [],
+      "docs": []
+    },
+    {
+      "id": "rachana_tps",
+      "name": "CA Rachana Ranade Combined Framework",
+      "family": "Trend + Chart Pattern + RSI + Volume + Fibonacci Pivot + Candlestick + VCP + Risk/Reward, 175-point \"Trade Probability Scoring Model\"",
+      "status": "shadow",
+      "status_label": "Backtested on 26 years 2026-11-02 (t=27, real edge); scanned live same day, no live track record yet",
+      "universe": "503 US + 500 India names, same watchlist as EMA_VCP_Strategy",
+      "headline": "A pasted 8-step checklist (Weekly/Daily/Hourly trend, named chart patterns incl. Reverse Head & Shoulders and VCP breakout, RSI bands, volume tiers, Fibonacci pivot position, candlestick triggers, VCP quality, risk/reward) turned into one 175-point score with a Decision Matrix from 'No Trade' to 'A+ Setup'. Distinct from the 'tef' strategy above, which also cites Rachana Ranade's style but is a different pasted checklist (fundamentals + VCP timing, not pure price action). Backtested on this project's full 1,003-symbol/26-year cache -- the edge is real, but the pasted Decision Matrix's core assumption (higher score = better setup) does not hold: see Verdict.",
+      "metrics": {
+        "trades": 15079,
+        "win_pct": 55.9,
+        "avg_r": 0.263,
+        "pf": 1.65,
+        "t_stat": 27.16,
+        "total_r": 3962.1,
+        "mdd": -23.69
+      },
+      "entry": [
+        "Trend (25): weekly higher-high+higher-low (+10, hard gate -- weekly bearish forces REJECT regardless of total score), daily close above 50 EMA (+10), daily close above/rising 9 EMA as an hourly-momentum stand-in, no real hourly data exists in this project (+5).",
+        "Pattern (25, best single match not summed): VCP breakout (+25, reuses EMA_VCP_Strategy's contraction-leg detector), Reverse Head & Shoulders breakout (+20), Morning Star at a support level (+15), Range breakout (+15). Cup & Handle (+20 in the pasted checklist) is deliberately NOT implemented -- no reliable, non-curve-fit algorithmic definition exists; faking it was rejected in favour of leaving it out.",
+        "RSI (20, best band not summed): 40-60 neutral (+5), crosses above 60 (+15), 65-75 strong momentum (+20), above 80 the same banded score is halved plus an overbought flag rather than zeroed.",
+        "Volume (20): normal (0), >=1.5x 20-day average (+10), highest of the last 5 sessions (+15), highest of the last 20 sessions (+20); best tier only.",
+        "Fibonacci Pivot (20): from the PRIOR day's H/L/C, P=(H+L+C)/3, R1/R2/R3 and S1/S2/S3 at 0.382/0.618/1.000x the day's range. Below pivot scores 0 and is a hard veto; the ladder up to 'breaking R1' tops out at +20.",
+        "Candlestick (15, sum capped): Morning Star (+15), Bullish Engulfing (+15), Hammer (+10), Strong Breakout Candle (+15) -- entry-day candle only, no location requirement (that's the Pattern step's job).",
+        "VCP quality (30): a 5-item checklist (2+ decreasing contraction legs, final leg <=8% not the pasted checklist's literal 5%, volume dry-up through the base, tight final-week range, >=1.5x breakout volume) scored Weak(10)/Good(20)/Excellent(30) by hit count, rather than hard-coding the pasted framework's specific 25/15/8/5 contraction percentages.",
+        "Risk/Reward (20): entry=breakout close, stop=min(final VCP contraction low, 20-day low), target=a measured-move projection (base height added above the breakout) -- NOT the pasted checklist's own Fibonacci R2, which was tried first and rejected (see Verdict). RR<2 is a hard veto."
+      ],
+      "exit": [
+        "No stop/target/exit timing rule beyond the entry-time RR gate -- same as tef/akshat/master_framework above, this is a scorer with an entry plan, not a managed-trade system."
+      ],
+      "filters": [
+        "Live scanner gate is total_score >= 70 (the pasted checklist's own lowest 'Watchlist' tier), NOT a higher one -- the backtest found zero edge improvement anywhere from 70 to 150, so there is no reason to withhold Watchlist-tier names.",
+        "Grade labels (Watchlist/Small/Standard/Aggressive Position/A+ Setup) are still shown for familiarity with the pasted checklist, but rows scoring 130+ carry an explicit on-page caveat -- see Verdict, that band backtested as the WEAKEST, not strongest.",
+        "Scheduled as 'Rachana Scan_US' (07:00 SGT) and 'Rachana Scan_India' (19:00 SGT) daily, same convention as every other scanner here. Writes LATEST_RACHANA_<market>.json.",
+        "Candidate pre-filter for the backtest only (not a scanner rule): new 20-day high, volume pickup, above 50 EMA, within 20% of the 252-day high -- a performance filter before the exact scoring, same technique EMA_VCP_Strategy's own backtest uses; it can produce false negatives relative to running exact scoring on every bar.",
+        "No position-concurrency cap -- and unlike Weinstein_Stage2 and the reversal scanner, applying this project's standard cap (20) made max drawdown WORSE here (-23.7R to -54.1R on a 2,221-trade sample, too large to dismiss as the usual small-N artifact), pointing at real cross-symbol signal clustering this framework produces. A smarter cap (keep the highest-scoring names in a same-day cluster, not just the first N) is flagged, not built."
+      ],
+      "verdict": "Built 2026-11-01/02 from a pasted 'CA Rachana Ranade Combined Framework -- Trade Probability Scoring Model' checklist. Full write-up: RachanaRanade_Strategy/RACHANA_RANADE_STRATEGY_SPEC.md and RACHANA_RANADE_BACKTEST_RESULTS.md. Backtested across the full 1,003-symbol/26-year cache: 15,079 trades, 55.9% win rate, avg R +0.263, t=27.16 (not noise), PF 1.65 -- a real, statistically solid edge. The single biggest finding contradicts the pasted framework's own Decision Matrix: score bands 70-150 are all statistically indistinguishable (avg R 0.25-0.28), and the top tier, 150+ 'A+ Setup', is actually the WEAKEST of the five (avg R 0.19, lowest win rate and PF) -- consistent with Trend/Pattern/VCP being correlated rather than independent evidence, so stacking points across all three tends to select late/extended setups, not elite ones. Trades where NO chart pattern scored at all performed just as well as trades where one did, reinforcing that the Pattern category adds little independent information once Trend/RSI/Volume/Pivot are already accounted for. A real bug was caught and fixed during backtest setup, not just a theoretical concern: the pasted framework's own Fibonacci R2 pivot is derived from a single prior day's range, so it sits within ~1-2% of price and is almost always already behind a qualifying breakout candle -- using it as the Step 8 swing target produced a ZERO-trade backtest until replaced with a measured-move projection. The edge is roughly 2x stronger in India than the US (PF 2.01 vs 1.44). Every down/choppy year already flagged elsewhere in this project (2001, 2002, 2008, 2011, 2015, 2018, 2022, 2026-to-date) is also a loser here, 2008 catastrophically (133 trades, avg R -0.771, 12% win rate) -- but unlike Weinstein_Stage2 and the reversal scanner, this project's two standard regime fixes (breadth>0.40, index>SMA200) do essentially nothing to rescue it (crash-year avg R barely moves, -0.140 to -0.147/-0.122), implying these are stock-level breakout whipsaws in choppy regimes, not broad-market-weakness losses -- the likely real fix is a volatility/choppiness filter, not built here.",
+      "caveats": [
+        "Don't read the pasted grade labels as a sizing instruction -- 150+ 'A+ Setup' backtested weakest, not strongest. The live scanner flags total_score>=130 rows with an explicit caveat rather than silently implying 'bigger'.",
+        "Cup & Handle (pasted as a +20 pattern) is not implemented -- no reliable algorithmic definition exists without curve-fitting to specific examples; VCP Breakout and Range Breakout already cover the same 'base, then breakout' idea without needing visual judgment.",
+        "No real hourly data exists anywhere in this project -- the Trend step's 'Hourly short-term uptrend' (+5 of 175) is a daily-bar 9 EMA stand-in, the single biggest deviation from the pasted framework.",
+        "The concurrency-cap finding here is a genuine open risk, not yet resolved: this framework's candidate filter fires on a large fraction of the universe on the same days (real clustering), and a plain 'first N by symbol order' cap concentrates risk into exactly the wrong days instead of diversifying it away.",
+        "No volatility/choppiness regime filter exists yet to address the crash-year losses -- the two filters that worked for other strategies in this project (breadth, index vs. 200-SMA) were tested and explicitly found NOT to fix this one.",
+        "Reverse Head & Shoulders and Head & Shoulders detection are a 3-swing-point geometric approximation (shoulders within 15% of each other's depth, neckline = the bounding swing extreme), not full pattern-recognition -- it will miss shallower or more irregular real-world examples and can occasionally mislabel a different 3-swing structure."
+      ],
+      "rejected": [
+        "Literal Fibonacci R2 (from the prior day's range) as the Step 8 swing target -- structurally too close to price for a multi-day target on a stock that already cleared every other gate; produced zero backtest trades. Replaced with a measured-move projection off the detected base height."
+      ],
+      "docs": []
+    },
+    {
+      "id": "vcp",
+      "name": "VCP Positional (volatility contraction pattern)",
+      "family": "Daily base/contraction detector gated by a weekly trend/RS filter and a market-breadth filter",
+      "status": "shadow",
+      "status_label": "Backtested, provisional India-only edge -- watch only, not sized",
+      "universe": "1,003 names: S&P 500 + Nifty 500",
+      "headline": "From a trader-supplied VCP checklist (Market check -> Weekly check -> Daily contraction pattern -> Volume check -> Pivot breakout -> Hourly entry timing -> 0-100 score -> entry/exit rules). A stock bases through 3+ shrinking pullback legs under a resistance pivot, with volume drying up through the base and expanding on the breakout bar, while its own weekly trend/relative-strength and the market's breadth are both healthy. Backtested on this project's own 1,003-name universe; the result is real but concentrated almost entirely in India.",
+      "metrics": {
+        "trades": 169,
+        "win_pct": 36.1,
+        "avg_r": 0.251,
+        "pf": 1.67,
+        "t_stat": 2.2,
+        "total_r": 42.4,
+        "mdd": -16.3
+      },
+      "entry": [
+        "Base/contraction: the trailing 3+ swing-point legs ending at the most recent low each pull back less than the one before (10% tolerance, not strict), the final leg's depth is at most 8% (the checklist's literal 5% measured worse -- see Verdict), and the whole base spans at most ~130 daily bars (~6 months).",
+        "Pivot = the highest of the leg peaks bounding the base (the resistance the stock is coiling under, not the window's overall high).",
+        "Volume: the final leg's average volume is at most 70% of the earlier legs' average (dry-up), and leg volumes trend down leg-to-leg.",
+        "Weekly gate: price above a rising 30-week MA, within 15% of the 52-week high, the last two confirmed weekly swing highs AND lows both rising, and relative strength (trailing ~26-week return, ranked against the rest of the same market) in the top 30%.",
+        "Market gate: at least 50% of the stock's own market (US or India) trades above its own 200-day/40-week average -- this project's standard breadth proxy for 'index above its moving averages', since there is no real index series in the data.",
+        "Breakout: close crosses above the pivot with that bar's volume at least 1.4x its 50-day average (volume expansion -- the opposite condition from the dry-up checks above, both required). Entry is the next session's open."
+      ],
+      "exit": [
+        "Stop: the final contraction leg's low (structural). If that is more than 10% away, the production build rejects the signal rather than taking an oversized risk.",
+        "Exit on whichever fires first: two daily closes below the 21 EMA (the checklist's own rule), a 4R target, or closing back below the pivot within 5 bars of entry ('failed breakout', the checklist's other named immediate-exit trigger). Of 169 trades: 92 exited via the 21-EMA trail, 34 via failed breakout, 25 at the stop, 18 at target -- the trailing exit does most of the work, but the failed-breakout rule earns its place too.",
+        "Costs of 0.20% round trip are charged in R, same as the rest of the reversal bot."
+      ],
+      "filters": [
+        "The checklist's 0-100 score (Weekly Trend/20, Relative Strength/15, VCP Structure/15, Volume Dry-up/15, Final Tightness/10, Sector Strength/5, Breakout Volume/10, Market Trend/10) is computed and reported per signal, but is NOT a hard gate in the production build -- see Verdict for why.",
+        "This project has no real sector/industry data, so 'Sector Strength' and 'Relative Strength' in the score are the SAME trailing-return percentile reused twice, not independent information.",
+        "Runs daily in scan_US.bat / scan_India.bat, after the Weinstein Stage-2 scanner. Writes LATEST_VCP_<market>.json.",
+        "No concurrent-position cap or portfolio sizing yet -- same open gap as Weinstein and most of this project's other strategies."
+      ],
+      "verdict": "Built 2026-11-01 from a trader-supplied checklist. The full production rule (daily pattern + weekly gate + volume checks + market gate) backtests to 169 trades, t=2.20, PF 1.67, avg R +0.251 over 26 years -- but that result is almost entirely an India effect: India alone is 55 trades, t=2.59, PF 2.83 (real); the 114 US trades are t=0.66 (statistical noise). An 8-variant ablation sweep found volume is where nearly all the measured edge lives -- removing the volume check collapses the daily result to pure noise (3,339 trades, t=0.24) despite the pattern geometry alone (no filters at all) still being weak at huge N (avg R 0.048). The weekly trend/RS gate's own contribution is genuinely ambiguous: removing it roughly quintuples the trade count and the t-stat goes UP, not down (3.80 vs 2.20) -- the opposite of what a weekly filter did for this project's EMA20-cross rule. The checklist's own score does not cleanly separate trade quality either: bucketed by score, the 70-80 bucket actually outperforms 80-85 and 85-90 (not monotonic); restricting to score >= 85 raises avg R and PF but the t-stat falls purely from the smaller sample. Running the identical engine on weekly bars directly gives only 12 trades in 26 years (58% win, PF 4.17) -- an attractive-looking but statistically meaningless sample. The checklist's hourly entry-timing step could barely be tested at all: the production signal is too rare to land inside yfinance's ~2.9-year hourly window even once across the usual pilot pool; an illustrative (not production) test on a looser variant found n=5, too small to mean anything, though directionally consistent with this project's other hourly work in finding that waiting for an hourly confirmation does not obviously help a daily swing entry.",
+      "caveats": [
+        "This is provisional India-only evidence, not a validated system like v5/S1/S3: the US leg alone is not distinguishable from noise. Do not size this for US names off the numbers above.",
+        "No real sector or index data exists in this project -- 'sector outperforming the market' and 'strong relative strength' are the same single proxy (cross-sectional trailing-return rank within the same market), stated here rather than hidden.",
+        "The checklist's 'heavy distribution volume' immediate-exit trigger is not implemented -- too subjective to encode mechanically without faking a rule.",
+        "The 8% final-contraction cap (vs. the checklist's literal 5%) was picked by citing Minervini's own stated range, not by sweeping 6-10% to confirm it's a plateau rather than a lucky point -- the project's usual neighbourhood-sweep discipline was skipped here and should be done before trusting this number further.",
+        "stop_mode='pct_capped' (tighten the stop to 10% instead of rejecting wide-structural-risk setups) roughly doubles trade count on both daily and weekly with a similar or better t-stat -- looks like a real improvement, not yet adopted as the production default.",
+        "No concurrent-position cap or portfolio-level sizing was modelled, same simplification as weinstein_stage2.py."
+      ],
+      "rejected": [
+        "The checklist's literal final-contraction cap (<=5%): fewer and weaker trades than the 8% default used here (131 trades, t=1.52 vs 169 trades, t=2.20) -- looser was better, not a cliff in the 'stricter wins' direction some trend-followers would expect.",
+        "Hard-gating entries on the score (score >= 85): trade count drops to 46 and the t-stat falls to 1.35 even though avg R and profit factor both rise -- a small-sample tradeoff, not demonstrated evidence the score threshold itself is predictive."
+      ],
+      "docs": [
+        "vcp-positional-spec"
+      ]
+    },
+    {
+      "id": "playbook_s1",
+      "name": "Playbook S1: Monthly50+Weekly200+Daily20",
+      "family": "Multi-Timeframe EMA Trading Playbook",
+      "status": "validated",
+      "status_label": "Backtested 2026-11-21, scanned live from 2026-11-21",
+      "universe": "1,003 names: S&P 500 + Nifty 500, 2008-2026 (2008 and 2020 excluded)",
+      "headline": "Price pulls back deep enough to touch both the monthly 50 EMA and the weekly 200 EMA at the same time -- a rare double-timeframe value zone -- then the daily close reclaims its 20 EMA. The strongest combination of volume and quality of the five live strategies.",
+      "metrics": {
+        "trades": 39912,
+        "win_pct": 52.9,
+        "avg_r": 0.458,
+        "pf": 2.01
+      },
+      "entry": [
+        "Monthly close within 1x ATR(14) of the monthly 50 EMA.",
+        "Weekly close within 1x ATR(14) of the weekly 200 EMA, in the same window.",
+        "Daily close reclaims the daily 20 EMA (closes above it, having been below within the trailing 3 days)."
+      ],
+      "exit": [
+        "Stop: 1.5x ATR(14) below the lower of the monthly 50 EMA or the signal low.",
+        "T1 = entry + 1.5R (sell 50%); T2 = entry + 3.0R (sell 25%); runner (25%) trailed on the weekly 20 EMA, closes on the first weekly close below it."
+      ],
+      "verdict": "One of the two strongest live strategies -- see Multi-Timeframe EMA Trading Playbook results doc for the full backtest comparison against S2/S3/S5/S6 and why S4/S7 were excluded outright.",
+      "docs": [
+        "playbook-spec",
+        "playbook-results"
+      ]
+    },
+    {
+      "id": "playbook_s2",
+      "name": "Playbook S2: Weekly 50 EMA Reclaim",
+      "family": "Multi-Timeframe EMA Trading Playbook",
+      "status": "validated",
+      "status_label": "Backtested 2026-11-21, scanned live from 2026-11-21",
+      "universe": "1,003 names: S&P 500 + Nifty 500, 2008-2026 (2008 and 2020 excluded)",
+      "headline": "The classic early re-entry signal: price closes back above the weekly 50 EMA after closing below it the prior week.",
+      "metrics": {
+        "trades": 27206,
+        "win_pct": 54.9,
+        "avg_r": 0.376,
+        "pf": 1.86
+      },
+      "entry": [
+        "Weekly close crosses back above the weekly 50 EMA this week.",
+        "Weekly close was at or below the 50 EMA the prior week (a genuine reclaim, not already-above noise)."
+      ],
+      "exit": [
+        "Stop: 1.5x ATR(14) below the reclaim week's low.",
+        "T1 = entry + 1.3R (sell 50%); T2 = entry + 2.2R (sell 25%); runner (25%) trailed on the weekly 20 EMA."
+      ],
+      "verdict": "Solid secondary live strategy -- highest win rate of the five (54.9%) though a smaller average R than S1/S5/S6.",
+      "docs": [
+        "playbook-spec",
+        "playbook-results"
+      ]
+    },
+    {
+      "id": "playbook_s3",
+      "name": "Playbook S3: Weekly20+Daily Crossover (smaller-weight fifth)",
+      "family": "Multi-Timeframe EMA Trading Playbook",
+      "status": "validated",
+      "status_label": "Backtested 2026-11-21, scanned live from 2026-11-21",
+      "universe": "1,003 names: S&P 500 + Nifty 500, 2008-2026 (2008 and 2020 excluded)",
+      "headline": "A fast, higher-beta setup: the weekly close reclaims the weekly 20 EMA in the same week the daily 20/50 EMA golden-crosses. Kept as an optional, smaller-weight fifth strategy -- smallest sample and weakest of the five live strategies, but still clearly positive.",
+      "metrics": {
+        "trades": 13677,
+        "win_pct": 52.6,
+        "avg_r": 0.309,
+        "pf": 1.84
+      },
+      "entry": [
+        "Weekly close reclaims the weekly 20 EMA this week.",
+        "Daily 20 EMA crosses above the daily 50 EMA within the same 5-trading-day window."
+      ],
+      "exit": [
+        "Stop: 2.0x ATR(14) below the signal low (wider than the other four -- this is the highest-risk-rated live strategy).",
+        "T1 = entry + 1.0R (sell 50%); T2 = entry + 2.0R (sell 50%); no runner."
+      ],
+      "verdict": "Weakest of the five live strategies by every metric, but still positive and not disqualified the way S4/S7 were -- trade at smaller size than S1/S2/S5/S6.",
+      "docs": [
+        "playbook-spec",
+        "playbook-results"
+      ]
+    },
+    {
+      "id": "playbook_s5",
+      "name": "Playbook S5: Weekly 50/200 EMA Confluence",
+      "family": "Multi-Timeframe EMA Trading Playbook",
+      "status": "validated",
+      "status_label": "Backtested 2026-11-21, scanned live from 2026-11-21",
+      "universe": "1,003 names: S&P 500 + Nifty 500, 2008-2026 (2008 and 2020 excluded)",
+      "headline": "The weekly 50 and 200 EMAs have converged to within 3% of each other -- a structurally significant, rarely-revisited level -- and the weekly low enters that combined zone. Has the single best average R of all seven original strategies, but is by far the rarest live signal.",
+      "metrics": {
+        "trades": 4832,
+        "win_pct": 53.3,
+        "avg_r": 0.496,
+        "pf": 2.09
+      },
+      "entry": [
+        "Weekly 50 EMA and weekly 200 EMA within 3% of each other (confluence).",
+        "Weekly low enters that combined band."
+      ],
+      "exit": [
+        "Stop: below the confluence zone's low, plus 0.5x ATR(14) buffer.",
+        "T1 = entry + 1.5R (sell 50%); T2 = entry + 3.5R (sell 25%); runner (25%) trailed on the weekly 20 EMA."
+      ],
+      "verdict": "Best average R of any live strategy, but only about 1/8 as common as S6 -- expect long stretches with no S5 signal at all; that is normal, not a scanner fault.",
+      "docs": [
+        "playbook-spec",
+        "playbook-results"
+      ]
+    },
+    {
+      "id": "playbook_s6",
+      "name": "Playbook S6: Weekly 50 EMA Value Zone",
+      "family": "Multi-Timeframe EMA Trading Playbook",
+      "status": "validated",
+      "status_label": "Backtested 2026-11-21, scanned live from 2026-11-21",
+      "universe": "1,003 names: S&P 500 + Nifty 500, 2008-2026 (2008 and 2020 excluded)",
+      "headline": "The highest-frequency live strategy: the standard pullback-to-value-zone entry, price returning to the weekly 50 EMA inside an established uptrend and reclaiming it.",
+      "metrics": {
+        "trades": 51452,
+        "win_pct": 51.8,
+        "avg_r": 0.434,
+        "pf": 1.92
+      },
+      "entry": [
+        "Weekly low within 1x ATR(14) of the weekly 50 EMA.",
+        "Weekly close reclaims the weekly 50 EMA (closes back above it)."
+      ],
+      "exit": [
+        "Stop: 1.5x ATR(14) below the weekly 50 EMA.",
+        "T1 = entry + 1.4R (sell 50%); T2 = entry + 2.0R (sell 25%); runner (25%) trailed on the weekly 20 EMA."
+      ],
+      "verdict": "The other of the two strongest live strategies alongside S1, and by far the most frequent -- the workhorse of the five.",
+      "docs": [
+        "playbook-spec",
+        "playbook-results"
+      ]
+    }
+  ],
+  "automation": {
+    "timezone": "Singapore time (UTC+8)",
+    "schedule": [
+      {
+        "time": "07:00",
+        "title": "US scans",
+        "detail": "ReversalScan_US runs scan_US.bat: Reversal bot, revenue and dip scan, market context classifier, analog setup scanner, base+breakout scanner, Weinstein Stage-2 scanner, VCP Positional scanner, paper-trade update, summary page. Accumulation bot Scan_US and MTF Scan_US (mtf_scan.py --market US, in MTF_Strategy) run at the same time. BreakRetest Scan_US (br_scan.py --market US, in BreakRetest_Strategy) runs at the same time, and the inverse head & shoulders live scanner. Fundamental Scan_US (fundamental_scan.py --market US, in Fundamental_Scanner) also runs at the same time -- writes LATEST_FUNDAMENTAL_US.json; the underlying statements are cached ~7 days, so most days this just re-ranks on the latest price. Akshat Scan_US and MasterFramework Scan_US (akshat_scan.py / the StockLens app, both in/via Fundamental_Scanner) also run at the same time. AlphaFramework Scan_US (alpha_framework_scan.py --market US, in AlphaFramework_Strategy, via the StockLens app) also runs at the same time -- writes LATEST_ALPHAFRAMEWORK_US.json.",
+        "tag": "your PC"
+      },
+      {
+        "time": "08:30",
+        "title": "Publish Technical page",
+        "detail": "The optional tasks Trilens_Publish_AM and Trilens_Publish_PM (made by SCHEDULE_PUBLISH.bat) build the encrypted Technical bundle from the fresh scan files and pushes it to GitHub.",
+        "tag": "your PC"
+      },
+      {
+        "time": "19:00",
+        "title": "India scans",
+        "detail": "ReversalScan_India runs scan_India.bat, same steps as the US run. Accumulation bot Scan_India and MTF Scan_India run at the same time, an hour after the NSE closes. BreakRetest Scan_India runs at the same time, and the inverse head & shoulders live scanner. Fundamental Scan_India (fundamental_scan.py --market India, in Fundamental_Scanner) runs at the same time -- writes LATEST_FUNDAMENTAL_India.json. AlphaFramework Scan_India (alpha_framework_scan.py --market India, in AlphaFramework_Strategy) also runs at the same time -- writes LATEST_ALPHAFRAMEWORK_India.json.",
+        "tag": "your PC"
+      },
+      {
+        "time": "20:30",
+        "title": "Publish Technical page",
+        "detail": "Second daily publish, after the India scans finish.",
+        "tag": "your PC"
+      },
+      {
+        "time": "All day",
+        "title": "Fundamentals and sentiment update",
+        "detail": "GitHub refreshes prices about every 30 minutes on weekdays, SEC filings every 3 hours, sentiment every 2 hours and company data twice a day, on free servers. Your PC does not need to be on.",
+        "tag": "GitHub"
+      }
+    ],
+    "flows": [
+      {
+        "title": "SCAN_NOW.bat",
+        "file": "reversal_strategy folder",
+        "intro": "Runs the whole reversal stack for both markets on demand. Safe at any time: the scans share one price cache and take an exclusive lock, so the second simply waits for the first.",
+        "steps": [
+          {
+            "title": "US reversal scan",
+            "detail": "Tops the price cache up to the latest close from Yahoo, then scans every symbol for v5, v6, S1, S3 and EMA20 cross + confirm setups on daily bars (weekly is scanned but unvalidated). Writes a dated Excel workbook and LATEST_US files.",
+            "code": "run_daily_scan.py --market US --no-popup"
+          },
+          {
+            "title": "US revenue and dip scan",
+            "detail": "Finds stocks 15-40% off their high with RSI at or below 40 and a reversal day, checks the revenue trend, and saves the day's bars to Excel and CSV for future backtests.",
+            "code": "revenue_dip_scan.py --market US"
+          },
+          {
+            "title": "India reversal scan",
+            "detail": "The same scan on the Nifty 500 half of the universe.",
+            "code": "run_daily_scan.py --market India --no-popup"
+          },
+          {
+            "title": "India revenue and dip scan",
+            "detail": "Same as the US one, with revenue from Yahoo.",
+            "code": "revenue_dip_scan.py --market India"
+          },
+          {
+            "title": "Market context classifier (both markets)",
+            "detail": "Tags every symbol as new-ATH breakout, inside a 300-day range, below/above its daily trendline, or a shallow/deep uptrend pullback, per MARKET_CONTEXT_FRAMEWORK.md. Writes LATEST_CONTEXT_<market>.json.",
+            "code": "market_context.py --cache eod_cache_live.pkl --market US"
+          },
+          {
+            "title": "Analog setup scanner (both markets)",
+            "detail": "Stage 1 + stages 2-4 combined: only looks for a live setup on stocks the context classifier currently tags NEW_ATH_BREAKOUT or DOWNTREND_BREAK, finds weekly base+breakout precedents per stock, backtests each one's retest on daily bars, and produces a live entry/stop/target plan gated on at least 2 confirmed precedents. Writes LATEST_ANALOG_<market>.json.",
+            "code": "analog_setup.py --cache eod_cache_live.pkl --market US"
+          },
+          {
+            "title": "Base + breakout scanner (both markets)",
+            "detail": "Stage 1 + stage 2 only, the wider screen: same context gate as the analog scanner, but lists every stock with a weekly base+breakout within the last 8 weeks, with no retest backtest and no 2-confirmed-analog requirement. Writes LATEST_BASEBREAKOUT_<market>.json.",
+            "code": "base_breakout_scan.py --cache eod_cache_live.pkl --market US"
+          },
+          {
+            "title": "Paper-trade book",
+            "detail": "Records every new signal, replays each open trade from its entry bar so the book never double-counts, and scores live results against what the backtest predicted. Signals before the start date are NOT_TAKEN (no backfill) and signals refused by the 5-position cap are SKIPPED_CAP.",
+            "code": "paper_trade.py"
+          },
+          {
+            "title": "Summary page",
+            "detail": "Builds one page combining the Reversal bot and the Revenue and dip scan for both markets and opens it in your browser.",
+            "code": "revenue_dip_scan.py --summary --open"
+          }
+        ]
+      },
+      {
+        "title": "SETUP_SYSTEM_TASKS.bat",
+        "file": "reversal_strategy folder",
+        "intro": "One-time setup, run as Administrator. Windows needs admin rights to create tasks that run as SYSTEM whether or not anyone is logged in.",
+        "steps": [
+          {
+            "title": "Create two daily tasks",
+            "detail": "ReversalScan_US every day at 07:00 runs scan_US.bat. ReversalScan_India every day at 19:00 runs scan_India.bat. First runs were set for 29 October 2026.",
+            "code": "setup_daily_tasks.ps1"
+          },
+          {
+            "title": "Task settings",
+            "detail": "Start when available if the PC was asleep, wake the PC to run, ignore a second start if one is running, and stop after 60 minutes. Runs on battery.",
+            "code": ""
+          },
+          {
+            "title": "Desktop shortcut",
+            "detail": "Adds SCAN NOW - Revenue data to the desktop, which runs SCAN_NOW.bat.",
+            "code": ""
+          },
+          {
+            "title": "Proof run",
+            "detail": "Starts the US task once, waits up to 25 minutes, then prints the result code (0 means success) and the last lines of the US logs.",
+            "code": "Start-ScheduledTask ReversalScan_US"
+          },
+          {
+            "title": "Check the clock",
+            "detail": "The tasks use the PC's clock. If the PC is not on Singapore time, the script warns you that 07:00 and 19:00 are not Singapore times.",
+            "code": ""
+          }
+        ]
+      },
+      {
+        "title": "SCAN NOW - Accumulation bot.bat",
+        "file": "Accumulation_Bot folder",
+        "intro": "Scans US and India for institutional accumulation. Which markets run is set by MARKETS in settings.json.",
+        "steps": [
+          {
+            "title": "Find Python and packages",
+            "detail": "Locates Python and installs yfinance, pandas, numpy, requests, lxml, tzdata and xlsxwriter if any are missing.",
+            "code": ""
+          },
+          {
+            "title": "Download prices",
+            "detail": "The first run downloads about 2 years of prices for roughly 1,450 stocks and takes 5-10 minutes. Later runs only add new bars.",
+            "code": "accumulation_bot.py scan"
+          },
+          {
+            "title": "Apply the checklist",
+            "detail": "Runs the preliminary tests, the seven points and the entry plan, then grades each stock A+ or A.",
+            "code": ""
+          },
+          {
+            "title": "Write reports",
+            "detail": "Saves latest_scan.html plus US and India pages and a CSV of the same rows, and archives the day's prices into eod_data as one Excel workbook per market per year.",
+            "code": "reports\\latest_scan.html"
+          },
+          {
+            "title": "Scheduled version",
+            "detail": "run_scheduled_scan.bat US or IN is what the Windows tasks call. Telegram alerts can be turned on in settings.json.",
+            "code": "run_scheduled_scan.bat"
+          }
+        ]
+      }
+    ],
+    "website": [
+      {
+        "title": "GitHub Actions refreshes market data",
+        "detail": "A free scheduled job on GitHub's servers fetches prices, company data, SEC Form 4 and filings, news and sentiment, and saves them as small JSON files. No paid service is involved."
+      },
+      {
+        "title": "Your PC publishes the Technical page",
+        "detail": "PUBLISH.bat reads the scan folders and technical_uploads, builds the bundle, encrypts it with your password and pushes it to GitHub. Only the encrypted file leaves your computer."
+      },
+      {
+        "title": "GitHub Pages serves the site",
+        "detail": "The site is a set of static files on a free address. Your phone downloads them and keeps a copy, so it also opens without a connection."
+      }
+    ],
+    "bat_notes": {
+      "SCAN_NOW.bat": "Runs the US and India reversal scans, revenue and dip scans, the market context classifier, the analog setup scanner, the paper-trade update and the summary page, in that order.",
+      "scan_US.bat": "The unattended US run used by the 07:00 task: reversal scan, revenue and dip scan, market context classifier, analog setup scanner, base+breakout scanner, paper trade, summary. Logs to the scans folder, inverse head & shoulders live scan, BB Ladder live scan.",
+      "scan_India.bat": "The unattended India run used by the 19:00 task. Same steps as scan_US.bat.",
+      "market_context.py": "Structural context classifier (new ATH / 300-day range / trendline / pullback depth), run per market. Writes LATEST_CONTEXT_<market>.json to the scans folder.",
+      "analog_setup.py": "Stage-1 context gate (NEW_ATH_BREAKOUT or DOWNTREND_BREAK only) plus weekly base+breakout precedent search and daily-bar retest backtest (stages 2-4), run per market. Writes LATEST_ANALOG_<market>.json to the scans folder.",
+      "base_breakout_scan.py": "Same stage-1 context gate as analog_setup.py, plus stage-2 base+breakout detection only (no retest backtest, no 2-confirmed-analog gate) -- the wider candidate list. Writes LATEST_BASEBREAKOUT_<market>.json to the scans folder.",
+      "SETUP_SYSTEM_TASKS.bat": "One-time admin setup of the two daily SYSTEM tasks and the desktop shortcut, with a proof run.",
+      "REFRESH_EOD_EXCEL.bat": "Re-downloads full history (2000 to today) for all 1,003 names, rewrites the two watchlist workbooks and rebuilds eod_cache.pkl. Takes 15-20 minutes. Does not touch the live cache.",
+      "MAKE_DESKTOP_SHORTCUT.bat": "Creates the desktop shortcuts for the reversal scan.",
+      "SCAN NOW - Accumulation bot.bat": "Scans US and India for institutional accumulation and opens the summary page.",
+      "run_scheduled_scan.bat": "Called by Task Scheduler with US or IN. Skips days with no new trading bar and logs to logs\\scheduled_runs.log.",
+      "SCHEDULE - Install daily scan.bat": "Creates the two daily Accumulation bot tasks, 07:00 US and 19:00 India Singapore time.",
+      "SCHEDULE - Remove daily scan.bat": "Deletes both Accumulation bot scheduled tasks.",
+      "SETUP (run once).bat": "Installs the Python packages, creates the scheduled tasks and puts three shortcuts on the desktop.",
+      "BACKTEST - Accumulation bot.bat": "Tests the rules on 1 to 10 years of history for US or India, optionally on your own saved EOD archive.",
+      "CHECK TICKERS - Accumulation bot.bat": "Runs the full checklist on tickers you type in.",
+      "REFRESH EOD EXCEL - Accumulation bot.bat": "Updates the EOD Excel archive without running a scan.",
+      "inverse_hs_live_scan.py": "Inverse head & shoulders live scanner, run per market: surfaces today's forming/awaiting-retest/open setups using the best validated config per market and timeframe (INVERSE_HS_SPEC.md sections 9-15). Writes LATEST_INVERSEHS_<market>.json to the scans folder."
+    }
+  },
+  "docs": [
+    {
+      "id": "v5-spec",
+      "path": "{reversal_dir}/V5_STRATEGY_SPEC.md",
+      "title": "v5 + throttle: complete specification",
+      "kind": "doc"
+    },
+    {
+      "id": "v6-spec",
+      "path": "{reversal_dir}/V6_CANDIDATE_SPEC.md",
+      "title": "v6 candidate: logic and results",
+      "kind": "doc"
+    },
+    {
+      "id": "logic3-spec",
+      "path": "{reversal_dir}/LOGIC3_DBE_SPEC.md",
+      "title": "Logic 3: double bottom and engulfing",
+      "kind": "doc"
+    },
+    {
+      "id": "logic3-skip0820-summary",
+      "path": "G:\\trading\\new back test\\LOGIC3_SKIP0820_SUMMARY.md",
+      "title": "Logic 3: 2008/2020 excluded -- before/after and suggestions",
+      "kind": "doc"
+    },
+    {
+      "id": "context-spec",
+      "path": "{reversal_dir}/MARKET_CONTEXT_FRAMEWORK.md",
+      "title": "Market context classifier: framework and definitions",
+      "kind": "doc"
+    },
+    {
+      "id": "weinstein-stage2-spec",
+      "path": "{reversal_dir}/WEINSTEIN_STAGE2_SPEC.md",
+      "title": "Weinstein Stage-2: rules, variant sweep and measured results",
+      "kind": "doc"
+    },
+    {
+      "id": "weinstein-backtest-2026-10-30",
+      "path": "{reversal_dir}/WEINSTEIN_BACKTEST_SUMMARY_2026-10-30.md",
+      "title": "Weinstein Stage-2: fresh-data re-run, 2008/2020 isolated by year",
+      "kind": "doc"
+    },
+    {
+      "id": "acc-readme",
+      "path": "{accumulation_dir}/README.txt",
+      "title": "Accumulation Bot README",
+      "kind": "text"
+    },
+    {
+      "id": "acc-sop",
+      "path": "{accumulation_dir}/SOP - Accumulation Checklist.html",
+      "title": "Accumulation checklist (SOP)",
+      "kind": "report"
+    },
+    {
+      "id": "pine-s1",
+      "path": "{reversal_dir}/pine/S1_double_bottom_engulfing.pine",
+      "title": "TradingView script: S1 double bottom and engulfing",
+      "kind": "text"
+    },
+    {
+      "id": "pine-s3",
+      "path": "{reversal_dir}/pine/S3_range_break.pine",
+      "title": "TradingView script: S3 range break",
+      "kind": "text"
+    },
+    {
+      "id": "scans-summary",
+      "path": "{scans_dir}/LATEST_SUMMARY.html",
+      "title": "Latest combined scan summary",
+      "kind": "report"
+    },
+    {
+      "id": "tbl-variants",
+      "path": "{reversal_dir}/logic2_output/variant_summary.csv",
+      "title": "Logic 2 variants V0 to R12",
+      "kind": "table"
+    },
+    {
+      "id": "tbl-robust",
+      "path": "{reversal_dir}/logic2_output/robustness_grid.csv",
+      "title": "Logic 2 robustness grid",
+      "kind": "table"
+    },
+    {
+      "id": "tbl-finalists",
+      "path": "{reversal_dir}/S123_ROUND4_FINALISTS.xlsx",
+      "title": "S1/S2/S3 round 4 finalists",
+      "kind": "table"
+    },
+    {
+      "id": "tbl-blend",
+      "path": "{reversal_dir}/S123_BLEND_GRID.xlsx",
+      "title": "S1/S2/S3 blend grid",
+      "kind": "table"
+    },
+    {
+      "id": "tbl-parity",
+      "path": "{reversal_dir}/S123_PINE_PARITY_CHECK.xlsx",
+      "title": "Python versus Pine parity check",
+      "kind": "table"
+    },
+    {
+      "id": "tbl-watchlist",
+      "path": "{reversal_dir}/watchlist_output/market_summary.csv",
+      "title": "Retired 700-stock watchlist backtest",
+      "kind": "table"
+    },
+    {
+      "id": "img-f3",
+      "path": "{reversal_dir}/logic2_output/equity_F3_RECOMMENDED.png",
+      "title": "Logic 2 equity curve (F3 recommended)",
+      "kind": "image"
+    },
+    {
+      "id": "img-waterfall",
+      "path": "{reversal_dir}/logic2_output/waterfall_comparison.png",
+      "title": "Before and after: waterfall comparison",
+      "kind": "image"
+    },
+    {
+      "id": "img-equity",
+      "path": "{reversal_dir}/watchlist_output/equity_curves.png",
+      "title": "Watchlist backtest equity curves",
+      "kind": "image"
+    },
+    {
+      "id": "ema20-tbl-combo",
+      "path": "{reversal_dir}/EMA20_CONFIRM_COMBO_VALIDATION.xlsx",
+      "title": "EMA20 cross + confirm: full validation (by-year, by-market, rolling 3y, neighbourhood)",
+      "kind": "table"
+    },
+    {
+      "id": "ema20-tbl-improvements",
+      "path": "{reversal_dir}/EMA20_CONFIRM_IMPROVEMENTS.xlsx",
+      "title": "EMA20 cross + confirm: filter ideas tested and rejected",
+      "kind": "table"
+    },
+    {
+      "id": "ema20-tbl-decay",
+      "path": "{reversal_dir}/EMA20_CONFIRM_DECAY_INVESTIGATION.xlsx",
+      "title": "EMA20 cross + confirm: where the post-2015 decay lived",
+      "kind": "table"
+    },
+    {
+      "id": "ema20-mtf-spec",
+      "path": "{reversal_dir}/EMA20_CONFIRM_MTF_SPEC.md",
+      "title": "EMA20 cross + confirm: multi-timeframe (hourly/daily/weekly) study, 2026-10-30",
+      "kind": "doc"
+    },
+    {
+      "id": "ema20-tbl-weekly",
+      "path": "{reversal_dir}/EMA20_CONFIRM_WEEKLY_VALIDATION.xlsx",
+      "title": "EMA20 cross + confirm: weekly-timeframe validation",
+      "kind": "table"
+    },
+    {
+      "id": "ema20-tbl-hourly",
+      "path": "{reversal_dir}/EMA20_CONFIRM_HOURLY_PILOT.xlsx",
+      "title": "EMA20 cross + confirm: hourly pilot backtest (no edge found)",
+      "kind": "table"
+    },
+    {
+      "id": "ema20-tbl-entrytiming",
+      "path": "{reversal_dir}/EMA20_CONFIRM_HOURLY_ENTRY_TIMING.xlsx",
+      "title": "EMA20 cross + confirm: hourly entry-timing refinement test (rejected)",
+      "kind": "table"
+    },
+    {
+      "id": "bbladder-spec",
+      "path": "{reversal_dir}/BB_LADDER_SPEC.md",
+      "title": "BB Ladder: trough + ascending ladder + breakout -- complete specification",
+      "kind": "doc"
+    },
+    {
+      "id": "bbladder-validation",
+      "path": "G:/trading/new back test/BB_LADDER_VALIDATION.xlsx",
+      "title": "BB Ladder: honest protocol validation (train/test + walk-forward)",
+      "kind": "table"
+    },
+    {
+      "id": "bbladder-results-daily",
+      "path": "G:/trading/new back test/BB_LADDER_RESULTS_daily.xlsx",
+      "title": "BB Ladder: daily lever sweep and trade list",
+      "kind": "table"
+    },
+    {
+      "id": "bbladder-results-weekly",
+      "path": "G:/trading/new back test/BB_LADDER_RESULTS_weekly.xlsx",
+      "title": "BB Ladder: weekly lever sweep and trade list",
+      "kind": "table"
+    },
+    {
+      "id": "mtf-dashboard",
+      "path": "G:/trading/MTF_Strategy/MTF_STRATEGY_SPEC.md",
+      "title": "MTF Trend Strategy: complete specification",
+      "kind": "doc"
+    },
+    {
+      "id": "msr-spec",
+      "path": "G:/trading/MSR_Strategy/MSR_STRATEGY_SPEC.md",
+      "title": "Master Support & Resistance Framework: complete specification",
+      "kind": "doc"
+    },
+    {
+      "id": "pbmtf-spec",
+      "path": "G:/trading/PullbackMTF_Strategy/PBMTF_STRATEGY_SPEC.md",
+      "title": "Pullback-Retest MTF Swing Strategy: complete specification",
+      "kind": "doc"
+    },
+    {
+      "id": "breakretest-spec",
+      "path": "G:/trading/BreakRetest_Strategy/BREAK_RETEST_SPEC.md",
+      "title": "Break & Retest Master Framework: complete specification",
+      "kind": "doc"
+    },
+    {
+      "id": "inversehs-spec",
+      "path": "{reversal_dir}/INVERSE_HS_SPEC.md",
+      "title": "Inverse head & shoulders: full technical record",
+      "kind": "doc"
+    },
+    {
+      "id": "inversehs-summary",
+      "path": "{reversal_dir}/INVERSE_HS_SUMMARY.md",
+      "title": "Inverse head & shoulders: plain-language summary",
+      "kind": "doc"
+    },
+    {
+      "id": "vcp-positional-spec",
+      "path": "{reversal_dir}/VCP_POSITIONAL_SPEC.md",
+      "title": "VCP Positional: rules, variant sweep and measured results",
+      "kind": "doc"
+    },
+    {
+      "id": "ema_vcp-spec",
+      "path": "G:/trading/EMA_VCP_Strategy/EMA_VCP_STRATEGY_SPEC.md",
+      "title": "EMA-VCP Positional Strategy: complete specification",
+      "kind": "doc"
+    },
+    {
+      "id": "ema_vcp-results",
+      "path": "G:/trading/EMA_VCP_Strategy/EMA_VCP_BACKTEST_RESULTS.md",
+      "title": "EMA-VCP Positional Strategy: backtest and threshold-sweep results",
+      "kind": "doc"
+    },
+    {
+      "id": "playbook-spec",
+      "path": "{playbook_dir}/PLAYBOOK_SPEC.md",
+      "title": "Multi-Timeframe EMA Trading Playbook: complete specification",
+      "kind": "doc"
+    },
+    {
+      "id": "playbook-results",
+      "path": "{playbook_dir}/PLAYBOOK_BACKTEST_RESULTS.md",
+      "title": "Multi-Timeframe EMA Trading Playbook: backtest and validation results",
+      "kind": "doc"
+    }
+  ]
+}
