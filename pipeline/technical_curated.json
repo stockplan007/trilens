@@ -2078,6 +2078,42 @@
       "kind": "text"
     },
     {
+      "id": "pine-v1",
+      "path": "{reversal_dir}/pine/reversal_v1_plain3R.pine",
+      "title": "TradingView script: reversal v1 (plain 3R)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-v4",
+      "path": "{reversal_dir}/pine/reversal_v4_4R.pine",
+      "title": "TradingView script: reversal v4 (scale-out, 4R runner)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-v5",
+      "path": "{reversal_dir}/pine/reversal_v5_throttle.pine",
+      "title": "TradingView script: reversal v5 (risk throttle)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-30d-ind",
+      "path": "{reversal_dir}/pine/30day_low_reversal_indicator.pine",
+      "title": "TradingView script: 30-day low reversal (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-30d-strat",
+      "path": "{reversal_dir}/pine/30day_low_reversal_strategy.pine",
+      "title": "TradingView script: 30-day low reversal (strategy, single symbol)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-impulse",
+      "path": "{reversal_dir}/pine/reversal_after_impulse_strategy.pine",
+      "title": "TradingView script: reversal after impulse (strategy)",
+      "kind": "text"
+    },
+    {
       "id": "scans-summary",
       "path": "{scans_dir}/LATEST_SUMMARY.html",
       "title": "Latest combined scan summary",
