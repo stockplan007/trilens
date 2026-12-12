@@ -2114,6 +2114,12 @@
       "kind": "text"
     },
     {
+      "id": "pine-vcp",
+      "path": "{reversal_dir}/pine/vcp_positional_indicator.pine",
+      "title": "TradingView script: VCP positional (base, pivot, trigger)",
+      "kind": "text"
+    },
+    {
       "id": "scans-summary",
       "path": "{scans_dir}/LATEST_SUMMARY.html",
       "title": "Latest combined scan summary",
