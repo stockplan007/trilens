@@ -2120,6 +2120,12 @@
       "kind": "text"
     },
     {
+      "id": "pine-weinstein",
+      "path": "{reversal_dir}/pine/weinstein_stage2_indicator.pine",
+      "title": "TradingView script: Weinstein Stage-2 (weekly base and trigger)",
+      "kind": "text"
+    },
+    {
       "id": "scans-summary",
       "path": "{scans_dir}/LATEST_SUMMARY.html",
       "title": "Latest combined scan summary",
