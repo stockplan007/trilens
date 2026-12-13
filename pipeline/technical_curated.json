@@ -2126,6 +2126,12 @@
       "kind": "text"
     },
     {
+      "id": "pine-24in1",
+      "path": "{reversal_dir}/pine/trilens_24in1.pine",
+      "title": "TradingView script: Trilens 24-in-1 (all signal sets, indicator or strategy)",
+      "kind": "text"
+    },
+    {
       "id": "scans-summary",
       "path": "{scans_dir}/LATEST_SUMMARY.html",
       "title": "Latest combined scan summary",
