@@ -2394,6 +2394,78 @@
       "path": "{playbook_dir}/PLAYBOOK_BACKTEST_RESULTS.md",
       "title": "Multi-Timeframe EMA Trading Playbook: backtest and validation results",
       "kind": "doc"
+    },
+    {
+      "id": "pine-t24-07-ind",
+      "path": "{reversal_dir}/pine/trilens24/trilens_breakretest_indicator.pine",
+      "title": "TradingView script: Trilens 07 Break-retest (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-07-str",
+      "path": "{reversal_dir}/pine/trilens24/trilens_breakretest_strategy.pine",
+      "title": "TradingView script: Trilens 07 Break-retest (strategy, ATR risk)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-08-ind",
+      "path": "{reversal_dir}/pine/trilens24/trilens_context_hammer_indicator.pine",
+      "title": "TradingView script: Trilens 08 Context hammer (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-08-str",
+      "path": "{reversal_dir}/pine/trilens24/trilens_context_hammer_strategy.pine",
+      "title": "TradingView script: Trilens 08 Context hammer (strategy, ATR risk)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-09-ind",
+      "path": "{reversal_dir}/pine/trilens24/trilens_dbe_indicator.pine",
+      "title": "TradingView script: Trilens 09 DBE (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-09-str",
+      "path": "{reversal_dir}/pine/trilens24/trilens_dbe_strategy.pine",
+      "title": "TradingView script: Trilens 09 DBE (strategy, ATR risk)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-10-ind",
+      "path": "{reversal_dir}/pine/trilens24/trilens_dbpyramid_indicator.pine",
+      "title": "TradingView script: Trilens 10 DB Pyramid (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-10-str",
+      "path": "{reversal_dir}/pine/trilens24/trilens_dbpyramid_strategy.pine",
+      "title": "TradingView script: Trilens 10 DB Pyramid (strategy, ATR risk)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-11-ind",
+      "path": "{reversal_dir}/pine/trilens24/trilens_emaplaybook_indicator.pine",
+      "title": "TradingView script: Trilens 11 EMA Playbook (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-11-str",
+      "path": "{reversal_dir}/pine/trilens24/trilens_emaplaybook_strategy.pine",
+      "title": "TradingView script: Trilens 11 EMA Playbook (strategy, ATR risk)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-12-ind",
+      "path": "{reversal_dir}/pine/trilens24/trilens_emavcp_indicator.pine",
+      "title": "TradingView script: Trilens 12 EMA-VCP (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-12-str",
+      "path": "{reversal_dir}/pine/trilens24/trilens_emavcp_strategy.pine",
+      "title": "TradingView script: Trilens 12 EMA-VCP (strategy, ATR risk)",
+      "kind": "text"
     }
   ]
 }
