@@ -152,6 +152,21 @@ export function mountChartPage(root) {
     paintToolbar();
   }
   const watchBtn = btn('Watchlist', 'Show or hide the watchlist', () => workspace.set({ watchOpen: !workspace.get().watchOpen }));
+  let chartOnly = store.get('chart:chartOnly') === true;
+  const chartOnlyBtn = h('button', {
+    type: 'button',
+    class: 'btn cx-tool cx-chart-only',
+    title: 'Chart-only mode',
+    'aria-label': 'Enter chart-only mode',
+    onClick: () => setChartOnly(!chartOnly),
+  }, 'Chart only');
+  const exitChartOnlyBtn = h('button', {
+    type: 'button',
+    class: 'cx-chart-only-exit',
+    title: 'Exit chart-only mode',
+    'aria-label': 'Exit chart-only mode',
+    onClick: () => setChartOnly(false),
+  }, 'Exit chart only');
   const sep = () => h('span', { class: 'cx-sep', 'aria-hidden': 'true' });
   const toolbar = h('div', { class: 'cx-toolbar' },
     symBtn, typeBtn, tfSel, sep(),
@@ -161,6 +176,7 @@ export function mountChartPage(root) {
     btn('Templates', 'Indicator templates and saved layouts', () => templatesDialog()),
     h('span', { class: 'grow' }),
     watchBtn,
+    chartOnlyBtn,
     btn('Latest', 'Jump to the latest bar', () => active().engine.scrollToRealtime()),
     savedChip, unlockBtn, feedChip, feedSel, tvBtn);
   // controls that only work on the Trilens chart hide while TradingView's chart is shown
@@ -189,8 +205,31 @@ export function mountChartPage(root) {
     onRemoveFromChart: (scriptId) => { for (const s of activeCell().studies) if (s.ref === 'script:' + scriptId) removeStudy(s.uid); },
     isOnChart: (scriptId) => activeCell().studies.some((s) => s.ref === 'script:' + scriptId),
   });
-  const page = h('div', { class: 'cx-page' }, toolbar, main, drawer.el);
+  function setChartOnly(on) {
+    chartOnly = on;
+    store.set('chart:chartOnly', on);
+    document.body.classList.toggle('chart-only', on);
+    chartOnlyBtn.classList.toggle('on', on);
+    chartOnlyBtn.setAttribute('aria-label', on ? 'Exit chart-only mode' : 'Enter chart-only mode');
+    chartOnlyBtn.title = on ? 'Exit chart-only mode' : 'Chart-only mode';
+    chartOnlyBtn.textContent = on ? 'Exit chart only' : 'Chart only';
+    if (on) {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } catch (_) { /* Chart-only CSS mode still works when fullscreen is unavailable. */ }
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  const page = h('div', { class: 'cx-page' }, toolbar, main, drawer.el, exitChartOnlyBtn);
   clear(root).append(page);
+  if (chartOnly) {
+    document.body.classList.add('chart-only');
+    chartOnlyBtn.classList.add('on');
+  }
 
   const rail = createDrawRail(() => (active() ? active().layer : null), {
     onAlert: (price) => newAlert(price),
@@ -336,6 +375,7 @@ export function mountChartPage(root) {
 
   const onKey = (e) => {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.key === 'Escape' && chartOnly) { e.preventDefault(); setChartOnly(false); return; }
     if (active() && active().replayKey(e)) { e.preventDefault(); return; }
     if (e.altKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setEditor({ open: !workspace.get().editor.open }); }
   };

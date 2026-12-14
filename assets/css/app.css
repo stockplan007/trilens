@@ -478,6 +478,34 @@ pre.txt { white-space: pre-wrap; word-break: break-word; font: 12.5px/1.5 ui-mon
 .cx-tfsel, .cx-feed { height: 38px; padding: 0 8px; font-size: 13px; flex: none; }
 .cx-tfsel.on { border-color: var(--accent); color: var(--accent); }
 
+/* Chart-only analysis mode */
+body.chart-only .topbar,
+body.chart-only .nav,
+body.chart-only .cx-toolbar { display: none !important; }
+body.chart-only .shell { padding-left: 0 !important; }
+body.chart-only .main.wide { padding: 0 !important; }
+body.chart-only .cx-page { height: 100dvh !important; }
+body.chart-only .cx-chart-only-exit { display: inline-flex !important; }
+.cx-chart-only-exit {
+  display: none;
+  position: fixed;
+  z-index: 100;
+  right: 12px;
+  top: 12px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-1) 94%, transparent);
+  color: var(--ink);
+  backdrop-filter: blur(10px);
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .cx-chart-only-exit { right: 8px; top: 8px; min-height: 36px; padding: 0 10px; }
+}
+
 /* chart + legends */
 .cx-chart { position: relative; flex: 1 1 auto; min-height: 200px; overflow: hidden; } /* legends and markers never spill over the editor or watchlist */
 .cx-host, .cx-canvas { position: absolute; inset: 0; }
