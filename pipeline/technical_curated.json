@@ -2132,6 +2132,78 @@
       "kind": "text"
     },
     {
+      "id": "pine-t24-01-ind",
+      "path": "{reversal_dir}/pine/trilens24/trilens_01_accumulation_indicator.pine",
+      "title": "TradingView script: Trilens 01 Accumulation (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-01-str",
+      "path": "{reversal_dir}/pine/trilens24/trilens_01_accumulation_strategy.pine",
+      "title": "TradingView script: Trilens 01 Accumulation (strategy, ATR risk)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-02-ind",
+      "path": "{reversal_dir}/pine/trilens24/trilens_02_akshat_indicator.pine",
+      "title": "TradingView script: Trilens 02 Akshat (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-02-str",
+      "path": "{reversal_dir}/pine/trilens24/trilens_02_akshat_strategy.pine",
+      "title": "TradingView script: Trilens 02 Akshat (strategy, ATR risk)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-03-ind",
+      "path": "{reversal_dir}/pine/trilens24/trilens_03_alpha_indicator.pine",
+      "title": "TradingView script: Trilens 03 Alpha (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-03-str",
+      "path": "{reversal_dir}/pine/trilens24/trilens_03_alpha_strategy.pine",
+      "title": "TradingView script: Trilens 03 Alpha (strategy, ATR risk)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-04-ind",
+      "path": "{reversal_dir}/pine/trilens24/trilens_04_analog_indicator.pine",
+      "title": "TradingView script: Trilens 04 Analog (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-04-str",
+      "path": "{reversal_dir}/pine/trilens24/trilens_04_analog_strategy.pine",
+      "title": "TradingView script: Trilens 04 Analog (strategy, ATR risk)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-05-ind",
+      "path": "{reversal_dir}/pine/trilens24/trilens_05_basebreakout_indicator.pine",
+      "title": "TradingView script: Trilens 05 Base breakout (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-05-str",
+      "path": "{reversal_dir}/pine/trilens24/trilens_05_basebreakout_strategy.pine",
+      "title": "TradingView script: Trilens 05 Base breakout (strategy, ATR risk)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-06-ind",
+      "path": "{reversal_dir}/pine/trilens24/trilens_06_bbladder_indicator.pine",
+      "title": "TradingView script: Trilens 06 BB Ladder (indicator, alerts)",
+      "kind": "text"
+    },
+    {
+      "id": "pine-t24-06-str",
+      "path": "{reversal_dir}/pine/trilens24/trilens_06_bbladder_strategy.pine",
+      "title": "TradingView script: Trilens 06 BB Ladder (strategy, ATR risk)",
+      "kind": "text"
+    },
+    {
       "id": "scans-summary",
       "path": "{scans_dir}/LATEST_SUMMARY.html",
       "title": "Latest combined scan summary",
