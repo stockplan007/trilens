@@ -190,7 +190,7 @@ export function createDrawRail(L, hooks = {}) {
   }
   function paintFav() {
     const w = workspace.get().draw, list = favs();
-    favBar.classList.toggle('hide', !list.length || !w.panel);
+    favBar.classList.toggle('hide', !list.length);
     clear(favBar);
     const grip = h('span', { class: 'dr-grip', title: 'Drag to move', 'aria-hidden': 'true' }, svg('grip'));
     favBar.append(grip);

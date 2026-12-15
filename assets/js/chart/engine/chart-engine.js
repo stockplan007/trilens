@@ -287,7 +287,9 @@ export class ChartEngine {
       }
       paneIndex = s.pane.paneIndex();
     }
-    const fmt = { type: 'price', precision: res.meta.precision ?? (s.overlay ? this.dec : 2), minMove: 10 ** -(res.meta.precision ?? (s.overlay ? this.dec : 2)) };
+    const axisDec = this.scale && this.scale.precision !== undefined && this.scale.precision !== '' ? +this.scale.precision : 0;
+    const fmtDec = s.overlay ? axisDec : (res.meta.precision ?? 2);
+    const fmt = { type: 'price', precision: fmtDec, minMove: 10 ** -fmtDec };
     if (res.bgcolors) {
       s.bg = this.chart.addSeries(HistogramSeries, { priceScaleId: 'bg-' + s.uid, lastValueVisible: false, priceLineVisible: false, base: 0 }, paneIndex);
       this.chart.priceScale('bg-' + s.uid, paneIndex).applyOptions({ scaleMargins: { top: 0, bottom: 0 }, visible: false });
@@ -563,9 +565,14 @@ export class ChartEngine {
     if (!this.tickSize) return;
     const p = this.scale && this.scale.precision !== undefined && this.scale.precision !== '' ? +this.scale.precision : null;
     this.dec = p ?? decimalsOf(this.tickSize);
-    const pf = { type: 'price', precision: this.dec, minMove: p !== null ? 10 ** -p : this.tickSize };
+    // price-axis labels default to whole/round numbers; an explicit Precision setting still wins
+    const axisDec = p ?? 0;
+    const pf = { type: 'price', precision: axisDec, minMove: p !== null ? 10 ** -p : 1 };
     this.candles.applyOptions({ priceFormat: pf });
     if (this.alt) this.alt.applyOptions({ priceFormat: pf });
+    for (const s of this.studies.values()) {
+      if (s.overlay && s.series) for (const x of s.series) x.api.applyOptions({ priceFormat: pf });
+    }
     this.scheduleLegend();
   }
 

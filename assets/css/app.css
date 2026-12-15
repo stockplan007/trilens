@@ -151,7 +151,7 @@ input, select { font: inherit; color: inherit; }
 
 .nav {
   position: fixed; z-index: 40; left: 0; right: 0; bottom: 0;
-  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
   padding-bottom: var(--safe-b);
   background: color-mix(in srgb, var(--surface-1) 94%, transparent);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -469,46 +469,24 @@ pre.txt { white-space: pre-wrap; word-break: break-word; font: 12.5px/1.5 ui-mon
 .tv-search .btn { min-height: 44px; }
 .tv-frame { flex: 1 1 auto; min-height: 0; }
 
-.cx-headerbar { order: 0; flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 10px; border-bottom: 1px solid var(--line-soft); background: var(--surface-1); overflow-x: auto; scrollbar-width: none; }
-.cx-headerbar::-webkit-scrollbar { display: none; }
 .cx-toolbar { order: 2; flex: none; display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 7px 10px; border-top: 1px solid var(--line-soft); background: var(--surface-1); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .cx-toolbar::-webkit-scrollbar { display: none; }
 .cx-toolbar .seg button { height: 32px; padding: 0 10px; font-size: 13px; }
 .cx-toolbar .seg button[aria-pressed="true"] { color: var(--accent); }
 .cx-tool { min-height: 42px; padding: 0 12px; font-size: 13.5px; flex: none; }
-.cx-headerbar .cx-tool { min-height: 38px; }
+.cx-toolbar .cx-symbox { height: 38px; }
 .cx-tool.on { border-color: var(--accent); color: var(--accent); }
 .cx-tfsel, .cx-feed { height: 38px; padding: 0 8px; font-size: 13px; flex: none; }
 .cx-tfsel.on { border-color: var(--accent); color: var(--accent); }
 
-/* Chart-only analysis mode */
+/* Chart-only analysis mode: fullscreen with symbol/type/timeframe and exit below the chart */
 body.chart-only .topbar,
-body.chart-only .nav,
-body.chart-only .cx-toolbar,
-body.chart-only .cx-headerbar { display: none !important; }
+body.chart-only .nav { display: none !important; }
+body.chart-only .cx-toolbar > :not(.cx-symbox):not(.cx-iconbtn):not(.cx-tfsel):not(.cx-chart-only) { display: none !important; }
 body.chart-only .shell { padding-left: 0 !important; }
 body.chart-only .main.wide { padding: 0 !important; }
+body.chart-only .wl { display: none !important; }
 body.chart-only .cx-page { height: 100dvh !important; }
-body.chart-only .cx-chart-only-exit { display: inline-flex !important; }
-.cx-chart-only-exit {
-  display: none;
-  position: fixed;
-  z-index: 100;
-  right: 12px;
-  top: 12px;
-  min-height: 38px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface-1) 94%, transparent);
-  color: var(--ink);
-  backdrop-filter: blur(10px);
-  font-size: 13px;
-  font-weight: 600;
-}
-@media (max-width: 700px) {
-  .cx-chart-only-exit { right: 8px; top: 8px; min-height: 36px; padding: 0 10px; }
-}
 
 /* chart + legends */
 .cx-chart { position: relative; flex: 1 1 auto; min-height: 200px; overflow: hidden; } /* legends and markers never spill over the editor or watchlist */
@@ -685,17 +663,16 @@ button.pd-msg:hover { background: var(--surface-2); }
 .dr-del:hover { background: var(--loss-soft); }
 @media (max-width: 600px) { .dr-btn { width: 32px; height: 32px; } .cx-chart .cx-legend { left: calc(48px + var(--lscale, 0px)); } .dr-bar { bottom: 34px; } }
 
-/* Responsive chart controls: compact symbol row + thumb-sized action strip. */
+/* Responsive chart controls: compact search row + thumb-sized action strip. */
 @media (max-width: 700px) {
-  .cx-headerbar { min-height: 48px; gap: 6px; padding: 4px 8px; }
-  .cx-headerbar .cx-symbox { min-width: 0; max-width: 44vw; height: 40px; padding: 0 9px; }
-  .cx-headerbar .cx-symtext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cx-headerbar .cx-tfsel { height: 40px; min-width: 60px; }
-  .cx-headerbar .cx-iconbtn { width: 40px; height: 40px; }
-  .cx-headerbar .cx-feedchip { position: relative; width: 10px; height: 10px; max-width: 10px; flex: none; overflow: hidden; padding: 0; color: transparent; font-size: 0; }
-  .cx-headerbar .cx-feedchip::before { content: ''; position: absolute; inset: 1px; border-radius: 50%; background: var(--gain); }
-  .cx-headerbar .cx-feedchip.off::before { background: var(--warn); }
   .cx-toolbar { min-height: 50px; gap: 4px; padding: 4px 7px; scroll-snap-type: x proximity; }
+  .cx-toolbar .cx-symbox { min-width: 0; max-width: 44vw; height: 40px; padding: 0 9px; }
+  .cx-toolbar .cx-symtext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cx-toolbar .cx-tfsel { height: 40px; min-width: 60px; }
+  .cx-toolbar .cx-iconbtn { width: 40px; height: 40px; }
+  .cx-toolbar .cx-feedchip { position: relative; width: 10px; height: 10px; max-width: 10px; flex: none; overflow: hidden; padding: 0; color: transparent; font-size: 0; }
+  .cx-toolbar .cx-feedchip::before { content: ''; position: absolute; inset: 1px; border-radius: 50%; background: var(--gain); }
+  .cx-toolbar .cx-feedchip.off::before { background: var(--warn); }
   .cx-toolbar > * { scroll-snap-align: start; }
   .cx-toolbar .cx-tool { min-height: 40px; padding: 0 9px; font-size: 12px; }
   .cx-toolbar .cx-switch { height: 40px; padding: 0 7px; gap: 5px; font-size: 12px; }
@@ -724,9 +701,16 @@ button.pd-msg:hover { background: var(--surface-2); }
 }
 
 @media (max-width: 380px) {
-  .cx-headerbar .cx-feedchip, .cx-headerbar .cx-sep { display: none; }
-  .cx-headerbar .cx-symbox { max-width: 48vw; }
+  .cx-toolbar .cx-feedchip { display: none; }
+  .cx-toolbar .cx-symbox { max-width: 40vw; }
   .cx-toolbar .cx-switch > span:first-child { display: none; }
+}
+
+@media (max-width: 700px) {
+  body.chart-only .cx-toolbar { gap: 4px; padding: 4px 6px; overflow-x: hidden; }
+  body.chart-only .cx-toolbar .cx-symbox { flex: 1 1 60px; min-width: 0; max-width: none; }
+  body.chart-only .cx-toolbar .cx-tfsel { min-width: 56px; }
+  body.chart-only .cx-toolbar .cx-chart-only { padding: 0 9px; }
 }
 
 /* split-screen charts, watchlist, replay, alerts */

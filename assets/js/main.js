@@ -9,7 +9,6 @@ const NAV = [
   { id: 'scanner-results', label: 'Scanner Results', path: '#/scanner-results', icon: 'results' },
   { id: 'fundamentals', label: 'Fundamental Analysis', path: '#/fundamentals', icon: 'fundamentals' },
   { id: 'fundamental-results', label: 'Fundamental Results', path: '#/fundamental-results', icon: 'results' },
-  { id: 'tv', label: 'TradingView', path: '#/tv', icon: 'live' },
 ];
 
 const PAGES = {

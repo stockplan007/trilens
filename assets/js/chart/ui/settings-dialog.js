@@ -63,7 +63,7 @@ export function chartSettingsDialog(o) {
       pair('Borders', 'border', 'borderUp', 'borderDown', draft.upColor || theme.up, draft.downColor || theme.dn),
       pair('Wick', 'wick', 'wickUp', 'wickDown', draft.upColor || theme.up, draft.downColor || theme.dn),
       head('Data'),
-      select('Precision', 'precision', [['', 'Default (from the contract)'], ...[0, 1, 2, 3, 4, 5, 6, 8].map((p) => [String(p), p === 0 ? '1 (no decimals)' : '0.' + '0'.repeat(p - 1) + '1'])]),
+      select('Precision', 'precision', [['', 'Default (whole numbers)'], ...[0, 1, 2, 3, 4, 5, 6, 8].map((p) => [String(p), p === 0 ? '1 (no decimals)' : '0.' + '0'.repeat(p - 1) + '1'])]),
       select('Time zone', 'tz', TZ, 'UTC'),
       h('p', { class: 'tiny muted' }, 'Daily, weekly and monthly bars always show their trading date; the time zone changes intraday times.'),
     ],
