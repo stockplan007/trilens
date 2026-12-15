@@ -469,7 +469,7 @@ pre.txt { white-space: pre-wrap; word-break: break-word; font: 12.5px/1.5 ui-mon
 .tv-search .btn { min-height: 44px; }
 .tv-frame { flex: 1 1 auto; min-height: 0; }
 
-.cx-toolbar { order: 2; flex: none; display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 7px 10px; border-top: 1px solid var(--line-soft); background: var(--surface-1); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.cx-toolbar { order: 0; flex: none; display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 7px 10px; border-bottom: 1px solid var(--line-soft); background: var(--surface-1); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .cx-toolbar::-webkit-scrollbar { display: none; }
 .cx-toolbar .seg button { height: 32px; padding: 0 10px; font-size: 13px; }
 .cx-toolbar .seg button[aria-pressed="true"] { color: var(--accent); }
@@ -694,10 +694,16 @@ button.pd-msg:hover { background: var(--surface-2); }
   }
   .cx-chart .dr-rail .dr-btn { width: 40px; height: 40px; }
   .cx-chart .dr-rail .dr-sep { width: 1px; height: auto; margin: 4px 3px; }
-  .cx-chart .dr-fav { top: auto; bottom: 82px; max-width: calc(100% - 12px); overflow-x: auto; }
+  .cx-chart .dr-fav {
+    top: auto !important; bottom: 90px; left: 50% !important; right: auto !important;
+    transform: translateX(-50%) !important; height: auto !important;
+    flex-direction: row; align-items: center; max-width: calc(100% - 12px);
+    overflow-x: auto; overflow-y: hidden;
+  }
   .cx-chart .dr-bar, .cx-cell .dr-bar { bottom: 82px; max-width: calc(100% - 12px); overflow-x: auto; }
   .cx-cell:has(.rp-bar:not(.hide)) .dr-rail { bottom: 84px; }
   .cx-cell:has(.rp-bar:not(.hide)) .dr-bar { bottom: 130px; }
+  .cx-page .cx-main.wl-open .cx-chart .dr-fav { bottom: calc(min(42dvh, 300px) + 64px) !important; }
 }
 
 @media (max-width: 380px) {
@@ -818,8 +824,8 @@ button.pd-msg:hover { background: var(--surface-2); }
 .wl-status:empty { display: none; }
 .wl-status { margin: 0 0 6px; }
 
-/* Custom layout (moved here from the old Pages mirror workflow): chart on top, toolbar and menu at the bottom. */
-.cx-page .cx-toolbar { order: 2; border-bottom: 0; border-top: 1px solid var(--line-soft); }
+/* Chart controls sit above the chart; toolbar and menu stay with the chart layout. */
+.cx-page .cx-toolbar { order: 0; border-top: 0; border-bottom: 1px solid var(--line-soft); }
 .cx-page .cx-main { order: 1; }
 .cx-page ~ .banner, .main.wide .banner.warn { display: none; }
 @media (min-width: 900px) {
