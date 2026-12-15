@@ -10,6 +10,9 @@ import { setCell, workspace } from '../chart/store/workspace.js';
 const COUNT = 15;
 const KEY = 'watchlists';
 const PUSH_DELAY = 1500;
+let pageKey = null;
+let pageItems = [];
+export function cleanup() { if (pageKey) { removeEventListener('keydown', pageKey); pageKey = null; } pageItems = []; }
 
 function defaults() {
   return Array.from({ length: COUNT }, (_, i) => ({ id: 'wl' + (i + 1), name: `Watch list ${i + 1}`, symbols: [] }));
@@ -67,47 +70,65 @@ export async function render(ctx) {
 
   const root = h('div');
   const syncLine = h('p', { class: 'tiny muted', style: { margin: '4px 0 0' } });
-  root.append(pageHead('Watch Lists', 'The 20 automatic lists built from your Scanner signals and stock prices, then your own lists below.',
+  root.append(pageHead('Watch Lists', 'The 20 automatic lists built from your Technical signals and stock prices, then your own lists below.',
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Sync across devices', title: 'Sync across devices', onClick: openSyncSheet }, icon('cloud'))));
   root.append(syncLine);
 
   // ---------------------------------------------------------------- the 20 automatic lists
   const autoBox = h('section', { style: { marginTop: '14px' } });
   let autoCur = store.get('wlAutoCur', AUTO_LIST_NAMES[0]);
-  const openInChart = (symbol) => { setCell(workspace.get().active, { symbol }); location.hash = '#/'; };
+  const openInChart = (symbol) => { store.set('wlLastOpen', symbol); setCell(workspace.get().active, { symbol }); location.hash = '#/'; };
+  const focusSymbol = () => store.get('wlLastOpen', null) || workspace.get().cells[workspace.get().active]?.symbol || null;
+  const stepList = (items, dir) => {
+    if (items.length < 2) return null;
+    const syms = items.map((x) => x.symbol);
+    const at = syms.indexOf(focusSymbol());
+    return items[(at < 0 ? (dir > 0 ? 0 : syms.length - 1) : (at + dir + syms.length) % syms.length)];
+  };
 
   async function paintAuto(manual = false) {
     const head = (extra) => h('div', { class: 'row between wrap', style: { gap: '10px' } },
       h('h2', { style: { margin: 0 } }, 'Signal & market lists (20)'), extra || null);
     autoBox.replaceChildren(head(), h('p', { class: 'muted small' }, 'Opening your signal data…'));
     const r = await refreshAutoLists(!manual);
-    if (r.state === 'not-published') { autoBox.replaceChildren(head(), notPublished()); return; }
+    if (r.state === 'not-published') { pageItems = []; autoBox.replaceChildren(head(), notPublished()); return; }
     if (r.state === 'locked') {
+      pageItems = [];
       autoBox.replaceChildren(head(),
-        h('p', { class: 'soft small' }, 'These 20 lists are built from your encrypted Scanner data: one per signal (17), Crypto, US top 500 and India top 500. Enter your Technical password once; with "Remember on this device" ticked they then refresh by themselves.'),
-        lockScreen(r.env, () => paintAuto(true), { title: 'Unlock your 20 watchlists', text: 'Same password as the Scanner page. It is checked on your device only.' }));
+        h('p', { class: 'soft small' }, 'These 20 lists are built from your encrypted Technical data: one per signal (17), Crypto, US top 500 and India top 500. Enter your Technical password once; with "Remember on this device" ticked they then refresh by themselves.'),
+        lockScreen(r.env, () => paintAuto(true), { title: 'Unlock your 20 watchlists', text: 'Same password as the Technical page. It is checked on your device only.' }));
       return;
     }
     const all = chartLists.get().lists;
     const lists = AUTO_LIST_NAMES.map((name) => all.find((l) => l.name === name) || { id: name, name, items: [] });
     if (!lists.some((l) => l.name === autoCur)) autoCur = lists[0].name;
     const cur = lists.find((l) => l.name === autoCur);
+    pageItems = cur.items;
     const refresh = h('button', { class: 'btn', type: 'button', title: 'Rebuild the 20 lists from your latest published data', onClick: () => paintAuto(true) }, 'Refresh');
+    const focus = focusSymbol();
+    const next = stepList(cur.items, 1);
+    const nextBtn = next
+      ? h('button', { class: 'btn', type: 'button', title: 'Open the next symbol in this list in the chart (keyboard: ↓ or →)', onClick: () => openInChart(next.symbol) }, `Next: ${next.symbol} →`)
+      : null;
     const note = cur.name.endsWith('top 500') && !cur.items.length
       ? 'No end-of-day stock prices are published yet. Run PUBLISH.bat on your PC (it needs pandas: python -m pip install pandas).'
       : 'No symbols in this signal right now.';
     const table = cur.items.length
       ? h('div', { class: 'ledger', style: { maxHeight: '60vh', overflow: 'auto' } }, cur.items.map((x) =>
-          h('button', { type: 'button', class: 'lrow', title: 'Open ' + x.symbol + ' in the chart', style: { width: '100%', textAlign: 'left', minHeight: '46px' }, onClick: () => openInChart(x.symbol) },
+          h('button', { type: 'button', class: 'lrow' + (x.symbol === focus ? ' on' : ''), title: 'Open ' + x.symbol + ' in the chart', 'aria-current': x.symbol === focus ? 'true' : null, style: { width: '100%', textAlign: 'left', minHeight: '46px' }, onClick: () => openInChart(x.symbol) },
             h('span', { class: 'sym' }, x.symbol), h('span', { class: 'muted small' }, 'Chart ›'))))
       : h('div', { class: 'empty' }, h('b', null, 'Empty list'), note);
-    autoBox.replaceChildren(head(refresh),
+    autoBox.replaceChildren(head(refresh, nextBtn),
       h('div', { style: { marginTop: '12px' } }, chipGroup(lists.map((l) => ({ id: l.name, label: l.name, count: l.items.length })), autoCur,
         (v) => { autoCur = v; store.set('wlAutoCur', v); paintAuto(); })),
-      h('p', { class: 'tiny muted', style: { margin: '10px 0' } }, 'Built in your browser from your Scanner data, never uploaded. The same lists are in the watchlist panel under the chart. Tap a symbol to open it in the chart.'),
+      h('p', { class: 'tiny muted', style: { margin: '10px 0' } }, 'Built in your browser from your Technical data, never uploaded. Tap a symbol to open it in the chart. Use ↓ / ↑ or Next to move through entries one by one.'),
       table);
-    const on = autoBox.querySelector('.chip[aria-pressed="true"]');
-    if (on && on.parentElement) on.parentElement.scrollLeft = on.offsetLeft - 16;
+    if (table.classList.contains('ledger')) {
+      const on = table.querySelector('.lrow.on');
+      if (on) table.scrollTop = Math.max(0, on.offsetTop - table.clientHeight / 2 + on.offsetHeight / 2);
+    }
+    const activeChip = autoBox.querySelector('.chip[aria-pressed="true"]');
+    if (activeChip && activeChip.parentElement) activeChip.parentElement.scrollLeft = activeChip.offsetLeft - 16;
   }
 
   const chipsBox = h('div', { style: { marginTop: '14px' } });
@@ -217,7 +238,7 @@ export async function render(ctx) {
 
     const table = list.symbols.length
       ? dataTable([
-          { label: 'symbol', render: (s) => s },
+          { label: 'symbol', render: (s) => h('button', { type: 'button', class: 'cell-btn', title: 'Open ' + s + ' in the chart', onClick: () => openInChart(s) }, s) },
           { label: '', align: 'r', render: (s) => h('button', { class: 'btn', type: 'button', style: { minHeight: '32px', padding: '0 12px' }, onClick: () => removeSymbol(list, s) }, 'Remove') },
         ], list.symbols, { compact: true })
       : h('div', { class: 'empty' }, h('b', null, 'No symbols yet'), 'Add a ticker above to start tracking it here.');
@@ -235,5 +256,18 @@ export async function render(ctx) {
 
   paintChips();
   paintBody();
+
+  // step through the open list one entry at a time: each arrow opens that symbol's chart
+  pageKey = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    const dir = (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : (e.key === 'ArrowUp' || e.key === 'ArrowLeft') ? -1 : 0;
+    if (!dir) return;
+    const nxt = pageItems.length > 1
+      ? stepList(pageItems, dir)
+      : (() => { const l = state.lists.find((w) => w.id === cur) || state.lists[0]; return l && l.symbols.length > 1 ? stepList(l.symbols.map((symbol) => ({ symbol })), dir) : null; })();
+    if (nxt) { e.preventDefault(); openInChart(nxt.symbol); }
+  };
+  addEventListener('keydown', pageKey);
   return root;
 }

@@ -151,7 +151,6 @@ export function mountChartPage(root) {
     page.classList.remove('tv-on');
     paintToolbar();
   }
-  const watchBtn = btn('Watchlist', 'Show or hide the watchlist', () => workspace.set({ watchOpen: !workspace.get().watchOpen }));
   let chartOnly = store.get('chart:chartOnly') === true;
   const chartOnlyBtn = h('button', {
     type: 'button',
@@ -166,16 +165,15 @@ export function mountChartPage(root) {
     symBtn, typeBtn, tfSel, sep(),
     indicatorsBtn,
     chartOnlyBtn,
-    sep(), drawSwitch, editorBtn, replayBtn, alertBtn,
-    sep(), layoutSeg, syncSeg,
+    sep(), editorBtn, replayBtn, alertBtn,
+    sep(), layoutSeg, syncSeg, tvBtn, drawSwitch,
+    sep(),
     btn('Templates', 'Indicator templates and saved layouts', () => templatesDialog()),
     h('span', { class: 'grow' }),
-    watchBtn,
-    btn('Latest', 'Jump to the latest bar', () => active().engine.scrollToRealtime()),
-    savedChip, feedChip, unlockBtn, feedSel, tvBtn);
+    savedChip, feedChip, unlockBtn, feedSel);
   // controls that only work on the Trilens chart hide while TradingView's chart is shown
   for (const el of [typeBtn, tfSel, drawSwitch, editorBtn, replayBtn, alertBtn, layoutSeg, syncSeg, unlockBtn, feedChip, feedSel, savedChip, ...toolbar.querySelectorAll('.cx-sep')]) el.classList.add('cx-trl');
-  for (const b of toolbar.querySelectorAll('.cx-tool')) if (/^(Indicators|Templates|Latest)$/.test(b.textContent)) b.classList.add('cx-trl');
+  for (const b of toolbar.querySelectorAll('.cx-tool')) if (/^(Indicators|Templates)$/.test(b.textContent)) b.classList.add('cx-trl');
 
   const grid = h('div', { class: 'cx-grid' });
   const toasts = h('div', { class: 'cx-toasts', 'aria-live': 'assertive' });
@@ -306,8 +304,8 @@ export function mountChartPage(root) {
     main.classList.toggle('no-rail', !w.draw.panel || !!w.draw.horizontal);
     feedSel.value = w.feed;
     editorBtn.classList.toggle('on', w.editor.open);
-    watchBtn.classList.toggle('on', w.watchOpen);
-    main.classList.toggle('wl-open', w.watchOpen);
+    if (w.watchOpen) workspace.set({ watchOpen: false });
+    main.classList.toggle('wl-open', false);
     const a = active();
     replayBtn.classList.toggle('on', !!(a && (a.replay || a.selecting)));
     replayBtn.textContent = a && (a.replay || a.selecting) ? 'Exit replay' : 'Replay';

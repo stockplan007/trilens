@@ -39,6 +39,7 @@ export class DrawingLayer {
     this.drag = null; // { id, kind, index, startL, startPrice, orig }
     this.swallow = false;
     this.saveTimer = 0;
+    this.dirty = false;
     this.loadToken = 0;
     this.requestUpdate = () => {};
     this.touch = false;
@@ -69,6 +70,11 @@ export class DrawingLayer {
     for (const [t, f] of this.on) el.addEventListener(t, f, { capture: true, passive: false });
     this.onKey = (e) => this.key(e);
     addEventListener('keydown', this.onKey);
+    // auto-save must survive a tab close, reload or app switch even before the short debounce fires
+    this.onHide = () => this.flushSave(true);
+    this.onVis = () => { if (document.visibilityState === 'hidden') this.flushSave(true); };
+    addEventListener('pagehide', this.onHide);
+    document.addEventListener('visibilitychange', this.onVis);
   }
 
   // ------------------------------------------------------------------ context & persistence
@@ -90,14 +96,20 @@ export class DrawingLayer {
 
   changed(save = true) {
     this.requestUpdate();
-    if (save) { clearTimeout(this.saveTimer); this.saveTimer = setTimeout(() => this.flushSave(), 300); }
+    if (save) {
+      this.dirty = true;
+      clearTimeout(this.saveTimer);
+      this.saveTimer = setTimeout(() => this.flushSave(), 120);
+    }
     this.hooks.onChange && this.hooks.onChange();
   }
 
   flushSave(force = false) {
     if ((!this.saveTimer && !force) || !this.symbol) return;
+    if (!this.dirty) { clearTimeout(this.saveTimer); this.saveTimer = 0; return; }
     clearTimeout(this.saveTimer);
     this.saveTimer = 0;
+    this.dirty = false;
     saveDrawings(this.symbol, this.drawings);
   }
 
@@ -121,8 +133,9 @@ export class DrawingLayer {
     this.drawings = this.drawings.filter((d) => d.id !== this.selected);
     this.selected = null;
     this.changed();
+    this.flushSave(true);
   }
-  clearAll() { this.drawings = []; this.selected = null; this.creating = null; this.changed(); }
+  clearAll() { this.drawings = []; this.selected = null; this.creating = null; this.changed(); this.flushSave(true); }
   refresh() { this.requestUpdate(); }
 
   // ------------------------------------------------------------------ coordinates
@@ -567,7 +580,9 @@ export class DrawingLayer {
   }
 
   dispose() {
-    this.flushSave();
+    this.flushSave(true);
+    removeEventListener('pagehide', this.onHide);
+    document.removeEventListener('visibilitychange', this.onVis);
     for (const [t, f] of this.on) this.el.removeEventListener(t, f, { capture: true });
     removeEventListener('keydown', this.onKey);
   }

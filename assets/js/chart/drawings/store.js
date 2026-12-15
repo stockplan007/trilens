@@ -28,9 +28,9 @@ export async function loadDrawings(symbol) {
   return new Promise((resolve) => {
     try {
       const req = db.transaction(STORE, 'readonly').objectStore(STORE).get(symbol);
-      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
-      req.onerror = () => resolve([]);
-    } catch { resolve([]); }
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : ls.get('chart:drawings:' + symbol, []));
+      req.onerror = () => resolve(ls.get('chart:drawings:' + symbol, []));
+    } catch { resolve(ls.get('chart:drawings:' + symbol, [])); }
   });
 }
 

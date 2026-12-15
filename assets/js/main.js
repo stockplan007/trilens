@@ -5,9 +5,9 @@ import { getJSON, clearMemo } from './lib/data.js';
 const NAV = [
   { id: 'chart', label: 'Chart', path: '#/', icon: 'chart' },
   { id: 'watchlists', label: 'Watch Lists', path: '#/watchlists', icon: 'watchlist' },
-  { id: 'scanner', label: 'Scanner', path: '#/scanner', icon: 'scanner' },
-  { id: 'scanner-results', label: 'Scanner Results', path: '#/scanner-results', icon: 'results' },
-  { id: 'fundamentals', label: 'Fundamental Analysis', path: '#/fundamentals', icon: 'fundamentals' },
+  { id: 'scanner', label: 'Technical', path: '#/scanner', icon: 'scanner' },
+  { id: 'fundamentals', label: 'Fundamental', path: '#/fundamentals', icon: 'fundamentals' },
+  { id: 'scanner-results', label: 'Technical Results', path: '#/scanner-results', icon: 'results' },
   { id: 'fundamental-results', label: 'Fundamental Results', path: '#/fundamental-results', icon: 'results' },
 ];
 

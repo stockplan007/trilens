@@ -199,8 +199,27 @@ export function createDrawRail(L, hooks = {}) {
       if (!t) continue;
       favBar.append(h('button', { type: 'button', class: 'dr-btn', title: t[1], 'aria-label': t[1], 'aria-pressed': String(L() && L().tool === id), onClick: () => pick(id) }, svg(id)));
     }
-    if (w.favPos) { favBar.style.left = w.favPos.x + 'px'; favBar.style.top = w.favPos.y + 'px'; favBar.style.transform = 'none'; }
-    else { favBar.style.left = ''; favBar.style.top = ''; favBar.style.transform = ''; }
+    if (w.favPos) {
+      // keep a saved bar inside the current chart, and fall back to the default spot if the
+      // layout changed (for example a desktop drag opened on a phone)
+      const host = favBar.offsetParent;
+      const fits = host && w.favPos.x >= 0 && w.favPos.y >= 0
+        && w.favPos.x + favBar.offsetWidth <= host.clientWidth + 0.5
+        && w.favPos.y + favBar.offsetHeight <= host.clientHeight + 0.5;
+      if (fits) {
+        favBar.style.left = Math.round(w.favPos.x) + 'px';
+        favBar.style.top = Math.round(w.favPos.y) + 'px';
+        favBar.style.right = 'auto';
+        favBar.style.bottom = 'auto';
+        favBar.style.transform = 'none';
+      } else {
+        favBar.style.left = ''; favBar.style.top = ''; favBar.style.right = '';
+        favBar.style.bottom = ''; favBar.style.transform = '';
+      }
+    } else {
+      favBar.style.left = ''; favBar.style.top = ''; favBar.style.right = '';
+      favBar.style.bottom = ''; favBar.style.transform = '';
+    }
     grip.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       const host = favBar.offsetParent; if (!host) return;
@@ -208,13 +227,19 @@ export function createDrawRail(L, hooks = {}) {
       const dx = e.clientX - br.left, dy = e.clientY - br.top;
       let pos = null;
       const move = (ev) => {
-        const x = Math.max(0, Math.min(hr.width - br.width, ev.clientX - hr.left - dx));
-        const y = Math.max(0, Math.min(hr.height - br.height, ev.clientY - hr.top - dy));
+        const maxX = Math.max(0, hr.width - favBar.offsetWidth);
+        const maxY = Math.max(0, hr.height - favBar.offsetHeight);
+        const x = Math.max(0, Math.min(maxX, ev.clientX - hr.left - dx));
+        const y = Math.max(0, Math.min(maxY, ev.clientY - hr.top - dy));
         pos = { x: Math.round(x), y: Math.round(y) };
-        favBar.style.left = pos.x + 'px'; favBar.style.top = pos.y + 'px'; favBar.style.transform = 'none';
+        favBar.style.left = pos.x + 'px'; favBar.style.top = pos.y + 'px';
+        favBar.style.right = 'auto'; favBar.style.bottom = 'auto'; favBar.style.transform = 'none';
       };
-      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); if (pos) setDraw({ favPos: pos }); };
-      addEventListener('pointermove', move); addEventListener('pointerup', up);
+      const up = () => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        if (pos) setDraw({ favPos: pos });
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     });
   }
 
@@ -247,6 +272,8 @@ export function createDrawRail(L, hooks = {}) {
     bar.classList.toggle('hide', !d || workspace.get().draw.hidden);
     if (!d) return;
     clear(bar);
+    bar.append(h('button', { type: 'button', class: 'dr-del', title: 'Delete drawing (Del)', 'aria-label': 'Delete drawing', onClick: () => L().deleteSelected() }, svg('trash'), h('span', null, 'Delete')));
+    bar.append(h('span', { class: 'dr-sep v' }));
     for (const c of SWATCHES) {
       const b = h('button', { type: 'button', class: 'dr-sw' + (d.color === c ? ' on' : ''), title: 'Colour', 'aria-label': 'Colour ' + c, onClick: () => { L().patchSelected({ color: c }); } });
       b.style.background = c;
@@ -259,11 +286,12 @@ export function createDrawRail(L, hooks = {}) {
     bar.append(h('span', { class: 'dr-sep v' }));
     bar.append(h('button', { type: 'button', class: 'dr-w dr-tpl', title: 'Drawing templates: save, apply, set default', 'aria-label': 'Drawing templates', onClick: () => templateSheet(L) }, 'Tpl'));
     if (d.type === 'hline' && hooks.onAlert) bar.append(h('button', { type: 'button', class: 'dr-w', title: 'Create a price alert at this level', 'aria-label': 'Alert at this level', onClick: () => hooks.onAlert(d.points[0].price) }, svg('bell')));
-    bar.append(h('button', { type: 'button', class: 'dr-del', title: 'Delete (Del)', onClick: () => L().deleteSelected() }, svg('trash')));
   }
 
   const onEsc = (e) => { if (e.key === 'Escape') closeMenu(); };
   addEventListener('keydown', onEsc);
+  const onResize = () => { if (favBar.isConnected) paintFav(); };
+  addEventListener('resize', onResize);
   const onKey = (e) => {
     if (!e.altKey || e.ctrlKey || e.metaKey || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
     const t = KEYS[e.key.toLowerCase()];
@@ -275,6 +303,6 @@ export function createDrawRail(L, hooks = {}) {
 
   return {
     rail, bar, favBar, paint,
-    dispose() { removeEventListener('keydown', onKey); removeEventListener('keydown', onEsc); closeMenu(); unsub(); },
+    dispose() { removeEventListener('keydown', onKey); removeEventListener('keydown', onEsc); removeEventListener('resize', onResize); closeMenu(); unsub(); },
   };
 }

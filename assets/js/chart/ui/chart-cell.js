@@ -186,6 +186,8 @@ export class ChartCell {
       if (my !== this.token || this.disposed) return;
       this.buf = new BarBuffer(bars);
       this.engine.setBars(this.buf, { tick: contract.tick, label: this.label() });
+      // every open/load starts with "Auto (fits data to screen)" on, even after a manual price-axis drag
+      this.engine.setAutoScale(true);
       this.engine.showLatest(tf.calendar ? 120 : 160);
       this.layer.setContext(contract.symbol, tf.sec);
       this.pine.setData(this.ds, this.buf.copy(), { ticker: contract.symbol, mintick: contract.tick }, { period: tf.pine, seconds: tf.sec });

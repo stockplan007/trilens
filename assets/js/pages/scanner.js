@@ -42,7 +42,7 @@ export async function renderPage(ctx, { title, sub, allow }) {
 }
 
 export async function render(ctx) {
-  return renderPage(ctx, { title: 'Scanner', sub: 'Your price-action scanners, the strategies built from them, and the automation that runs them.', allow: SCANNER_KEYS });
+  return renderPage(ctx, { title: 'Technical', sub: 'Your price-action scanners, the strategies built from them, and the automation that runs them.', allow: SCANNER_KEYS });
 }
 
 // ------------------------------------------------------------------ signals
