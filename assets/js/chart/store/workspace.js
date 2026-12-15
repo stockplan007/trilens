@@ -92,13 +92,22 @@ function loadWs() {
     return c && typeof c === 'object' ? { symbol: typeof c.symbol === 'string' ? c.symbol : dc.symbol, tf: typeof c.tf === 'string' ? c.tf : dc.tf, chartType: CHART_TYPES.includes(c.chartType) ? c.chartType : 'candles', studies: cleanStudies(c.studies), scale: c.scale && typeof c.scale === 'object' ? c.scale : {} } : { ...dc, chartType: 'candles' };
   });
   const layout = LAYOUT_CELLS[w.layout] ? w.layout : '1x1';
+  const active = Number.isInteger(w.active) && w.active >= 0 && w.active < LAYOUT_CELLS[layout] ? w.active : 0;
+  const sync = { ...d.sync, ...(w.sync || {}) };
+  // split-screen always starts on one synced symbol: whichever chart was showing when it opened
+  if (layout !== '1x1') {
+    sync.symbol = true;
+    const sym = cells[active] && cells[active].symbol;
+    const n = LAYOUT_CELLS[layout];
+    if (sym) cells = cells.map((c, k) => (k < n && c.symbol !== sym ? { ...c, symbol: sym } : c));
+  }
   return {
     v: 2,
     // before v2 the default feed was synthetic: move those workspaces to live data once
     feed: !w.v && (w.feed === 'synthetic' || !w.feed) ? 'live' : ['live', 'binance', 'bybit', 'synthetic'].includes(w.feed) ? w.feed : 'live',
     layout,
-    active: Number.isInteger(w.active) && w.active >= 0 && w.active < LAYOUT_CELLS[layout] ? w.active : 0,
-    sync: { ...d.sync, ...(w.sync || {}) },
+    active,
+    sync,
     cells,
     editor: { ...d.editor, ...(w.editor || {}) },
     draw: { ...d.draw, ...(w.draw || {}) },
@@ -152,7 +161,15 @@ export const activeCell = () => workspace.get().cells[workspace.get().active];
 export const visibleCount = () => LAYOUT_CELLS[workspace.get().layout];
 export function setLayout(layout) {
   if (!LAYOUT_CELLS[layout]) return;
-  workspace.set((w) => ({ ...w, layout, active: w.active < LAYOUT_CELLS[layout] ? w.active : 0 }));
+  const n = LAYOUT_CELLS[layout];
+  workspace.set((w) => {
+    const active = w.active < n ? w.active : 0;
+    const sym = w.cells[active] && w.cells[active].symbol;
+    // choosing a split layout puts every visible chart on the symbol currently shown
+    const cells = layout !== '1x1' && sym ? w.cells.map((c, k) => (k < n && c.symbol !== sym ? { ...c, symbol: sym } : c)) : w.cells;
+    const sync = layout === '1x1' ? w.sync : { ...w.sync, symbol: true };
+    return { ...w, layout, active, cells, sync };
+  });
 }
 export function setActive(i) { workspace.set((w) => (w.active === i ? w : { ...w, active: i })); }
 export function setSync(patch) { workspace.set((w) => ({ ...w, sync: { ...w.sync, ...patch } })); }
