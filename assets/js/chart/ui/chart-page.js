@@ -168,19 +168,20 @@ export function mountChartPage(root) {
     onClick: () => setChartOnly(false),
   }, 'Exit chart only');
   const sep = () => h('span', { class: 'cx-sep', 'aria-hidden': 'true' });
-  const toolbar = h('div', { class: 'cx-toolbar' },
-    symBtn, typeBtn, tfSel, sep(),
+  const chartHeader = h('div', { class: 'cx-headerbar', role: 'toolbar', 'aria-label': 'Chart symbol and timeframe' },
+    symBtn, typeBtn, tfSel, sep(), feedChip);
+  const toolbar = h('div', { class: 'cx-toolbar', role: 'toolbar', 'aria-label': 'Chart actions' },
+    chartOnlyBtn,
     btn('Indicators', 'Add an indicator or one of your scripts to the focused chart', () => indicatorDialog({ onAdd: (ref) => addStudy(ref), onNewScript: () => drawer.openNew(NEW_SCRIPT) })),
     sep(), drawSwitch, editorBtn, replayBtn, alertBtn,
     sep(), layoutSeg, syncSeg,
     btn('Templates', 'Indicator templates and saved layouts', () => templatesDialog()),
     h('span', { class: 'grow' }),
     watchBtn,
-    chartOnlyBtn,
     btn('Latest', 'Jump to the latest bar', () => active().engine.scrollToRealtime()),
-    savedChip, unlockBtn, feedChip, feedSel, tvBtn);
+    savedChip, unlockBtn, feedSel, tvBtn);
   // controls that only work on the Trilens chart hide while TradingView's chart is shown
-  for (const el of [typeBtn, tfSel, drawSwitch, editorBtn, replayBtn, alertBtn, layoutSeg, syncSeg, unlockBtn, feedChip, feedSel, savedChip, ...toolbar.querySelectorAll('.cx-sep')]) el.classList.add('cx-trl');
+  for (const el of [typeBtn, tfSel, drawSwitch, editorBtn, replayBtn, alertBtn, layoutSeg, syncSeg, unlockBtn, feedChip, feedSel, savedChip, ...chartHeader.querySelectorAll('.cx-sep'), ...toolbar.querySelectorAll('.cx-sep')]) el.classList.add('cx-trl');
   for (const b of toolbar.querySelectorAll('.cx-tool')) if (/^(Indicators|Templates|Latest)$/.test(b.textContent)) b.classList.add('cx-trl');
 
   const grid = h('div', { class: 'cx-grid' });
@@ -224,8 +225,13 @@ export function mountChartPage(root) {
     }
   }
 
-  const page = h('div', { class: 'cx-page' }, toolbar, main, drawer.el, exitChartOnlyBtn);
+  const page = h('div', { class: 'cx-page' }, chartHeader, toolbar, main, drawer.el, exitChartOnlyBtn);
   clear(root).append(page);
+  document.body.classList.add('chart-route');
+  cleanups.push(() => {
+    document.body.classList.remove('chart-route', 'chart-only');
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  });
   if (chartOnly) {
     document.body.classList.add('chart-only');
     chartOnlyBtn.classList.add('on');
