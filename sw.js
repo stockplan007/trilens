@@ -1,6 +1,6 @@
 // Trilens service worker: app shell works offline; data is network-first with a saved fallback.
 // Every network fetch here bypasses the browser's HTTP cache, so a new VERSION always caches the new files.
-const VERSION = 'trilens-v58';
+const VERSION = 'trilens-v59';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'assets/css/app.css',
@@ -10,7 +10,7 @@ const SHELL = [
   'assets/js/pages/results.js', 'assets/js/pages/results-menu.js', 'assets/js/pages/scanner-results.js', 'assets/js/pages/fundamental-results.js', 'assets/js/pages/watchlists.js', 'assets/js/pages/tv.js',
   'assets/js/lib/crosscheck.js', 'assets/js/lib/sync.js', 'assets/js/lib/backup.js', 'assets/js/lib/settings-sync.js',
   'assets/js/pages/chart.js',
-  'assets/js/chart/drawings/geometry.js', 'assets/js/chart/drawings/layer.js', 'assets/js/chart/drawings/store.js', 'assets/js/chart/ui/draw-rail.js',
+  'assets/js/chart/drawings/geometry.js', 'assets/js/chart/drawings/layer.js', 'assets/js/chart/drawings/store.js', 'assets/js/chart/store/tradingview-export.js', 'assets/js/chart/ui/draw-rail.js',
   'assets/js/chart/ui/chart-page.js', 'assets/js/chart/ui/menu.js', 'assets/js/chart/ui/chart-cell.js', 'assets/js/chart/ui/watchlist.js', 'assets/js/chart/ui/alerts.js', 'assets/js/chart/ui/workspace-dialogs.js',
   'assets/js/chart/store/library.js', 'assets/js/chart/store/script-pack.js', 'assets/js/chart/ui/code-editor.js', 'assets/js/chart/ui/dialogs.js', 'assets/js/chart/ui/settings-dialog.js', 'assets/js/chart/ui/pine-drawer.js',
   'assets/js/chart/engine/chart-engine.js', 'assets/js/chart/store/workspace.js', 'assets/js/chart/indicators/builtins.js',

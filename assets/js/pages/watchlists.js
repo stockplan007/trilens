@@ -6,6 +6,7 @@ import { lockScreen, notPublished } from '../lib/bundle.js';
 import { watchlists as chartLists } from '../chart/store/library.js';
 import { refreshAutoLists, AUTO_LIST_NAMES } from '../chart/store/auto-lists.js';
 import { setCell, workspace } from '../chart/store/workspace.js';
+import { downloadTradingViewZip } from '../chart/store/tradingview-export.js';
 
 const COUNT = 15;
 const KEY = 'watchlists';
@@ -76,6 +77,7 @@ export async function render(ctx) {
 
   // ---------------------------------------------------------------- the 20 automatic lists
   const autoBox = h('section', { style: { marginTop: '14px' } });
+  const exportMsg = h('p', { class: 'tiny muted', role: 'status', style: { margin: '8px 0' } });
   let autoCur = store.get('wlAutoCur', AUTO_LIST_NAMES[0]);
   const openInChart = (symbol) => { store.set('wlLastOpen', symbol); setCell(workspace.get().active, { symbol }); location.hash = '#/'; };
   const focusSymbol = () => store.get('wlLastOpen', null) || workspace.get().cells[workspace.get().active]?.symbol || null;
@@ -87,8 +89,9 @@ export async function render(ctx) {
   };
 
   async function paintAuto(manual = false) {
-    const head = (extra) => h('div', { class: 'row between wrap', style: { gap: '10px' } },
-      h('h2', { style: { margin: 0 } }, 'Signal & market lists (20)'), extra || null);
+    const head = (...actions) => h('div', { class: 'row between wrap', style: { gap: '10px' } },
+      h('h2', { style: { margin: 0 } }, 'Signal & market lists (20)'),
+      actions.some(Boolean) ? h('div', { class: 'row wrap', style: { gap: '8px' } }, actions.filter(Boolean)) : null);
     autoBox.replaceChildren(head(), h('p', { class: 'muted small' }, 'Opening your signal data…'));
     const r = await refreshAutoLists(!manual);
     if (r.state === 'not-published') { pageItems = []; autoBox.replaceChildren(head(), notPublished()); return; }
@@ -105,6 +108,12 @@ export async function render(ctx) {
     const cur = lists.find((l) => l.name === autoCur);
     pageItems = cur.items;
     const refresh = h('button', { class: 'btn', type: 'button', title: 'Rebuild the 20 lists from your latest published data', onClick: () => paintAuto(true) }, 'Refresh');
+    const exportBtn = h('button', { class: 'btn', type: 'button', title: 'Download one TradingView import file per automatic list, using the same list names', onClick: () => {
+      try {
+        const count = downloadTradingViewZip(lists);
+        exportMsg.textContent = `Downloaded ${count} files named after these lists. Rename existing TradingView lists to match if needed, then import or replace each one there; this is not an automatic sync.`;
+      } catch (e) { exportMsg.textContent = 'Could not export the watch lists: ' + e.message; }
+    } }, 'Export 20 for TradingView');
     const focus = focusSymbol();
     const next = stepList(cur.items, 1);
     const nextBtn = next
@@ -118,10 +127,11 @@ export async function render(ctx) {
           h('button', { type: 'button', class: 'lrow' + (x.symbol === focus ? ' on' : ''), title: 'Open ' + x.symbol + ' in the chart', 'aria-current': x.symbol === focus ? 'true' : null, style: { width: '100%', textAlign: 'left', minHeight: '46px' }, onClick: () => openInChart(x.symbol) },
             h('span', { class: 'sym' }, x.symbol), h('span', { class: 'muted small' }, 'Chart ›'))))
       : h('div', { class: 'empty' }, h('b', null, 'Empty list'), note);
-    autoBox.replaceChildren(head(refresh, nextBtn),
+    autoBox.replaceChildren(head(refresh, nextBtn, exportBtn),
       h('div', { style: { marginTop: '12px' } }, chipGroup(lists.map((l) => ({ id: l.name, label: l.name, count: l.items.length })), autoCur,
         (v) => { autoCur = v; store.set('wlAutoCur', v); paintAuto(); })),
-      h('p', { class: 'tiny muted', style: { margin: '10px 0' } }, 'Built in your browser from your Technical data, never uploaded. Tap a symbol to open it in the chart. Use ↓ / ↑ or Next to move through entries one by one.'),
+      h('p', { class: 'tiny muted', style: { margin: '10px 0' } }, 'Built locally from your Technical data. Export downloads one file per list with these same names; importing to TradingView is manual, not an automatic sync. Tap a symbol to open it in the chart. Use ↓ / ↑ or Next to move through entries one by one.'),
+      exportMsg,
       table);
     if (table.classList.contains('ledger')) {
       const on = table.querySelector('.lrow.on');

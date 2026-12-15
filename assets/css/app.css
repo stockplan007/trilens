@@ -489,7 +489,7 @@ body.chart-only .shell { padding-left: 0 !important; }
 body.chart-only .main.wide { padding: 0 !important; }
 body.chart-only .wl { display: none !important; }
 body.chart-only .cx-page { height: 100dvh !important; }
-body.chart-only .cx-page::after { content: ""; display: block; order: 2; flex: 0 0 52px; background: #7d858d; border-top: 1px solid rgba(255,255,255,.2); }
+body.chart-only .cx-page::after { content: ""; display: block; order: 2; flex: 0 0 52px; background: var(--surface-1); border-top: 1px solid var(--line-soft); }
 
 /* chart + legends */
 .cx-chart { position: relative; flex: 1 1 auto; min-height: 200px; overflow: hidden; } /* legends and markers never spill over the editor or watchlist */
