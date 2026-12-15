@@ -7,13 +7,13 @@ const NAV = [
   { id: 'watchlists', label: 'Watch Lists', path: '#/watchlists', icon: 'watchlist' },
   { id: 'scanner', label: 'Technical', path: '#/scanner', icon: 'scanner' },
   { id: 'fundamentals', label: 'Fundamental', path: '#/fundamentals', icon: 'fundamentals' },
-  { id: 'scanner-results', label: 'Technical Results', path: '#/scanner-results', icon: 'results' },
-  { id: 'fundamental-results', label: 'Fundamental Results', path: '#/fundamental-results', icon: 'results' },
+  { id: 'results', label: 'Results', path: '#/results', icon: 'results' },
 ];
 
 const PAGES = {
   scanner: () => import('./pages/scanner.js'),
   fundamentals: () => import('./pages/fundamentals.js'),
+  results: () => import('./pages/results-menu.js'),
   'scanner-results': () => import('./pages/scanner-results.js'),
   'fundamental-results': () => import('./pages/fundamental-results.js'),
   watchlists: () => import('./pages/watchlists.js'),
@@ -161,7 +161,7 @@ async function route() {
   const hash = location.hash.replace(/^#/, '') || '/';
   const parts = hash.split('/').filter(Boolean).map(decodeURIComponent);
   const id = PAGES[parts[0]] ? parts[0] : 'chart'; // the chart is the home page
-  markNav(id);
+  markNav(id === 'scanner-results' || id === 'fundamental-results' ? 'results' : id);
   view.classList.add('loading');
   try {
     const mod = await PAGES[id]();

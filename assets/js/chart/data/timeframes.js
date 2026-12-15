@@ -15,11 +15,13 @@ export const TIMEFRAMES = [
   { id: '4h', label: '4h', sec: 14400, pine: '240' },
   { id: '6h', label: '6h', sec: 21600, pine: '360' },
   { id: '12h', label: '12h', sec: 43200, pine: '720' },
-  { id: '1D', label: 'D', sec: 86400, pine: 'D', calendar: 'D', mult: 1 },
+  { id: '1D', label: '1D', sec: 86400, pine: 'D', calendar: 'D', mult: 1 },
   { id: '3D', label: '3D', sec: 259200, pine: '3D', calendar: 'D', mult: 3 },
-  { id: '1W', label: 'W', sec: 604800, pine: 'W', calendar: 'W', mult: 1 },
-  { id: '1M', label: 'M', sec: 2629800, pine: 'M', calendar: 'M', mult: 1 },
+  { id: '1W', label: '1W', sec: 604800, pine: 'W', calendar: 'W', mult: 1 },
+  { id: '1M', label: '1M', sec: 2629800, pine: 'M', calendar: 'M', mult: 1 },
   { id: '3M', label: '3M', sec: 7889400, pine: '3M', calendar: 'M', mult: 3 },
+  { id: '6M', label: '6M', sec: 15778800, pine: '6M', calendar: 'M', mult: 6 },
+  { id: '12M', label: '1Y', sec: 31557600, pine: '12M', calendar: 'M', mult: 12 },
 ];
 export const TF = Object.fromEntries(TIMEFRAMES.map((t) => [t.id, t]));
 /** Timeframes left out of the chart's menu (still usable by Pine scripts); the owner's choice. */

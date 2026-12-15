@@ -3,7 +3,7 @@
 // the workspace (cells[index]); the page decides which cell is active.
 
 import { h } from '../../lib/dom.js';
-import { TF, sliceBars } from '../data/timeframes.js';
+import { TF, sliceBars, emptyBars } from '../data/timeframes.js';
 import { BarBuffer } from '../data/bar-buffer.js';
 import { ChartEngine, fmtNum } from '../engine/chart-engine.js';
 import { DrawingLayer } from '../drawings/layer.js';
@@ -176,8 +176,14 @@ export class ChartCell {
         workspace.set((ws) => ({ ...ws, cells: ws.cells.map((x, i) => (i === this.index ? { ...x, symbol: contract.symbol } : x)) }));
         return;
       }
-      if (contract.kind === 'stock' && !this.tf.calendar) { // end-of-day prices: daily is the finest timeframe
-        workspace.set((ws) => ({ ...ws, cells: ws.cells.map((x, i) => (i === this.index ? { ...x, tf: '1D' } : x)) }));
+      if (contract.kind === 'stock' && !this.tf.calendar) { // current published stock feed contains daily bars only
+        this.contract = contract;
+        this.buf = new BarBuffer(emptyBars(0));
+        this.engine.setBars(this.buf, { tick: contract.tick, label: this.label() });
+        this.layer.setContext(contract.symbol, this.tf.sec);
+        this.pine.setData(this.ds, this.buf.copy(), { ticker: contract.symbol, mintick: contract.tick }, { period: this.tf.pine, seconds: this.tf.sec });
+        this.showStatus('Intraday stock data is not available in the current end-of-day stock feed. Choose 1D or higher, or use a live crypto contract for minute/hour bars.', 'err');
+        this.o.onContract(this);
         return;
       }
       this.contract = contract;

@@ -179,7 +179,7 @@ export class StocksAdapter {
 
   async bars(symbol, tf, opts = {}) {
     const t = TF[tf];
-    if (!t || !t.calendar) throw new Error('Stocks have end-of-day prices only. Pick D, W or M.');
+    if (!t || !t.calendar) throw new Error('Intraday stock data is not available in the current end-of-day feed. Choose 1D, 1W, 1M or a higher stock timeframe.');
     await stockData.load();
     let b = await stockData.daily(symbol);
     if (opts.to != null) {

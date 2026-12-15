@@ -93,7 +93,10 @@ export class BinanceAdapter {
 
   async bars(symbol, tf, opts = {}) {
     const limit = Math.min(opts.limit ?? 1500, 1500);
-    if (tf === '3M') return aggregate(await this.bars(symbol, '1M', { to: opts.to, limit: Math.min(1500, limit * 3) }), TF['3M']);
+    if (['3M', '6M', '12M'].includes(tf)) {
+      const monthly = await this.bars(symbol, '1M', { to: opts.to, limit: Math.min(1500, limit * TF[tf].mult) });
+      return aggregate(monthly, TF[tf]);
+    }
     const iv = BN_TF[tf];
     if (!iv) throw new Error(`Timeframe ${tf} is not offered by Binance`);
     let url = `${BN_REST}/fapi/v1/klines?symbol=${encodeURIComponent(toApi(symbol))}&interval=${iv}&limit=${limit}`;
@@ -116,7 +119,14 @@ export class BinanceAdapter {
   subscribeBars(symbol, tf, onBar) {
     const s = toApi(symbol).toLowerCase();
     const k = (m) => ({ time: m.k.t / 1000, open: +m.k.o, high: +m.k.h, low: +m.k.l, close: +m.k.c, volume: +m.k.v });
-    if (tf === '3M') { const fold = aggregatedBar('1M', TF['3M']); return this.socket(`${s}@kline_1M`, (m) => onBar(fold(k(m)))); }
+    if (['3M', '6M', '12M'].includes(tf)) {
+      const fold = aggregatedBar('1M', TF[tf]);
+      this.bars(symbol, '1M', { limit: 100 }).then((b) => {
+        const current = bucketStart(Date.now() / 1000, TF[tf]);
+        for (let i = 0; i < b.length; i++) if (bucketStart(b.time[i], TF[tf]) === current) fold({ time: b.time[i], open: b.open[i], high: b.high[i], low: b.low[i], close: b.close[i], volume: b.volume[i] });
+      }).catch(() => {});
+      return this.socket(`${s}@kline_1M`, (m) => onBar(fold(k(m))));
+    }
     return this.socket(`${s}@kline_${BN_TF[tf]}`, (m) => onBar(k(m)));
   }
 
@@ -137,7 +147,7 @@ export class BinanceAdapter {
 const BY_REST = 'https://api.bybit.com';
 const BY_WS = 'wss://stream.bybit.com/v5/public/linear';
 const BY_TF = { '1m': '1', '3m': '3', '5m': '5', '15m': '15', '30m': '30', '1h': '60', '2h': '120', '4h': '240', '6h': '360', '12h': '720', '1D': 'D', '1W': 'W', '1M': 'M' };
-const BY_BASE = { '3D': '1D', '3M': '1M' }; // not offered by Bybit: built from these
+const BY_BASE = { '3D': '1D', '3M': '1M', '6M': '1M', '12M': '1M' }; // coarser intervals are built from exchange bars
 
 export function parseBybitContracts(instruments, tickers) {
   const vol = new Map(((tickers && tickers.result && tickers.result.list) || []).map((t) => [t.symbol, +t.turnover24h || 0]));

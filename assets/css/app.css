@@ -829,6 +829,15 @@ button.pd-msg:hover { background: var(--surface-2); }
 .wl-status:empty { display: none; }
 .wl-status { margin: 0 0 6px; }
 
+/* Combined Results landing page: two obvious, keyboard-accessible destinations. */
+.results-choice-list { display: grid; gap: 18px; width: min(100%, 720px); margin: 24px auto; }
+.results-choice { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 132px; padding: 26px 56px 26px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-1); color: var(--ink); text-decoration: none; box-shadow: 0 8px 26px rgba(0,0,0,.12); transition: border-color .15s, transform .15s, background .15s; }
+.results-choice:hover, .results-choice:focus-visible { border-color: var(--accent); background: var(--surface-2); transform: translateY(-1px); outline: none; }
+.results-choice-title { font: 700 clamp(21px, 3vw, 30px)/1.2 var(--f-head); }
+.results-choice-description { color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.results-choice-arrow { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); color: var(--accent); font-size: 32px; }
+@media (max-width: 520px) { .results-choice { min-height: 112px; padding: 20px 46px 20px 18px; } .results-choice-description { font-size: 13px; } .results-choice-arrow { right: 16px; } }
+
 /* Chart controls sit above the chart; toolbar and menu stay with the chart layout. */
 .cx-page .cx-toolbar { order: 0; border-top: 0; border-bottom: 1px solid var(--line-soft); }
 .cx-page .cx-main { order: 1; }
