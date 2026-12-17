@@ -1,6 +1,7 @@
 import { h, $, clear, icon, fmt, sheet, toDate } from './lib/dom.js';
 import { store } from './lib/store.js';
 import { getJSON, clearMemo } from './lib/data.js';
+import { resetBundle } from './lib/bundle.js';
 
 const NAV = [
   { id: 'chart', label: 'Chart', path: '#/', icon: 'chart' },
@@ -43,7 +44,7 @@ $('#theme').addEventListener('click', () => {
   route(); // charts read CSS variables at draw time
 });
 $('#refresh').append(icon('refresh'));
-$('#refresh').addEventListener('click', async () => { clearMemo(); await boot(true); route(); });
+$('#refresh').addEventListener('click', async () => { clearMemo(); resetBundle(); await boot(true); route(); });
 applyTheme();
 
 // ---------- nav ----------
@@ -190,6 +191,20 @@ async function boot(force) {
   meta = await getJSON('data/technical/meta.json', { fresh: true }).catch(() => null);
   renderStatus();
 }
+
+// Reload the data in the background while a data page is open, so new scanner output
+// appears without a manual refresh. Hidden tabs and non-data pages are skipped.
+const AUTO_RELOAD_MS = 5 * 60 * 1000;
+const DATA_PAGES = new Set(['scanner', 'fundamentals', 'scanner-results', 'fundamental-results']);
+setInterval(async () => {
+  if (document.visibilityState !== 'visible') return;
+  const page = location.hash.replace(/^#/, '').split('/').filter(Boolean)[0] || 'chart';
+  if (!DATA_PAGES.has(page)) return;
+  clearMemo(); resetBundle();
+  await boot(true);
+  route.keepScroll = true;
+  route();
+}, AUTO_RELOAD_MS);
 
 addEventListener('hashchange', route);
 addEventListener('online', () => route());
