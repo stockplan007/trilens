@@ -815,6 +815,22 @@ button.pd-msg:hover { background: var(--surface-2); }
 .cx-menu-item:hover, .cx-menu-item:focus-visible { background: var(--surface-2); color: var(--ink); }
 .cx-menu-item.on { color: var(--accent); }
 .cx-menu-hint { font-size: 12px; color: var(--ink-3); }
+.cx-wl-switcher { position: absolute; z-index: 45; inset: 0; display: grid; place-items: center; padding: 14px; background: rgba(0,0,0,.08); }
+.cx-wl-switcher-card { display: flex; flex-direction: column; width: min(320px, calc(100vw - 48px)); max-height: min(48dvh, 380px); min-height: 112px; overflow: hidden; border: 1px solid rgba(255,255,255,.07); border-radius: 14px; background: rgba(8,10,14,.91); color: #e8edf4; box-shadow: 0 18px 48px rgba(0,0,0,.42); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.cx-wl-switcher-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.cx-wl-switcher-head > div { display: grid; gap: 2px; min-width: 0; }
+.cx-wl-switcher-title { overflow: hidden; color: #f0f3f8; font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.cx-wl-switcher-count { color: #9299a3; font-size: 11px; }
+.cx-wl-switcher-close { width: 30px; height: 30px; flex: none; border-radius: 8px; color: #a7afb9; font-size: 22px; line-height: 1; }
+.cx-wl-switcher-close:hover { background: rgba(255,255,255,.08); color: white; }
+.cx-wl-switcher-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.cx-wl-switcher-rows::-webkit-scrollbar { display: none; }
+.cx-wl-symbol { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 42px; padding: 0 18px; color: rgba(205,211,220,.48); font-size: 15px; text-align: left; }
+.cx-wl-symbol:hover, .cx-wl-symbol:focus-visible { outline: none; background: rgba(255,255,255,.07); color: #f4f6fa; }
+.cx-wl-symbol.on { color: #f1f3f8; font-weight: 650; }
+.cx-wl-current { color: #f0b849; font-size: 10px; }
+.cx-wl-switcher-search { flex: none; min-height: 38px; padding: 0 14px; border-top: 1px solid rgba(255,255,255,.08); color: #9da7b4; font-size: 12px; text-align: left; }
+.cx-wl-switcher-search:hover { color: white; background: rgba(255,255,255,.06); }
 /* price flash on a live change (watchlist) */
 .flash-up { animation: flashUp .6s ease-out; }
 .flash-down { animation: flashDn .6s ease-out; }

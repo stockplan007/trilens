@@ -123,14 +123,10 @@ export function mountChartPage(root) {
     const cur = activeCell().symbol;
     return w.lists.find((l) => l.items.some((x) => x.symbol === cur)) || null;
   }
-  const symBtn = h('button', { type: 'button', class: 'cx-symbox', title: 'Switch symbol in the watchlist or search contracts', 'aria-label': 'Switch symbol in the watchlist or search contracts', onClick: () => {
+  const symBtn = h('button', { type: 'button', class: 'cx-symbox', title: 'Show symbols in this watchlist', 'aria-label': 'Show symbols in this watchlist', onClick: () => {
     const list = currentWatchList();
     if (!list) { openSymbolSearch(); return; }
-    const cur = tv.on ? tv.symbol : activeCell().symbol;
-    const items = [{ header: `${list.name} · ${list.items.length}` }];
-    for (const it of list.items) items.push({ label: it.symbol, checked: it.symbol === cur, onClick: () => pickWatchSymbol(it.symbol) });
-    items.push({ sep: true }, { label: 'Search all contracts…', onClick: openSymbolSearch });
-    popMenu(symBtn, items);
+    openWatchSwitcher(list);
   } }, svg('search'), symText, symChev);
   // 3. chart type
   const typeBtn = h('button', { type: 'button', class: 'cx-iconbtn', 'aria-haspopup': 'menu', onClick: () => {
@@ -172,6 +168,40 @@ export function mountChartPage(root) {
     page.classList.remove('tv-on');
     paintToolbar();
   }
+  const watchSwitcherTitle = h('b', { class: 'cx-wl-switcher-title' });
+  const watchSwitcherCount = h('span', { class: 'cx-wl-switcher-count' });
+  const watchSwitcherRows = h('div', { class: 'cx-wl-switcher-rows' });
+  const watchSwitcher = h('div', { class: 'cx-wl-switcher hide', onClick: (e) => { if (e.target === watchSwitcher) closeWatchSwitcher(); }, onKeydown: (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeWatchSwitcher(); return; }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    const rows = [...watchSwitcherRows.querySelectorAll('.cx-wl-symbol')];
+    if (!rows.length) return;
+    const i = rows.indexOf(document.activeElement);
+    const j = e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1
+      : e.key === 'ArrowDown' ? (i < 0 ? 0 : (i + 1) % rows.length)
+        : (i < 0 ? rows.length - 1 : (i - 1 + rows.length) % rows.length);
+    e.preventDefault(); e.stopPropagation(); rows[j].focus();
+  } }, h('section', { class: 'cx-wl-switcher-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Watchlist symbols' },
+    h('header', { class: 'cx-wl-switcher-head' }, h('div', null, watchSwitcherTitle, watchSwitcherCount),
+      h('button', { type: 'button', class: 'cx-wl-switcher-close', 'aria-label': 'Close watchlist', onClick: closeWatchSwitcher }, '×')),
+    watchSwitcherRows,
+    h('button', { type: 'button', class: 'cx-wl-switcher-search', onClick: () => { closeWatchSwitcher(); openSymbolSearch(); } }, 'Search all contracts…')));
+  function closeWatchSwitcher() { watchSwitcher.classList.add('hide'); }
+  function openWatchSwitcher(list) {
+    const current = activeCell().symbol;
+    watchSwitcherTitle.textContent = list.name;
+    watchSwitcherCount.textContent = `${list.items.length} symbols`;
+    watchSwitcherRows.replaceChildren(...list.items.map((it) => h('button', {
+      type: 'button', class: 'cx-wl-symbol' + (it.symbol === current ? ' on' : ''),
+      'aria-current': it.symbol === current ? 'true' : null,
+      onClick: () => { pickWatchSymbol(it.symbol); closeWatchSwitcher(); },
+    }, h('span', null, it.symbol), it.symbol === current ? h('span', { class: 'cx-wl-current', 'aria-label': 'Current chart' }, '●') : null)));
+    watchSwitcher.classList.remove('hide');
+    requestAnimationFrame(() => {
+      const selected = watchSwitcherRows.querySelector('.cx-wl-symbol.on') || watchSwitcherRows.querySelector('.cx-wl-symbol');
+      if (selected) { selected.focus({ preventScroll: true }); selected.scrollIntoView({ block: 'center' }); }
+    });
+  }
   let chartOnly = store.get('chart:chartOnly') === true;
   const chartOnlyBtn = h('button', {
     type: 'button',
@@ -206,7 +236,7 @@ export function mountChartPage(root) {
     onPickExternal: (symbol) => showTV(symbol),
     onClose: () => workspace.set({ watchOpen: false }),
   });
-  const main = h('div', { class: 'cx-main' }, tvPane, grid, watch.el, toasts);
+  const main = h('div', { class: 'cx-main' }, tvPane, grid, watch.el, toasts, watchSwitcher);
   const drawer = createPineDrawer({
     pine,
     onApply: (scriptId) => {
@@ -394,7 +424,8 @@ export function mountChartPage(root) {
 
   const onKey = (e) => {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-    if (document.querySelector('.cx-menu')) return; // the menu handles its own Escape and arrow navigation
+    if (!watchSwitcher.classList.contains('hide')) return; // the centered watchlist handles its own keys
+    if (document.querySelector('.cx-menu')) return; // other menus handle their own Escape and arrow navigation
     if (e.key === 'Escape' && chartOnly) { e.preventDefault(); setChartOnly(false); return; }
     if (active() && active().replayKey(e)) { e.preventDefault(); return; }
     if (e.altKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setEditor({ open: !workspace.get().editor.open }); }
