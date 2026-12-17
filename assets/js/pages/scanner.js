@@ -46,6 +46,8 @@ export async function render(ctx) {
 }
 
 // ------------------------------------------------------------------ signals
+// Market toggles open on US when it exists, else the first market in the data.
+const firstMarket = (o) => ('US' in (o || {}) ? 'US' : Object.keys(o || {})[0]);
 // run_at from the scanner JSON is always "YYYY-MM-DD HH:MM" in the scanner PC's own local
 // time (no timezone marker) - format it without ever constructing a Date from the string
 // itself, so no viewer's browser timezone can shift the displayed clock time.
@@ -74,7 +76,7 @@ function signals(b, ctx, allow) {
   const root = h('div', { class: 'stack', style: { '--gap': '30px' } });
   const sg = b.signals || {};
   if (allow.has('weinstein') && sg.weinstein && Object.keys(sg.weinstein).length) {
-    let cur = Object.keys(sg.weinstein)[0];
+    let cur = firstMarket(sg.weinstein);
     const box = h('div');
     const paint = () => {
       const r = sg.weinstein[cur];
@@ -99,7 +101,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('revenue_dip') && sg.revenue_dip && Object.keys(sg.revenue_dip).length) {
-    let cur = Object.keys(sg.revenue_dip)[0];
+    let cur = firstMarket(sg.revenue_dip);
     const box = h('div');
     const paint = () => {
       const r = sg.revenue_dip[cur];
@@ -115,7 +117,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('vcp') && sg.vcp && Object.keys(sg.vcp).length) {
-    let cur = Object.keys(sg.vcp)[0];
+    let cur = firstMarket(sg.vcp);
     const box = h('div');
     const paint = () => {
       const r = sg.vcp[cur];
@@ -143,7 +145,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('bbladder') && sg.bbladder && Object.keys(sg.bbladder).length) {
-    let cur = Object.keys(sg.bbladder)[0];
+    let cur = firstMarket(sg.bbladder);
     const box = h('div');
     const paint = () => {
       const r = sg.bbladder[cur];
@@ -169,7 +171,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('ema_playbook') && sg.ema_playbook && Object.keys(sg.ema_playbook).length) {
-    let curMk = Object.keys(sg.ema_playbook)[0];
+    let curMk = firstMarket(sg.ema_playbook);
     const box = h('div');
     const GRADE_KIND = { A: 'gain', B: 'outline', C: 'outline', X: 'loss' };
     const t1t2 = (row) => {
@@ -209,7 +211,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('ema_vcp') && sg.ema_vcp && Object.keys(sg.ema_vcp).length) {
-    let curMk = Object.keys(sg.ema_vcp)[0];
+    let curMk = firstMarket(sg.ema_vcp);
     const box = h('div');
     const GRADE_KIND = { A: 'gain', B: 'outline', C: 'outline', X: 'loss' };
     const paint = () => {
@@ -246,7 +248,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('msr') && sg.msr && Object.keys(sg.msr).length) {
-    let curMk = Object.keys(sg.msr)[0];
+    let curMk = firstMarket(sg.msr);
     const box = h('div');
     const GRADE_KIND = { 'A+': 'gain', A: 'gain', B: 'outline', C: 'outline', D: 'loss' };
     const paint = () => {
@@ -284,7 +286,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('pbmtf') && sg.pbmtf && Object.keys(sg.pbmtf).length) {
-    let curMk = Object.keys(sg.pbmtf)[0];
+    let curMk = firstMarket(sg.pbmtf);
     const box = h('div');
     const DEC_KIND = { 'Aggressive Buy': 'gain', Buy: 'gain', Enter: 'gain', 'Full Position': 'gain', 'Small Position': 'outline', 'Half Position': 'outline', Watchlist: 'outline', Monitor: 'outline', Watch: 'outline', Pass: 'loss', 'No Trade': 'loss', Skip: 'loss' };
     const decCell = (score, label) => label ? badge(`${label} (${score})`, DEC_KIND[label] || 'outline') : cell(score);
@@ -322,7 +324,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('inversehs') && sg.inversehs && Object.keys(sg.inversehs).length) {
-    let cur = Object.keys(sg.inversehs)[0];
+    let cur = firstMarket(sg.inversehs);
     const box = h('div');
     const paint = () => {
       const r = sg.inversehs[cur];
@@ -347,7 +349,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('breakretest') && sg.breakretest && Object.keys(sg.breakretest).length) {
-    let curMk = Object.keys(sg.breakretest)[0];
+    let curMk = firstMarket(sg.breakretest);
     const box = h('div');
     const GRADE_KIND = { 'A+': 'gain', A: 'gain', B: 'outline', 'NO_TRADE': 'loss' };
     const paint = () => {
@@ -383,7 +385,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('context') && sg.context && Object.keys(sg.context).length) {
-    let cur = Object.keys(sg.context)[0];
+    let cur = firstMarket(sg.context);
     const box = h('div');
     const paint = () => {
       const r = sg.context[cur];
@@ -406,7 +408,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('analog') && sg.analog && Object.keys(sg.analog).length) {
-    let cur = Object.keys(sg.analog)[0];
+    let cur = firstMarket(sg.analog);
     const box = h('div');
     const paint = () => {
       const r = sg.analog[cur];
@@ -430,7 +432,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('basebreakout') && sg.basebreakout && Object.keys(sg.basebreakout).length) {
-    let cur = Object.keys(sg.basebreakout)[0];
+    let cur = firstMarket(sg.basebreakout);
     const box = h('div');
     const paint = () => {
       const r = sg.basebreakout[cur];
@@ -453,7 +455,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('mtf') && sg.mtf && Object.keys(sg.mtf).length) {
-    let cur = Object.keys(sg.mtf)[0];
+    let cur = firstMarket(sg.mtf);
     const box = h('div');
     const paint = () => {
       const r = sg.mtf[cur];
@@ -476,7 +478,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('master_framework') && sg.master_framework && Object.keys(sg.master_framework).length) {
-    let cur = Object.keys(sg.master_framework)[0];
+    let cur = firstMarket(sg.master_framework);
     const box = h('div');
     const GRADE_KIND = { 'A+': 'gain', A: 'gain', B: 'outline', C: 'outline', D: 'loss' };
     const paint = () => {
@@ -505,7 +507,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('alpha_framework') && sg.alpha_framework && Object.keys(sg.alpha_framework).length) {
-    let cur = Object.keys(sg.alpha_framework)[0];
+    let cur = firstMarket(sg.alpha_framework);
     const box = h('div');
     const TIER_KIND = { 'Tier 1': 'gain', 'Tier 2': 'gain', 'Tier 3': 'outline', 'Tier 4': 'loss' };
     const paint = () => {
@@ -534,7 +536,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('dbe') && sg.dbe && Object.keys(sg.dbe).length) {
-    let cur = Object.keys(sg.dbe)[0];
+    let cur = firstMarket(sg.dbe);
     const box = h('div');
     const paint = () => {
       const r = sg.dbe[cur];
@@ -560,7 +562,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('dbpyramid') && sg.dbpyramid && Object.keys(sg.dbpyramid).length) {
-    let cur = Object.keys(sg.dbpyramid)[0];
+    let cur = firstMarket(sg.dbpyramid);
     const box = h('div');
     const DBP_STATE = { full: ['full pyramid', 'gain'], confirmed: ['confirmed breakout', 'gain'], watch: ['watch (EMA reclaim only)', 'outline'] };
     const paint = () => {
@@ -586,7 +588,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('fundamental') && sg.fundamental && Object.keys(sg.fundamental).length) {
-    let cur = Object.keys(sg.fundamental)[0];
+    let cur = firstMarket(sg.fundamental);
     const box = h('div');
     const FUND_TIER = { Strong: ['strong', 'gain'], Good: ['good', 'gain'], Starter: ['starter', 'outline'], Watch: ['watch', 'outline'], Reject: ['reject', 'loss'], 'Reject (quality veto)': ['quality veto', 'loss'], 'Not enough data': ['no data', 'outline'] };
     const FUND_TIER_ORDER = ['Strong', 'Good', 'Starter', 'Watch', 'Reject', 'Reject (quality veto)', 'Not enough data'];
@@ -620,12 +622,19 @@ function signals(b, ctx, allow) {
     paint();
   }
   const acc = allow.has('accumulation') ? (sg.accumulation || {}) : {};
-  for (const mk of ['US', 'IN']) {
-    const a = acc[mk]; if (!a) continue;
-    root.append(accumulationBlock(mk, a));
+  const accMks = ['US', 'IN'].filter((k) => acc[k]);
+  if (accMks.length) {
+    let cur = accMks[0];
+    const box = h('div');
+    const paint = () => box.replaceChildren(accumulationBlock(cur, acc[cur]));
+    root.append(h('section', null,
+      sectionHead('24. Accumulation bot'),
+      accMks.length > 1 ? segmented(accMks.map((k) => ({ id: k, label: k === 'US' ? 'US' : 'India' })), cur, (v) => { cur = v; paint(); }) : null,
+      h('div', { style: { height: '10px' } }), box));
+    paint();
   }
   if (allow.has('reversal') && sg.reversal && Object.keys(sg.reversal).length) {
-    let cur = Object.keys(sg.reversal)[0];
+    let cur = firstMarket(sg.reversal);
     const box = h('div');
     const paint = () => {
       const r = sg.reversal[cur] || {};
@@ -671,7 +680,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('akshat') && sg.akshat && Object.keys(sg.akshat).length) {
-    let curAk = Object.keys(sg.akshat)[0];
+    let curAk = firstMarket(sg.akshat);
     const box = h('div');
     const AKSHAT_GRADE_ORDER = ['A_PLUS', 'A', 'B', 'WATCHLIST', 'REJECT', 'Insufficient data'];
     const paint = () => {
@@ -703,7 +712,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('tef') && sg.tef && Object.keys(sg.tef).length) {
-    let curMk = Object.keys(sg.tef)[0];
+    let curMk = firstMarket(sg.tef);
     const box = h('div');
     const ACTION_KIND = { 'Aggressive Buy': 'gain', Buy: 'gain', Watchlist: 'outline', Monitor: 'outline', Reject: 'loss' };
     const REJECT_FLOOR = 80;
@@ -736,7 +745,7 @@ function signals(b, ctx, allow) {
     paint();
   }
   if (allow.has('rachana_tps') && sg.rachana_tps && Object.keys(sg.rachana_tps).length) {
-    let curMk = Object.keys(sg.rachana_tps)[0];
+    let curMk = firstMarket(sg.rachana_tps);
     let curView = 'actionable';
     const box = h('div');
     const paint = () => {
@@ -808,8 +817,9 @@ function accumulationBlock(mk, a) {
   const cur = a.cur || (mk === 'IN' ? '₹' : '$');
   const money = (v) => (v == null ? '—' : cur + fmt.num(v, v >= 1000 ? 0 : 2));
   const open = a.gate;
-  const wrap = h('section', null,
-    sectionHead(`24. Accumulation bot: ${mk === 'US' ? 'United States' : 'India'}`, a.scanned_at || a.date),
+  const ts = fmtRunAt(a.scanned_at || a.date);
+  const wrap = h('div', null,
+    ts ? h('div', { class: 'tiny muted', style: { marginBottom: '6px' } }, ts) : null,
     h('div', { class: 'row wrap', style: { gap: '8px', marginBottom: '12px' } },
       badge(`Market ${a.regime || 'unknown'}`, open ? 'gain' : 'loss'),
       badge(open ? 'Buy gate open' : 'Buy gate closed: no new buys', open ? 'gain' : 'loss'),
