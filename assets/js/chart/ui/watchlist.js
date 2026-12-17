@@ -4,7 +4,7 @@
 
 import { h, clear, sheet } from '../../lib/dom.js';
 import { lockScreen, notPublished } from '../../lib/bundle.js';
-import { refreshAutoLists, ensureMyLists } from '../store/auto-lists.js';
+import { refreshAutoLists } from '../store/auto-lists.js';
 import { fmtNum } from '../engine/chart-engine.js';
 import { kindLabel } from '../data/stocks.js';
 import { promptDialog } from './dialogs.js';
@@ -25,7 +25,7 @@ export function createWatchlist(o) {
   const el = h('aside', { class: 'wl', 'aria-label': 'Watchlist' },
     h('div', { class: 'wl-head' },
       listSel,
-      menuBtn('⚡', 'Build the 21 watchlists: 18 Technical signals, US top 500, India top 500, Crypto (needs your Technical password; automatic once it is remembered)', () => fromSignals()),
+      menuBtn('⚡', 'Build the 20 watchlists: 18 Technical signals, US top 500, India top 500 (needs your Technical password; automatic once it is remembered)', () => fromSignals()),
       menuBtn('+', 'New list', async () => { const n = await promptDialog('New watchlist', 'Name', 'My list'); if (n) addList(n); }),
       menuBtn('✎', 'Rename this list', async () => { const l = activeList(); const n = await promptDialog('Rename watchlist', 'Name', l.name); if (n) renameList(l.id, n); }),
       menuBtn('🗑', 'Delete this list', () => { const l = activeList(); if (window.confirm(`Delete the list "${l.name}"?`)) deleteList(l.id); }),
@@ -95,7 +95,7 @@ export function createWatchlist(o) {
   const status = h('p', { class: 'tiny muted wl-status' });
   el.querySelector('.wl-foot').prepend(status);
 
-  // The 21 automatic lists (18 signals, Crypto, US / India top 500), built here from your unlocked data.
+  // The 20 automatic lists (18 signals, US / India top 500), built here from your unlocked data.
   async function fromSignals(auto = false) {
     if (!auto) status.textContent = 'Opening your signal data…';
     const r = await refreshAutoLists(auto);
@@ -113,7 +113,6 @@ export function createWatchlist(o) {
     status.textContent = `${r.lists.length} lists updated from your Technical data (${filled} with symbols, ${total} symbols).${r.stocks ? '' : ' No end-of-day stock prices are published yet, so stock rows show no price. Run PUBLISH.bat (needs pandas).'}`;
   }
 
-  ensureMyLists();
   const unsub = watchlists.subscribe((s) => s, paint);
   paint();
   fromSignals(true).catch((err) => console.error(err));

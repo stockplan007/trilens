@@ -90,14 +90,14 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
     sma_touch: { US: { records: [{ symbol: 'III' }] }, India: { records: [{ symbol: 'JJJ' }] } },
   } };
   const lists = buildSignalLists(bundle);
-  assert.equal(lists.length, SIGNAL_LISTS.length + 1);
+  assert.equal(lists.length, SIGNAL_LISTS.length);
   const by = Object.fromEntries(lists.map((l) => [l.name, l.symbols]));
   assert.deepEqual(by['01 Weinstein Stage-2'], ['AAA', 'BBB', 'CCC.NS']);
   assert.deepEqual(by['16 Accumulation Bot'], ['DDD', 'EEE', 'FFF.NS']);
   assert.deepEqual(by['17 Reversal Bot'], ['GGG', 'HHH']);
   assert.deepEqual(by['18. SMA Touch Score (US 3.0/1.5R, IN 75)'], ['III', 'JJJ.NS']);
   assert.deepEqual(by['02 Revenue Dip'], []);
-  assert.ok(by.Crypto.includes('BTCUSDT.P'));
+  assert.equal(by.Crypto, undefined);
   installLists(lists);
   const wl = () => watchlists.get().lists.find((l) => l.name === '01 Weinstein Stage-2');
   const id = wl().id;
@@ -107,16 +107,17 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
   assert.deepEqual(wl().items, [{ symbol: 'BBB', flag: '#ff7a73' }, { symbol: 'ZZZ', flag: null }]);
 });
 
-test('five empty "My list" watchlists are added once and keep the selected list', async () => {
-  const { ensureMyLists } = await import('../assets/js/chart/store/auto-lists.js');
-  const { watchlists, deleteList } = await import('../assets/js/chart/store/library.js');
-  const before = watchlists.get().active;
-  ensureMyLists();
-  const mine = watchlists.get().lists.filter((l) => /^My list [1-5]$/.test(l.name));
-  assert.equal(mine.length, 5);
-  assert.ok(mine.every((l) => l.items.length === 0));
-  assert.equal(watchlists.get().active, before);
-  deleteList(mine[0].id);
-  ensureMyLists();
-  assert.equal(watchlists.get().lists.filter((l) => /^My list [1-5]$/.test(l.name)).length, 4, 'a deleted one stays deleted');
+test('retired Crypto and empty seeded lists are dropped; lists with symbols are kept', async () => {
+  const { dropRetiredLists } = await import('../assets/js/chart/store/library.js');
+  const next = dropRetiredLists({
+    active: 'a',
+    lists: [
+      { id: 'a', name: 'Crypto', items: [{ symbol: 'BTCUSDT.P', flag: null }] },
+      { id: 'b', name: 'My list 1', items: [] },
+      { id: 'c', name: 'My list 2', items: [{ symbol: 'TEST', flag: null }] },
+      { id: 'd', name: '01 Weinstein Stage-2', items: [] },
+    ],
+  });
+  assert.deepEqual(next.lists.map((l) => l.name), ['My list 2', '01 Weinstein Stage-2']);
+  assert.equal(next.active, 'c');
 });

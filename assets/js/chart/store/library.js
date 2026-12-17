@@ -15,15 +15,23 @@ const load = (key, fallback, ok) => { const v = store.get(key, fallback); return
 export const FLAGS = ['#ff7a73', '#f0b849', '#2fcb92', '#3987e5', '#9085e9'];
 const DEFAULT_LISTS = {
   active: 'w1',
-  lists: [
-    { id: 'w1', name: 'Crypto perps', items: ['BTCUSDT.P', 'ETHUSDT.P', 'SOLUSDT.P', 'BNBUSDT.P'].map((symbol) => ({ symbol, flag: null })) },
-    { id: 'w2', name: 'Majors & gold', items: ['BTCUSDT.P', 'BTCUSDT.Q', 'XAUUSDT.P'].map((symbol) => ({ symbol, flag: null })) },
-  ],
+  lists: [{ id: 'w1', name: 'Watchlist', items: [] }],
 };
 export const watchlists = createStore(
   load('chart:watchlists', structuredClone(DEFAULT_LISTS), (v) => v && Array.isArray(v.lists) && v.lists.length && v.lists.every((l) => l.id && Array.isArray(l.items))),
   (s) => store.set('chart:watchlists', s),
 );
+// The Crypto list and the seeded empty "My list 1-5" placeholders were removed from the
+// watchlist feature. Drop them from browsers that still hold them, but keep any list that
+// has symbols in it so nothing the owner typed is lost.
+const RETIRED_NAMES = new Set(['Crypto', 'Crypto perps', 'Majors & gold']);
+export function dropRetiredLists(w) {
+  const lists = w.lists.filter((l) => !RETIRED_NAMES.has(l.name) && !(/^My list [1-5]$/.test(l.name) && !l.items.length));
+  if (lists.length === w.lists.length) return w;
+  const kept = lists.length ? lists : structuredClone(DEFAULT_LISTS.lists);
+  return { ...w, active: kept.some((l) => l.id === w.active) ? w.active : kept[0].id, lists: kept };
+}
+watchlists.set(dropRetiredLists);
 export const activeList = () => { const w = watchlists.get(); return w.lists.find((l) => l.id === w.active) || w.lists[0]; };
 const patchList = (id, fn) => watchlists.set((w) => ({ ...w, lists: w.lists.map((l) => (l.id === id ? fn(l) : l)) }));
 export function addList(name) { const l = { id: uid('w'), name, items: [] }; watchlists.set((w) => ({ active: l.id, lists: [...w.lists, l] })); return l; }
@@ -172,7 +180,7 @@ export const defaultStyle = (type) => drawStyles.get().defaults[type] || null;
 // ------------------------------------------------------------------ watchlists from your signals
 // Built in the browser from the unlocked Technical bundle (the Scanner page's data), so the
 // symbols never pass through the public repository. One list per scanner signal, in the
-// Scanner page's order, plus a Crypto list. India symbols get ".NS" so the two markets stay apart.
+// Scanner page's order. India symbols get ".NS" so the two markets stay apart.
 export const SIGNAL_LISTS = [
   ['weinstein', '01 Weinstein Stage-2'], ['revenue_dip', '02 Revenue Dip'], ['vcp', '03 VCP Positional'],
   ['bbladder', '04 BB Ladder'], ['ema_playbook', '05 EMA Playbook'], ['msr', '06 Master S/R'],
@@ -182,7 +190,6 @@ export const SIGNAL_LISTS = [
   ['accumulation', '16 Accumulation Bot'], ['reversal', '17 Reversal Bot'],
   ['sma_touch', '18. SMA Touch Score (US 3.0/1.5R, IN 75)'],
 ];
-export const CRYPTO_LIST = ['BTCUSDT.P', 'ETHUSDT.P', 'SOLUSDT.P', 'BNBUSDT.P', 'XRPUSDT.P', 'XAUUSDT.P'];
 const isIndia = (k) => /^(in|ind|india|nse|bse)$/i.test(String(k));
 
 /** Every symbol/ticker field under one signal's data, India tagged by its market key. */
@@ -199,12 +206,10 @@ export function symbolsOf(node, market = '', out = [], depth = 0) {
   return out;
 }
 
-/** @returns {{ name: string, symbols: string[] }[]} the 18 signal lists (empty ones included) and Crypto */
+/** @returns {{ name: string, symbols: string[] }[]} the 18 signal lists (empty ones included) */
 export function buildSignalLists(bundle) {
   const sg = (bundle && bundle.signals) || {};
-  const lists = SIGNAL_LISTS.map(([key, name]) => ({ name, symbols: [...new Set(symbolsOf(sg[key]))] }));
-  lists.push({ name: 'Crypto', symbols: CRYPTO_LIST.slice() });
-  return lists;
+  return SIGNAL_LISTS.map(([key, name]) => ({ name, symbols: [...new Set(symbolsOf(sg[key]))] }));
 }
 
 /** Add or refresh lists by name: an existing list keeps its id and flags, its symbols are replaced. */

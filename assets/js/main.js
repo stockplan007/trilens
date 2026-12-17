@@ -112,7 +112,7 @@ function syncSection() {
         const field = h('input', { class: 'field', type: 'password', placeholder: 'github_pat_… or ghp_…', autocomplete: 'off', 'aria-label': 'GitHub gist token', style: { width: '100%', marginTop: '8px' } });
         box.append(
           h('p', { class: 'muted small', style: { margin: 0 } }, 'Keeps the settings above the same on every browser and device (both website addresses, PC and phone), automatically. They are encrypted with your Technical password and kept in a private gist on your GitHub account.'),
-          h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, 'Paste a GitHub token that can only use gists (Account permissions → Gists: Read and write). Paste it here only, never in a screenshot. The same token also syncs the Watch Lists page.'),
+          h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, 'Paste a GitHub token that can only use gists (Account permissions → Gists: Read and write). Paste it here only, never in a screenshot. The same token also syncs your saved watchlists.'),
           h('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener noreferrer', class: 'small' }, 'Create a gist-only token on GitHub →'),
           field,
           h('div', { class: 'row wrap', style: { gap: '8px', marginTop: '10px' } }, btn('Connect and sync', async () => {
