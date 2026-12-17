@@ -21,6 +21,8 @@ async function unlock(env, pass) {
   return b;
 }
 
+export function resetBundle() { BUNDLE = null; }
+
 export function notPublished() {
   return h('div', { class: 'lock' }, icon('lock', 'big'), h('h2', null, 'Technical data is not published yet'),
     h('p', { class: 'soft', style: { margin: '10px 0 0' } }, 'This page is built from the scanner files on your computer. Run PUBLISH.bat in your project folder once, and it will appear here. The README explains the one-time setup.'));
