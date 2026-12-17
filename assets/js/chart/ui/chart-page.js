@@ -104,13 +104,34 @@ export function mountChartPage(root) {
     }
   }
 
-  // 2. symbol search box (TradingView-style): shows the focused chart's contract, opens search
+  // 2. symbol box (TradingView-style): shows the focused chart's contract; opens the
+  // current watchlist's symbols to step through, or the search dialog when no list applies
   const symText = h('span', { class: 'cx-symtext' }, '—');
-  const symBtn = h('button', { type: 'button', class: 'cx-symbox', title: 'Search contracts', 'aria-label': 'Search contracts', onClick: () => {
+  const symChev = svg('chev');
+  symChev.classList.add('cx-symchev');
+  const openSymbolSearch = () => {
     const c = active();
     symbolDialog({ contracts: c.contracts, current: tv.on ? '' : c.state.symbol, feedLabel: c.adapter ? c.adapter.label : '',
       onPick: (symbol) => { hideTV(); setCell(workspace.get().active, { symbol }); }, onExternal: (t) => showTV(t) });
-  } }, svg('search'), symText);
+  };
+  const pickWatchSymbol = (symbol) => { hideTV(); store.set('wlLastOpen', symbol); setCell(workspace.get().active, { symbol }); };
+  function currentWatchList() {
+    const w = watchlists.get();
+    const pick = (name) => (name ? w.lists.find((l) => l.name === name && l.items.length) : null);
+    const named = pick(store.get('wlCurrentList')) || pick(store.get('wlAutoCur'));
+    if (named) return named;
+    const cur = activeCell().symbol;
+    return w.lists.find((l) => l.items.some((x) => x.symbol === cur)) || null;
+  }
+  const symBtn = h('button', { type: 'button', class: 'cx-symbox', title: 'Switch symbol in the watchlist or search contracts', 'aria-label': 'Switch symbol in the watchlist or search contracts', onClick: () => {
+    const list = currentWatchList();
+    if (!list) { openSymbolSearch(); return; }
+    const cur = tv.on ? tv.symbol : activeCell().symbol;
+    const items = [{ header: `${list.name} · ${list.items.length}` }];
+    for (const it of list.items) items.push({ label: it.symbol, checked: it.symbol === cur, onClick: () => pickWatchSymbol(it.symbol) });
+    items.push({ sep: true }, { label: 'Search all contracts…', onClick: openSymbolSearch });
+    popMenu(symBtn, items);
+  } }, svg('search'), symText, symChev);
   // 3. chart type
   const typeBtn = h('button', { type: 'button', class: 'cx-iconbtn', 'aria-haspopup': 'menu', onClick: () => {
     const cur = activeCell().chartType || 'candles';
@@ -373,6 +394,7 @@ export function mountChartPage(root) {
 
   const onKey = (e) => {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (document.querySelector('.cx-menu')) return; // the menu handles its own Escape and arrow navigation
     if (e.key === 'Escape' && chartOnly) { e.preventDefault(); setChartOnly(false); return; }
     if (active() && active().replayKey(e)) { e.preventDefault(); return; }
     if (e.altKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setEditor({ open: !workspace.get().editor.open }); }

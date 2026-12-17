@@ -21,7 +21,7 @@ export async function render(ctx) {
   const autoBox = h('section', { style: { marginTop: '14px' } });
   const exportMsg = h('p', { class: 'tiny muted', role: 'status', style: { margin: '8px 0' } });
   let autoCur = store.get('wlAutoCur', AUTO_LIST_NAMES[0]);
-  const openInChart = (symbol) => { store.set('wlLastOpen', symbol); setCell(workspace.get().active, { symbol }); location.hash = '#/'; };
+  const openInChart = (symbol) => { store.set('wlCurrentList', autoCur); store.set('wlLastOpen', symbol); setCell(workspace.get().active, { symbol }); location.hash = '#/'; };
   const focusSymbol = () => store.get('wlLastOpen', null) || workspace.get().cells[workspace.get().active]?.symbol || null;
   const stepList = (items, dir) => {
     if (items.length < 2) return null;

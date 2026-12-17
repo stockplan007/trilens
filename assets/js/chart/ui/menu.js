@@ -24,9 +24,22 @@ export function popMenu(anchor, items) {
   menu.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
   // open upwards when there is no room below (e.g. the chart settings button in the bottom corner)
   menu.style.top = (r.bottom + 4 + mh > innerHeight - 8 && r.top - 4 - mh > 8 ? r.top - 4 - mh : Math.min(r.bottom + 4, Math.max(8, innerHeight - mh - 8))) + 'px';
+  const active = menu.querySelector('.cx-menu-item.on');
+  if (active) menu.scrollTop = Math.max(0, active.offsetTop - menu.clientHeight / 2 + active.offsetHeight / 2);
   anchor.setAttribute('aria-expanded', 'true');
   const onDown = (e) => { if (!menu.contains(e.target) && !anchor.contains(e.target)) close(); };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  const onKey = (e) => {
+    if (e.key === 'Escape') { close(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
+    const opts = [...menu.querySelectorAll('.cx-menu-item')];
+    if (!opts.length) return;
+    const i = opts.indexOf(document.activeElement);
+    const j = e.key === 'Home' ? 0 : e.key === 'End' ? opts.length - 1
+      : e.key === 'ArrowDown' ? (i < 0 ? 0 : Math.min(opts.length - 1, i + 1))
+        : (i < 0 ? opts.length - 1 : Math.max(0, i - 1));
+    e.preventDefault();
+    opts[j].focus();
+  };
   function close() {
     menu.remove();
     anchor.setAttribute('aria-expanded', 'false');
@@ -37,5 +50,5 @@ export function popMenu(anchor, items) {
   addEventListener('pointerdown', onDown, true);
   addEventListener('keydown', onKey);
   open = { menu, anchor, close };
-  setTimeout(() => { const first = menu.querySelector('.on') || menu.firstChild; if (first) first.focus(); }, 0);
+  setTimeout(() => { const first = active || menu.querySelector('.cx-menu-item') || menu.firstChild; if (first) first.focus({ preventScroll: true }); }, 0);
 }

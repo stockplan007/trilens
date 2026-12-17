@@ -794,7 +794,8 @@ button.pd-msg:hover { background: var(--surface-2); }
 .cx-symbox { display: inline-flex; align-items: center; gap: 8px; height: 38px; min-width: 150px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-weight: 700; font-size: 14px; flex: none; }
 .cx-symbox svg { width: 17px; height: 17px; color: var(--ink-3); }
 .cx-symbox:hover { border-color: var(--ink-3); }
-.cx-symtext { font-family: var(--f-head); font-stretch: 92%; letter-spacing: -0.01em; }
+.cx-symtext { font-family: var(--f-head); font-stretch: 92%; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-symbox .cx-symchev { width: 14px; height: 14px; margin-left: auto; flex: none; }
 .cx-iconbtn { width: 38px; height: 38px; border-radius: 10px; display: inline-grid; place-items: center; color: var(--ink-2); border: 1px solid var(--line); flex: none; }
 .cx-iconbtn svg { width: 20px; height: 20px; }
 .cx-iconbtn:hover, .cx-iconbtn[aria-expanded="true"] { color: var(--ink); border-color: var(--ink-3); }
@@ -808,7 +809,7 @@ button.pd-msg:hover { background: var(--surface-2); }
 .cx-switch[aria-checked="true"] .cx-knob { background: var(--accent); border-color: var(--accent); }
 .cx-switch[aria-checked="true"] .cx-knob::after { transform: translateX(14px); background: var(--accent-ink); }
 .cx-main.no-rail .cx-chart .cx-legend { left: calc(8px + var(--lscale, 0px)); }
-.cx-menu { position: fixed; z-index: 95; min-width: 190px; padding: 4px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0,0,0,.35); animation: up .12s ease-out; }
+.cx-menu { position: fixed; z-index: 95; min-width: 190px; max-height: min(60dvh, 460px); overflow-y: auto; overscroll-behavior: contain; padding: 4px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0,0,0,.35); animation: up .12s ease-out; }
 .cx-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 12px; border-radius: 8px; text-align: left; font-size: 14px; color: var(--ink-2); }
 .cx-menu-item svg { width: 18px; height: 18px; }
 .cx-menu-item:hover, .cx-menu-item:focus-visible { background: var(--surface-2); color: var(--ink); }
