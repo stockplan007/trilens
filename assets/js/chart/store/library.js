@@ -180,6 +180,7 @@ export const SIGNAL_LISTS = [
   ['context', '10 Market Context'], ['analog', '11 Analog Setup'], ['basebreakout', '12 Base + Breakout'],
   ['mtf', '13 MTF Trend'], ['dbe', '14 Logic 3 DBE'], ['dbpyramid', '15 Double-Bottom Pyramid'],
   ['accumulation', '16 Accumulation Bot'], ['reversal', '17 Reversal Bot'],
+  ['sma_touch', '18. SMA Touch Score (US 3.0/1.5R, IN 75)'],
 ];
 export const CRYPTO_LIST = ['BTCUSDT.P', 'ETHUSDT.P', 'SOLUSDT.P', 'BNBUSDT.P', 'XRPUSDT.P', 'XAUUSDT.P'];
 const isIndia = (k) => /^(in|ind|india|nse|bse)$/i.test(String(k));
@@ -198,7 +199,7 @@ export function symbolsOf(node, market = '', out = [], depth = 0) {
   return out;
 }
 
-/** @returns {{ name: string, symbols: string[] }[]} the 17 signal lists (empty ones included) and Crypto */
+/** @returns {{ name: string, symbols: string[] }[]} the 18 signal lists (empty ones included) and Crypto */
 export function buildSignalLists(bundle) {
   const sg = (bundle && bundle.signals) || {};
   const lists = SIGNAL_LISTS.map(([key, name]) => ({ name, symbols: [...new Set(symbolsOf(sg[key]))] }));

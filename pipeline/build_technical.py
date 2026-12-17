@@ -781,6 +781,88 @@ def read_bbladder(D: Dirs) -> dict:
     return out
 
 
+# ------------------------------------------------------------------ signals: SMA Touch Score (daily, v2)
+# Computed from the same joined end-of-day prices that the chart publishes, so the automatic
+# watchlist list and the chart indicator score identical bars. No scanner files are needed.
+SMA_TOUCH_MIN_SCORE = {"US": 100, "IN": 75}
+SMA_TOUCH_MARKETS = {"US": "US", "IN": "India"}
+SMA_TOUCH_HISTORY = 200      # SMA200 needs 200 completed daily closes
+SMA_TOUCH_BAND = 0.01        # prior-day floor pivots within 1% above the high / below the low
+SMA_TOUCH_BUNCH = 0.025      # widest gap between SMA20/50/200 <= 2.5% of the lowest
+
+
+def sma_touch_signal(symbol: str, f, min_score: int) -> dict | None:
+    """One long signal row for the latest completed bar, or None (v2: long only)."""
+    if f is None or len(f) < SMA_TOUCH_HISTORY:
+        return None
+    o, h, l, c = (float(f[k].iloc[-1]) for k in ("o", "h", "l", "c"))
+    closes = f["c"]
+    sma20 = float(closes.iloc[-20:].mean())
+    sma50 = float(closes.iloc[-50:].mean())
+    sma200 = float(closes.iloc[-200:].mean())
+    t50 = l <= sma50 <= h
+    t200 = l <= sma200 <= h
+    if not (t50 or t200):
+        return None
+    # prior-day classic floor pivots (R1-R3, S1-S3); the pivot itself is not scored
+    ph, pl, pc = float(f["h"].iloc[-2]), float(f["l"].iloc[-2]), float(closes.iloc[-2])
+    p = (ph + pl + pc) / 3.0
+    levels = (2 * p - pl, p + (ph - pl), ph + 2 * (p - pl),      # R1, R2, R3
+              2 * p - ph, p - (ph - pl), pl - 2 * (ph - p))      # S1, S2, S3
+    pivot_near = any(l * (1 - SMA_TOUCH_BAND) <= lv <= h * (1 + SMA_TOUCH_BAND) for lv in levels)
+    hi3 = max(sma20, sma50, sma200)
+    lo3 = min(sma20, sma50, sma200)
+    bunched = lo3 > 0 and (hi3 - lo3) / lo3 <= SMA_TOUCH_BUNCH
+    score = 50 + (25 if pivot_near else 0) + (25 if bunched else 0)
+    if score < min_score or not (c > o and c > sma200):
+        return None
+    # ATR(14, Wilder) from the signal bar, for reference only (not part of the entry rule)
+    import pandas as pd
+    prev_c = closes.shift(1)
+    tr = pd.concat([f["h"] - f["l"], (f["h"] - prev_c).abs(), (f["l"] - prev_c).abs()], axis=1).max(axis=1)
+    atr = float(tr.ewm(alpha=1.0 / 14, adjust=False, min_periods=14).mean().iloc[-1])
+    return {
+        "symbol": symbol,
+        "date": f.index[-1].strftime("%Y-%m-%d"),
+        "score": score,
+        "close": num(c), "sma20": num(sma20), "sma50": num(sma50), "sma200": num(sma200),
+        "touch": "both" if (t50 and t200) else ("50" if t50 else "200"),
+        "pivot_near": bool(pivot_near), "bunched": bool(bunched),
+        "atr14": num(atr), "atr_pct": num(atr / c) if c else None,
+    }
+
+
+def build_sma_touch(prices: dict) -> dict:
+    """SMA Touch Score long signals for both markets, using the top-500 chart price frames.
+    Shaped like the other signals ({market: {records: [{symbol, ...}]}}) so library.js picks
+    it up as the automatic watchlist list "18. SMA Touch Score ..."."""
+    out = {}
+    for mk, m in (prices.get("markets") or {}).items():
+        if mk not in SMA_TOUCH_MIN_SCORE:
+            continue
+        frames = m.get("frames") or {}
+        top = m.get("top") or list(frames)
+        asof = m.get("asof")
+        min_score = SMA_TOUCH_MIN_SCORE[mk]
+        recs, skipped = [], 0
+        for sym in top:
+            f = frames.get(sym)
+            if f is None or not len(f) or len(f) < SMA_TOUCH_HISTORY or (asof and f.index[-1].strftime("%Y-%m-%d") != asof):
+                skipped += 1
+                continue
+            row = sma_touch_signal(sym, f, min_score)
+            if row:
+                if mk == "IN":
+                    row["symbol"] = re.sub(r"\.(NS|BO)$", "", sym)
+                recs.append(row)
+        recs.sort(key=lambda r: (-r["score"], r.get("atr_pct") if r.get("atr_pct") is not None else 999, r["symbol"]))
+        out[SMA_TOUCH_MARKETS[mk]] = {
+            "records": recs, "asof": asof, "universe": len(top), "skipped": skipped,
+            "min_score": min_score, "rules": "v2 long only",
+        }
+    return out
+
+
 # ------------------------------------------------------------------ signals: MTF Trend Strategy (Monthly->Weekly->Daily)
 MTF_ROW_COLS = ["symbol", "close", "atr14", "stop_B", "target_B", "risk_B_pct", "stop_A", "target_A", "risk_A_pct"]
 
@@ -1839,6 +1921,19 @@ def main(argv=None) -> int:
               "master_framework": read_master_framework(D), "alpha_framework": read_alpha_framework(D), "akshat": read_akshat(D),
               "tef": read_tef(D), "vcp": read_vcp(D), "rachana_tps": read_rachana(D), "bbladder": read_bbladder(D)}
     signals = {k: v for k, v in signals.items() if v}
+
+    # end-of-day stock prices for the chart, encrypted with the same password. Read before the
+    # bundle is sealed so SMA Touch Score is scored on exactly the bars the chart shows.
+    print("\nReading end-of-day stock prices...")
+    prices = None if a.no_prices else read_prices(D, signals, D.cfg)
+    if prices:
+        sma = build_sma_touch(prices)
+        if sma:
+            signals["sma_touch"] = sma
+            print("  SMA Touch Score   " + ", ".join(
+                f"{mk}: {len(v['records'])} long signal(s) from {v['universe']} ({v['skipped']} skipped)"
+                for mk, v in sma.items()))
+
     bundle = {
         "v": 1, "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "signals": signals, "strategies": strategies, "results": read_results(D),
@@ -1874,9 +1969,6 @@ def main(argv=None) -> int:
     elif ps.exists():
         ps.unlink()
 
-    # end-of-day stock prices for the chart, encrypted with the same password
-    print("\nReading end-of-day stock prices...")
-    prices = None if a.no_prices else read_prices(D, signals, D.cfg)
     if prices and pw:
         r = write_prices(out_dir, prices, pw)
         print(f"  prices.json {r['index_kb']:.0f} KB (this month) + {r['pieces']} history pieces, {r['total_mb']:.0f} MB in all, encrypted:"

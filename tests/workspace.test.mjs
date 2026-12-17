@@ -87,6 +87,7 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
     weinstein: { US: { rows: [{ symbol: 'aaa' }, { symbol: 'BBB' }, { symbol: 'AAA' }] }, IN: { rows: [{ symbol: 'CCC' }] } },
     accumulation: { US: { buys: [{ ticker: 'DDD' }], watch: [{ ticker: 'EEE' }] }, IN: { near: [{ ticker: 'FFF.NS' }] } },
     reversal: { US: { configs: { v5: [{ symbol: 'GGG' }], v6: [{ symbol: 'GGG' }, { symbol: 'HHH' }] } } },
+    sma_touch: { US: { records: [{ symbol: 'III' }] }, India: { records: [{ symbol: 'JJJ' }] } },
   } };
   const lists = buildSignalLists(bundle);
   assert.equal(lists.length, SIGNAL_LISTS.length + 1);
@@ -94,6 +95,7 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
   assert.deepEqual(by['01 Weinstein Stage-2'], ['AAA', 'BBB', 'CCC.NS']);
   assert.deepEqual(by['16 Accumulation Bot'], ['DDD', 'EEE', 'FFF.NS']);
   assert.deepEqual(by['17 Reversal Bot'], ['GGG', 'HHH']);
+  assert.deepEqual(by['18. SMA Touch Score (US 3.0/1.5R, IN 75)'], ['III', 'JJJ.NS']);
   assert.deepEqual(by['02 Revenue Dip'], []);
   assert.ok(by.Crypto.includes('BTCUSDT.P'));
   installLists(lists);

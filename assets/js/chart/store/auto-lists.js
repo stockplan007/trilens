@@ -1,4 +1,4 @@
-// The 20 automatic watchlists: one per Scanner signal (17), Crypto, US top 500 and India top 500.
+// The 21 automatic watchlists: one per Scanner signal (18, including SMA Touch Score), Crypto, US top 500 and India top 500.
 // Built in the browser from your unlocked data; nothing is written to the repository.
 // Used by the chart's watchlist panel (⚡ and on open) and by the Watch Lists page.
 

@@ -100,6 +100,36 @@ class StockPrices(unittest.TestCase):
         sig = {"x": {"US": {"rows": [{"symbol": "aaa"}]}, "IN": {"buys": [{"ticker": "CCC"}]}}}
         self.assertEqual(bt.signal_symbols(sig), {"US": {"AAA"}, "IN": {"CCC.NS"}})
 
+    def test_sma_touch_score_lists(self):
+        pd = _pd
+        idx = pd.bdate_range("2025-01-06", periods=200)
+        flat = pd.DataFrame({"Open": [100.0] * 200, "High": [100.0] * 200, "Low": [100.0] * 200,
+                             "Close": [100.0] * 200, "Volume": [1000] * 200}, index=idx)
+        hit = flat.copy()
+        hit.iloc[-1] = [99.5, 101.0, 99.5, 100.8, 2000]          # green close: SMAs 100.0/100.0/100.0
+        old = flat.copy()                                        # flat close: no candle direction
+        old.iloc[-1] = [100.0, 100.8, 99.4, 100.0, 2000]
+        miss = flat.copy()                                       # range does not touch SMA50 / SMA200
+        miss.iloc[-1] = [101.0, 102.0, 100.8, 101.5, 2000]
+        bars = bt._ohlcv(hit, pd)
+        stale = bars.iloc[:-1]
+        prices = {"markets": {
+            "US": {"top": ["HIT", "OLD", "MISS", "STALE"], "frames": {"HIT": bars, "OLD": bt._ohlcv(old, pd),
+                                                                    "MISS": bt._ohlcv(miss, pd), "STALE": stale},
+                   "asof": idx[-1].strftime("%Y-%m-%d")},
+            "IN": {"top": ["AAA.NS"], "frames": {"AAA.NS": bars},
+                   "asof": idx[-1].strftime("%Y-%m-%d")},
+        }}
+        got = bt.build_sma_touch(prices)
+        self.assertEqual(sorted(got), ["India", "US"])
+        us = got["US"]
+        self.assertEqual([r["symbol"] for r in us["records"]], ["HIT"])
+        self.assertEqual(us["records"][0]["score"], 100)
+        self.assertEqual(us["skipped"], 1)   # only STALE lacked the latest session
+        self.assertEqual(us["min_score"], 100)
+        self.assertEqual([r["symbol"] for r in got["India"]["records"]], ["AAA"])   # frontend adds .NS
+        self.assertEqual(got["India"]["min_score"], 75)
+
     def test_encoding_roundtrip(self):
         f = bt._ohlcv(self.frame(8, base=123.45), _pd)
         e = bt.encode_prices("AAA", f)
