@@ -87,24 +87,33 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
     weinstein: { US: { rows: [{ symbol: 'aaa' }, { symbol: 'BBB' }, { symbol: 'AAA' }] }, IN: { rows: [{ symbol: 'CCC' }] } },
     accumulation: { US: { buys: [{ ticker: 'DDD' }], watch: [{ ticker: 'EEE' }] }, IN: { near: [{ ticker: 'FFF.NS' }] } },
     reversal: { US: { configs: { v5: [{ symbol: 'GGG' }], v6: [{ symbol: 'GGG' }, { symbol: 'HHH' }] } } },
-    sma_touch: { US: { records: [{ symbol: 'III' }] }, India: { records: [{ symbol: 'JJJ' }] } },
+    ema_vcp: { US: { records: [{ symbol: 'III' }] }, India: { records: [{ symbol: 'JJJ' }] } },
   } };
   const lists = buildSignalLists(bundle);
   assert.equal(lists.length, SIGNAL_LISTS.length);
   const by = Object.fromEntries(lists.map((l) => [l.name, l.symbols]));
-  assert.deepEqual(by['01 Weinstein Stage-2'], ['AAA', 'BBB', 'CCC.NS']);
-  assert.deepEqual(by['16 Accumulation Bot'], ['DDD', 'EEE', 'FFF.NS']);
-  assert.deepEqual(by['17 Reversal Bot'], ['GGG', 'HHH']);
-  assert.deepEqual(by['18. SMA Touch Score (US 3.0/1.5R, IN 75)'], ['III', 'JJJ.NS']);
-  assert.deepEqual(by['02 Revenue Dip'], []);
-  assert.equal(by.Crypto, undefined);
+  assert.deepEqual(by['01. Weinstein Stage-2 scanner (30-week MA bull market bottom)'], ['AAA', 'BBB', 'CCC.NS']);
+  assert.deepEqual(by['18. Accumulation bot'], ['DDD', 'EEE', 'FFF.NS']);
+  assert.deepEqual(by['17. Reversal bot'], ['GGG', 'HHH']);
+  assert.deepEqual(by['06. EMA-VCP Positional Strategy'], ['III', 'JJJ.NS']);
+  assert.deepEqual(by['02. Revenue trend and price dip'], []);
+  assert.equal(by['18. SMA Touch Score (US 3.0/1.5R, IN 75)'], undefined);
   installLists(lists);
-  const wl = () => watchlists.get().lists.find((l) => l.name === '01 Weinstein Stage-2');
+  const wl = () => watchlists.get().lists.find((l) => l.name === '01. Weinstein Stage-2 scanner (30-week MA bull market bottom)');
   const id = wl().id;
   watchlists.set((w) => ({ ...w, lists: w.lists.map((l) => (l.id === id ? { ...l, items: l.items.map((x) => (x.symbol === 'BBB' ? { ...x, flag: '#ff7a73' } : x)) } : l)) }));
-  installLists([{ name: '01 Weinstein Stage-2', symbols: ['BBB', 'ZZZ'] }]);
+  installLists([{ name: '01. Weinstein Stage-2 scanner (30-week MA bull market bottom)', symbols: ['BBB', 'ZZZ'] }]);
   assert.equal(wl().id, id, 'same list, refreshed');
   assert.deepEqual(wl().items, [{ symbol: 'BBB', flag: '#ff7a73' }, { symbol: 'ZZZ', flag: null }]);
+});
+
+test('legacy signal list names are renamed in place, keeping symbols and flags', async () => {
+  const { installLists, watchlists } = await import('../assets/js/chart/store/library.js');
+  watchlists.set({ active: 'x', lists: [{ id: 'x', name: '06 Master S/R', items: [{ symbol: 'AAA', flag: '#ff7a73' }] }] });
+  installLists([{ name: '07. Master Support & Resistance Framework', symbols: ['AAA', 'BBB'] }]);
+  const l = watchlists.get().lists.find((x) => x.id === 'x');
+  assert.equal(l.name, '07. Master Support & Resistance Framework');
+  assert.deepEqual(l.items, [{ symbol: 'AAA', flag: '#ff7a73' }, { symbol: 'BBB', flag: null }]);
 });
 
 test('retired Crypto and empty seeded lists are dropped; lists with symbols are kept', async () => {
@@ -118,6 +127,6 @@ test('retired Crypto and empty seeded lists are dropped; lists with symbols are 
       { id: 'd', name: '01 Weinstein Stage-2', items: [] },
     ],
   });
-  assert.deepEqual(next.lists.map((l) => l.name), ['My list 2', '01 Weinstein Stage-2']);
+  assert.deepEqual(next.lists.map((l) => l.name), ['My list 2', '01. Weinstein Stage-2 scanner (30-week MA bull market bottom)']);
   assert.equal(next.active, 'c');
 });

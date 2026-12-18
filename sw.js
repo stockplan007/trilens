@@ -1,11 +1,11 @@
 // Trilens service worker: app shell works offline; data is network-first with a saved fallback.
 // Every network fetch here bypasses the browser's HTTP cache, so a new VERSION always caches the new files.
-const VERSION = 'trilens-v66';
+const VERSION = 'trilens-v67';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'assets/css/app.css',
   'assets/js/main.js',
-  'assets/js/lib/dom.js', 'assets/js/lib/data.js', 'assets/js/lib/store.js', 'assets/js/lib/charts.js', 'assets/js/lib/md.js', 'assets/js/lib/crypto.js', 'assets/js/lib/ui.js', 'assets/js/lib/bundle.js',
+  'assets/js/lib/dom.js', 'assets/js/lib/data.js', 'assets/js/lib/store.js', 'assets/js/lib/charts.js', 'assets/js/lib/md.js', 'assets/js/lib/crypto.js', 'assets/js/lib/ui.js', 'assets/js/lib/bundle.js', 'assets/js/lib/signal-catalog.js',
   'assets/js/pages/scanner.js', 'assets/js/pages/fundamentals.js',
   'assets/js/pages/results.js', 'assets/js/pages/results-menu.js', 'assets/js/pages/scanner-results.js', 'assets/js/pages/fundamental-results.js', 'assets/js/pages/watchlists.js', 'assets/js/pages/tv.js',
   'assets/js/lib/crosscheck.js', 'assets/js/lib/sync.js', 'assets/js/lib/backup.js', 'assets/js/lib/settings-sync.js',

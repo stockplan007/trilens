@@ -1,4 +1,5 @@
-// The 20 automatic watchlists: one per Scanner signal (18, including SMA Touch Score), US top 500 and India top 500.
+// The 20 automatic watchlists: one per Technical signal (18, same numbered names as the
+// Signals tab), plus US top 500 and India top 500.
 // Built in the browser from your unlocked data; nothing is written to the repository.
 // Used by the chart's watchlist panel (build button and on open) and by the Watch Lists page.
 
@@ -19,7 +20,9 @@ export async function refreshAutoLists(auto = false) {
   const res = await loadBundle().catch(() => ({ lock: 'not-published' }));
   if (res.lock) return { state: res.lock, env: res.env };
   await stockData.load(true).catch(() => {});
-  const stamp = res.bundle.built_at + '|' + (stockData.data ? stockData.data.built_at : '');
+  // Bump LISTS_SCHEMA when list names or sources change, so every browser rebuilds once.
+  const LISTS_SCHEMA = 'v2';
+  const stamp = LISTS_SCHEMA + '|' + res.bundle.built_at + '|' + (stockData.data ? stockData.data.built_at : '');
   if (auto && store.get('signalListsAt') === stamp) return { state: 'skipped' };
   const tops = stockData.status === 'ready' ? stockData.topLists() : [];
   const lists = [...buildSignalLists(res.bundle), ...tops];

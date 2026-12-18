@@ -3,6 +3,7 @@ import { renderMarkdown } from '../lib/md.js';
 import { lineChart, columns } from '../lib/charts.js';
 import { pageHead, sectionHead, tabsBar, segmented, chipGroup, dataTable } from '../lib/ui.js';
 import { loadBundle, notPublished, lockScreen } from '../lib/bundle.js';
+import { TECH_TITLES, FUND_TITLES } from '../lib/signal-catalog.js';
 
 export const TABS = [
   { id: 'signals', label: 'Signals' },
@@ -75,6 +76,9 @@ function sigHead(title, runAt, desc) {
 function signals(b, ctx, allow) {
   const root = h('div', { class: 'stack', style: { '--gap': '30px' } });
   const sg = b.signals || {};
+  // Numbering comes from the shared catalog: 01-18 on the Technical page, 01-06 on the
+  // Fundamental page, and the same numbered names in the automatic watchlists.
+  const T = (key) => (allow.has('weinstein') ? TECH_TITLES : FUND_TITLES).get(key) || key;
   if (allow.has('weinstein') && sg.weinstein && Object.keys(sg.weinstein).length) {
     let cur = firstMarket(sg.weinstein);
     const box = h('div');
@@ -95,7 +99,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(dataTable(cols, recs.slice(0, 80), { compact: true }));
     };
-    root.append(h('section', null, ...sigHead('01. Weinstein Stage-2 scanner (30-week MA bull market bottom)', sg.weinstein[cur]?.run_at, 'TRIGGER: crossed back above a flattened-then-rising 30-week MA this week, volume-confirmed, after a genuine prior decline. MISSED: triggered 2-8 weeks ago, still open. SETUP: basing under the MA, not yet triggered. Backtested: 650 trades 2000-2026, 34.5% win, avg R +0.88, profit factor 4.82, t=4.34.'),
+    root.append(h('section', null, ...sigHead(T('weinstein'), sg.weinstein[cur]?.run_at, 'TRIGGER: crossed back above a flattened-then-rising 30-week MA this week, volume-confirmed, after a genuine prior decline. MISSED: triggered 2-8 weeks ago, still open. SETUP: basing under the MA, not yet triggered. Backtested: 650 trades 2000-2026, 34.5% win, avg R +0.88, profit factor 4.82, t=4.34.'),
       Object.keys(sg.weinstein).length > 1 ? segmented(Object.keys(sg.weinstein).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -111,7 +115,7 @@ function signals(b, ctx, allow) {
       const cols = Object.keys(recs[0]).slice(0, 9);
       box.replaceChildren(...[gate, dataTable(cols.map((c) => ({ label: c.replace(/_/g, ' '), align: typeof recs[0][c] === 'number' ? 'r' : '', render: (row) => cell(row[c]) })), recs.slice(0, 40), { compact: true })].filter(Boolean));
     };
-    root.append(h('section', null, ...sigHead('02. Revenue trend and price dip', sg.revenue_dip[cur]?.run_at, 'A watch list, not a trading signal.'),
+    root.append(h('section', null, ...sigHead(T('revenue_dip'), sg.revenue_dip[cur]?.run_at, 'A watch list, not a trading signal.'),
       Object.keys(sg.revenue_dip).length > 1 ? segmented(Object.keys(sg.revenue_dip).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -139,7 +143,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(dataTable(cols, recs.slice(0, 80), { compact: true }));
     };
-    root.append(h('section', null, ...sigHead('03. VCP Positional scanner (volatility contraction pattern)', sg.vcp[cur]?.run_at, 'TRIGGER: a 3+ leg shrinking base broke its pivot on expanding volume this close, with the weekly trend/RS gate and market breadth both open. MISSED: triggered 1-5 bars ago, still open. SETUP: basing under the pivot, not yet triggered. Backtested: 169 trades 2000-2026, avg R +0.25, t=2.20 -- but that edge is almost entirely India (t=2.59); the US leg alone is statistical noise (t=0.66). Provisional, watch only.'),
+    root.append(h('section', null, ...sigHead(T('vcp'), sg.vcp[cur]?.run_at, 'TRIGGER: a 3+ leg shrinking base broke its pivot on expanding volume this close, with the weekly trend/RS gate and market breadth both open. MISSED: triggered 1-5 bars ago, still open. SETUP: basing under the pivot, not yet triggered. Backtested: 169 trades 2000-2026, avg R +0.25, t=2.20 -- but that edge is almost entirely India (t=2.59); the US leg alone is statistical noise (t=0.66). Provisional, watch only.'),
       Object.keys(sg.vcp).length > 1 ? segmented(Object.keys(sg.vcp).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -165,7 +169,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(dataTable(cols, recs.slice(0, 80), { compact: true }));
     };
-    root.append(h('section', null, ...sigHead('04. BB Ladder (trough + ascending ladder + breakout)', sg.bbladder[cur]?.run_at, 'TRIGGER: broke above the ladder resistance, with the close back above the Bollinger basis, on the most recently closed bar. MISSED: triggered a few bars ago, still open. ARMED: the ladder is confirmed and the breakout order is live, not yet triggered. Backtested: 305 trades 2000-2026, 53.1% win, avg R +0.57, profit factor 2.19, t=6.64.'),
+    root.append(h('section', null, ...sigHead(T('bbladder'), sg.bbladder[cur]?.run_at, 'TRIGGER: broke above the ladder resistance, with the close back above the Bollinger basis, on the most recently closed bar. MISSED: triggered a few bars ago, still open. ARMED: the ladder is confirmed and the breakout order is live, not yet triggered. Backtested: 305 trades 2000-2026, 53.1% win, avg R +0.57, profit factor 2.19, t=6.64.'),
       Object.keys(sg.bbladder).length > 1 ? segmented(Object.keys(sg.bbladder).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -205,7 +209,7 @@ function signals(b, ctx, allow) {
         h('div', { style: { height: '10px' } }), inner);
       paintInner();
     };
-    root.append(h('section', null, ...sigHead('05. Multi-Timeframe EMA Trade Execution Checklist', sg.ema_playbook[curMk]?.run_at, 'Monthly → Weekly → Daily EMA scanner, five live strategies (S1, S2, S3, S5, S6 — S4 and S7 excluded outright, see the Strategies tab), 100-point scorecard, grade A–X.'),
+    root.append(h('section', null, ...sigHead(T('ema_playbook'), sg.ema_playbook[curMk]?.run_at, 'Monthly → Weekly → Daily EMA scanner, five live strategies (S1, S2, S3, S5, S6 — S4 and S7 excluded outright, see the Strategies tab), 100-point scorecard, grade A–X.'),
       Object.keys(sg.ema_playbook).length > 1 ? segmented(Object.keys(sg.ema_playbook).map((k) => ({ id: k, label: k })), curMk, (v) => { curMk = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -242,7 +246,7 @@ function signals(b, ctx, allow) {
         h('div', { style: { height: '10px' } }), inner);
       paintInner();
     };
-    root.append(h('section', null, ...sigHead('06. EMA-VCP Positional Strategy (weekly, daily, hourly)', sg.ema_vcp[curMk]?.run_at, 'Weekly trend plus a volatility-contraction base, scored out of 100 on weekly, daily, volume and hourly confluence. Grade A/B and a confirmed breakout are the actionable rows; elite VDU marks an unusually quiet volume dry-up.'),
+    root.append(h('section', null, ...sigHead(T('ema_vcp'), sg.ema_vcp[curMk]?.run_at, 'Weekly trend plus a volatility-contraction base, scored out of 100 on weekly, daily, volume and hourly confluence. Grade A/B and a confirmed breakout are the actionable rows; elite VDU marks an unusually quiet volume dry-up.'),
       Object.keys(sg.ema_vcp).length > 1 ? segmented(Object.keys(sg.ema_vcp).map((k) => ({ id: k, label: k })), curMk, (v) => { curMk = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -280,7 +284,7 @@ function signals(b, ctx, allow) {
         h('div', { style: { height: '10px' } }), inner);
       paintInner();
     };
-    root.append(h('section', null, ...sigHead('07. Master Support & Resistance Framework', sg.msr[curMk]?.run_at, 'A trader\'s own 6-step, 100-point checklist (S&R quality, bias, area of value, confirmation pattern, risk:reward, multi-timeframe confluence), scored on three timeframe pairings. Not backtested -- a live checklist score, not a proven edge. See the Strategies tab.'),
+    root.append(h('section', null, ...sigHead(T('msr'), sg.msr[curMk]?.run_at, 'A trader\'s own 6-step, 100-point checklist (S&R quality, bias, area of value, confirmation pattern, risk:reward, multi-timeframe confluence), scored on three timeframe pairings. Not backtested -- a live checklist score, not a proven edge. See the Strategies tab.'),
       Object.keys(sg.msr).length > 1 ? segmented(Object.keys(sg.msr).map((k) => ({ id: k, label: k })), curMk, (v) => { curMk = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -318,7 +322,7 @@ function signals(b, ctx, allow) {
         inner);
       paintInner();
     };
-    root.append(h('section', null, ...sigHead('08. Pullback-Retest MTF Swing Strategy (Weekly → Daily → Hourly)', sg.pbmtf[curMk]?.run_at, 'Long only -- the short side is disabled after the backtest showed it loses money. Signals = passed the Final Rule (alignment ≥ 85, all 3 timeframes aligned, hourly trigger fired now). Watchlist = every symbol with a clear daily trend, scored on all 3 timeframes either way. See the Strategies tab for the backtest.'),
+    root.append(h('section', null, ...sigHead(T('pbmtf'), sg.pbmtf[curMk]?.run_at, 'Long only -- the short side is disabled after the backtest showed it loses money. Signals = passed the Final Rule (alignment ≥ 85, all 3 timeframes aligned, hourly trigger fired now). Watchlist = every symbol with a clear daily trend, scored on all 3 timeframes either way. See the Strategies tab for the backtest.'),
       Object.keys(sg.pbmtf).length > 1 ? segmented(Object.keys(sg.pbmtf).map((k) => ({ id: k, label: k })), curMk, (v) => { curMk = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -343,7 +347,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(dataTable(cols, recs.slice(0, 60), { compact: true }));
     };
-    root.append(h('section', null, ...sigHead('09. Inverse head & shoulders', sg.inversehs[cur]?.run_at, 'Live setups only -- forming, awaiting a retest/reclaim, or an open trade -- not the backtest.'),
+    root.append(h('section', null, ...sigHead(T('inversehs'), sg.inversehs[cur]?.run_at, 'Live setups only -- forming, awaiting a retest/reclaim, or an open trade -- not the backtest.'),
       Object.keys(sg.inversehs).length > 1 ? segmented(Object.keys(sg.inversehs).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -379,7 +383,7 @@ function signals(b, ctx, allow) {
         h('div', { style: { height: '10px' } }), inner);
       paintInner();
     };
-    root.append(h('section', null, ...sigHead('10. Break & Retest Master Framework (C.E.S.T)', sg.breakretest[curMk]?.run_at, 'Conditions (trend continuation / consolidation / triangle break) → Entry (L1 aggressive at the retest, L2 conservative on the rejection candle) → Stop → Target, scored 0-100 across three timeframe pairings. Hourly is live-only (no 26-year free intraday history to backtest); Daily and Weekly are backtested -- see the Strategies tab.'),
+    root.append(h('section', null, ...sigHead(T('breakretest'), sg.breakretest[curMk]?.run_at, 'Conditions (trend continuation / consolidation / triangle break) → Entry (L1 aggressive at the retest, L2 conservative on the rejection candle) → Stop → Target, scored 0-100 across three timeframe pairings. Hourly is live-only (no 26-year free intraday history to backtest); Daily and Weekly are backtested -- see the Strategies tab.'),
       Object.keys(sg.breakretest).length > 1 ? segmented(Object.keys(sg.breakretest).map((k) => ({ id: k, label: k })), curMk, (v) => { curMk = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -402,7 +406,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(chips, dataTable(cols, recs.slice(0, 60), { compact: true }));
     };
-    root.append(h('section', null, ...sigHead('11. Market context classifier', sg.context[cur]?.run_at, sg.context[cur]?.universe ? `${sg.context[cur].universe} symbols scanned.` : ''),
+    root.append(h('section', null, ...sigHead(T('context'), sg.context[cur]?.run_at, sg.context[cur]?.universe ? `${sg.context[cur].universe} symbols scanned.` : ''),
       Object.keys(sg.context).length > 1 ? segmented(Object.keys(sg.context).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -426,7 +430,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(dataTable(cols, recs.slice(0, 60), { compact: true }));
     };
-    root.append(h('section', null, ...sigHead('12. Analog setup scanner (stage 1 + stages 2-4)', sg.analog[cur]?.run_at, 'Context-gated: only stocks currently tagged a fresh breakout, then validated against ≥2 confirmed historical retests on the same stock, daily-bar proxy for the 4H chart.'),
+    root.append(h('section', null, ...sigHead(T('analog'), sg.analog[cur]?.run_at, 'Context-gated: only stocks currently tagged a fresh breakout, then validated against ≥2 confirmed historical retests on the same stock, daily-bar proxy for the 4H chart.'),
       Object.keys(sg.analog).length > 1 ? segmented(Object.keys(sg.analog).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -449,7 +453,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(dataTable(cols, recs.slice(0, 60), { compact: true }));
     };
-    root.append(h('section', null, ...sigHead('13. Base + breakout scanner (stage 1 + stage 2)', sg.basebreakout[cur]?.run_at, 'The wider candidate list: every weekly base-and-breakout within the last 8 weeks on a stock currently tagged a fresh breakout -- no retest backtest or precedent gate yet.'),
+    root.append(h('section', null, ...sigHead(T('basebreakout'), sg.basebreakout[cur]?.run_at, 'The wider candidate list: every weekly base-and-breakout within the last 8 weeks on a stock currently tagged a fresh breakout -- no retest backtest or precedent gate yet.'),
       Object.keys(sg.basebreakout).length > 1 ? segmented(Object.keys(sg.basebreakout).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -472,7 +476,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(dataTable(cols, recs.slice(0, 60), { compact: true }));
     };
-    root.append(h('section', null, ...sigHead('14. MTF Trend Strategy (Monthly → Weekly → Daily)', sg.mtf[cur]?.run_at, 'B = stop 2.0×ATR14 / target 2.0R, the stable pick. A = stop at the 3-day low / target 3R, the best backtested number but less stable across time. Entry is the next session’s open.'),
+    root.append(h('section', null, ...sigHead(T('mtf'), sg.mtf[cur]?.run_at, 'B = stop 2.0×ATR14 / target 2.0R, the stable pick. A = stop at the 3-day low / target 3R, the best backtested number but less stable across time. Entry is the next session’s open.'),
       Object.keys(sg.mtf).length > 1 ? segmented(Object.keys(sg.mtf).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -501,7 +505,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(...[chips, dataTable(cols, recs, { compact: true })].filter(Boolean));
     };
-    root.append(h('section', null, ...sigHead('15. Fundamental Analysis Master Framework', sg.master_framework[cur]?.run_at, 'Quality (growth/margins/ROIC/debt/industry rank/management) x 60% + Opportunity (valuation/forecast growth/catalysts) x 40% = Investment Score, graded A+ to D. Scans StockLens’s own watchlist (8 US + 4 NSE), not the 1,003-name universe -- see the Strategies page for the full write-up.'),
+    root.append(h('section', null, ...sigHead(T('master_framework'), sg.master_framework[cur]?.run_at, 'Quality (growth/margins/ROIC/debt/industry rank/management) x 60% + Opportunity (valuation/forecast growth/catalysts) x 40% = Investment Score, graded A+ to D. Scans StockLens’s own watchlist (8 US + 4 NSE), not the 1,003-name universe -- see the Strategies page for the full write-up.'),
       Object.keys(sg.master_framework).length > 1 ? segmented(Object.keys(sg.master_framework).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -530,7 +534,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(...[chips, dataTable(cols, recs, { compact: true })].filter(Boolean));
     };
-    root.append(h('section', null, ...sigHead('16. Ultimate Hedge Fund Manager Alpha Framework (Multi-Market)', sg.alpha_framework[cur]?.run_at, 'Stage 2-4 Oversold Opportunity Scanner: Price Dislocation (15) + Valuation (15) + Quality (20, mandatory) + Institutional (10) + Growth (15) + Catalyst (15) = 90 points. Price Dislocation and Quality are hard filters -- failing either forces Tier 4 regardless of raw score. Scans StockLens’s own watchlist (8 US + 4 NSE), not the 1,003-name universe. Stage 1 (macro/sentiment regime) is not scored -- see the Strategies page for why.'),
+    root.append(h('section', null, ...sigHead(T('alpha_framework'), sg.alpha_framework[cur]?.run_at, 'Stage 2-4 Oversold Opportunity Scanner: Price Dislocation (15) + Valuation (15) + Quality (20, mandatory) + Institutional (10) + Growth (15) + Catalyst (15) = 90 points. Price Dislocation and Quality are hard filters -- failing either forces Tier 4 regardless of raw score. Scans StockLens’s own watchlist (8 US + 4 NSE), not the 1,003-name universe. Stage 1 (macro/sentiment regime) is not scored -- see the Strategies page for why.'),
       Object.keys(sg.alpha_framework).length > 1 ? segmented(Object.keys(sg.alpha_framework).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -556,7 +560,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(dataTable(cols, recs.slice(0, 60), { compact: true }));
     };
-    root.append(h('section', null, ...sigHead('17. Logic 3 DBE (double bottom + engulfing)', sg.dbe[cur]?.run_at, 'TRIGGER: the breakout fired on the last bar, act today. ARMED: steps 1-4 done, a buy-stop order is live for the next session. MISSED: broke out 2-4 bars ago. Validated, not live -- see the Strategies tab for the backtest.'),
+    root.append(h('section', null, ...sigHead(T('dbe'), sg.dbe[cur]?.run_at, 'TRIGGER: the breakout fired on the last bar, act today. ARMED: steps 1-4 done, a buy-stop order is live for the next session. MISSED: broke out 2-4 bars ago. Validated, not live -- see the Strategies tab for the backtest.'),
       Object.keys(sg.dbe).length > 1 ? segmented(Object.keys(sg.dbe).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -582,7 +586,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(dataTable(cols, recs.slice(0, 60), { compact: true }));
     };
-    root.append(h('section', null, ...sigHead('18. Double-bottom pyramid scanner', sg.dbpyramid[cur]?.run_at, 'Watch = EMA20 reclaim only (historically the weak tranche, ~6% win rate alone). Confirmed = closed back above the base high. Full pyramid = breakout plus a held retest -- historically the strong tranche, 74% win rate / +0.38R in the 2000-2026 backtest. See the Strategies tab.'),
+    root.append(h('section', null, ...sigHead(T('dbpyramid'), sg.dbpyramid[cur]?.run_at, 'Watch = EMA20 reclaim only (historically the weak tranche, ~6% win rate alone). Confirmed = closed back above the base high. Full pyramid = breakout plus a held retest -- historically the strong tranche, 74% win rate / +0.38R in the 2000-2026 backtest. See the Strategies tab.'),
       Object.keys(sg.dbpyramid).length > 1 ? segmented(Object.keys(sg.dbpyramid).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -616,7 +620,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(...[chips, dataTable(cols, recs.slice(0, 60), { compact: true })].filter(Boolean));
     };
-    root.append(h('section', null, ...sigHead('19. Fundamental Analysis screen', sg.fundamental[cur]?.run_at, 'The automatable slice only -- screening, financials and sector-relative valuation. SWOT, management and thesis review stay a manual call. Score is scaled to the data actually available; "quality veto" means 4+ combined red flags/shenanigans forced a Reject regardless of score. See the Strategies tab.'),
+    root.append(h('section', null, ...sigHead(T('fundamental'), sg.fundamental[cur]?.run_at, 'The automatable slice only -- screening, financials and sector-relative valuation. SWOT, management and thesis review stay a manual call. Score is scaled to the data actually available; "quality veto" means 4+ combined red flags/shenanigans forced a Reject regardless of score. See the Strategies tab.'),
       Object.keys(sg.fundamental).length > 1 ? segmented(Object.keys(sg.fundamental).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -628,7 +632,7 @@ function signals(b, ctx, allow) {
     const box = h('div');
     const paint = () => box.replaceChildren(accumulationBlock(cur, acc[cur]));
     root.append(h('section', null,
-      sectionHead('24. Accumulation bot'),
+      sectionHead(T('accumulation')),
       accMks.length > 1 ? segmented(accMks.map((k) => ({ id: k, label: k === 'US' ? 'US' : 'India' })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -674,7 +678,7 @@ function signals(b, ctx, allow) {
       });
       box.replaceChildren(banners, ...blocks);
     };
-    root.append(h('section', null, ...sigHead('20. Reversal bot: v5, v6, S1, S3 and EMA20 cross + confirm', sg.reversal[cur]?.run_at, sg.reversal[cur]?.asof ? `Data through ${sg.reversal[cur].asof}.` : ''),
+    root.append(h('section', null, ...sigHead(T('reversal'), sg.reversal[cur]?.run_at, sg.reversal[cur]?.asof ? `Data through ${sg.reversal[cur].asof}.` : ''),
       Object.keys(sg.reversal).length > 1 ? segmented(Object.keys(sg.reversal).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -706,7 +710,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(...[chips, dataTable(cols, recs.slice(0, 80), { compact: true })].filter(Boolean));
     };
-    root.append(h('section', null, ...sigHead('21. Akshat Shrivastava Fundamental + VCP Hybrid', sg.akshat[curAk]?.run_at, 'Industry -> Business Quality -> Valuation -> Supply/Demand -> VCP, 100-point Decision Matrix.'),
+    root.append(h('section', null, ...sigHead(T('akshat'), sg.akshat[curAk]?.run_at, 'Industry -> Business Quality -> Valuation -> Supply/Demand -> VCP, 100-point Decision Matrix.'),
       Object.keys(sg.akshat).length > 1 ? segmented(Object.keys(sg.akshat).map((k) => ({ id: k, label: k })), curAk, (v) => { curAk = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -739,7 +743,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(...[chips, dataTable(cols, recs, { compact: true })].filter(Boolean));
     };
-    root.append(h('section', null, ...sigHead('22. Master Stock Analysis & Trade Execution Framework', sg.tef[curMk]?.run_at, 'Business Quality (20) + Fundamentals (25) + Valuation (15) + Turnaround (15) + Weekly VCP (30) + Daily Setup (30) + Hourly Entry (20) = 155-point Decision Matrix. Golden Rule = Fundamentals % and Technicals % both >= 70 and Total >= 115. See the Strategies page for the full write-up and known gaps.'),
+    root.append(h('section', null, ...sigHead(T('tef'), sg.tef[curMk]?.run_at, 'Business Quality (20) + Fundamentals (25) + Valuation (15) + Turnaround (15) + Weekly VCP (30) + Daily Setup (30) + Hourly Entry (20) = 155-point Decision Matrix. Golden Rule = Fundamentals % and Technicals % both >= 70 and Total >= 115. See the Strategies page for the full write-up and known gaps.'),
       Object.keys(sg.tef).length > 1 ? segmented(Object.keys(sg.tef).map((k) => ({ id: k, label: k })), curMk, (v) => { curMk = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
@@ -764,7 +768,7 @@ function signals(b, ctx, allow) {
       ];
       box.replaceChildren(dataTable(cols, recs, { compact: true }));
     };
-    root.append(h('section', null, ...sigHead('23. CA Rachana Ranade Combined Framework', sg.rachana_tps[curMk]?.run_at, 'Trend + Chart Pattern + RSI + Volume + Fibonacci Pivot + Candlestick + VCP + Risk/Reward, 175-point score. Backtested 1,003 symbols / 26 years: real edge (t=27, PF 1.65), but the pasted framework\'s own top tier (150+, "A+ Setup") backtested as the WEAKEST band, not the strongest -- see the Strategies page.'),
+    root.append(h('section', null, ...sigHead(T('rachana_tps'), sg.rachana_tps[curMk]?.run_at, 'Trend + Chart Pattern + RSI + Volume + Fibonacci Pivot + Candlestick + VCP + Risk/Reward, 175-point score. Backtested 1,003 symbols / 26 years: real edge (t=27, PF 1.65), but the pasted framework\'s own top tier (150+, "A+ Setup") backtested as the WEAKEST band, not the strongest -- see the Strategies page.'),
       h('div', { class: 'row', style: { gap: '8px', marginBottom: '10px' } },
         segmented([{ id: 'actionable', label: 'Actionable' }, { id: 'watchlist', label: 'Close calls' }], curView, (v) => { curView = v; paint(); }),
         Object.keys(sg.rachana_tps).length > 1 ? segmented(Object.keys(sg.rachana_tps).map((k) => ({ id: k, label: k })), curMk, (v) => { curMk = v; paint(); }) : null),

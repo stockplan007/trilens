@@ -3,6 +3,7 @@
 // never throws). All of it stays in this browser.
 
 import { store } from '../../lib/store.js';
+import { TECH_SIGNALS, TECH_TITLES } from '../../lib/signal-catalog.js';
 import { createStore, uid, workspace, LAYOUT_CELLS } from './workspace.js';
 
 const load = (key, fallback, ok) => { const v = store.get(key, fallback); return ok(v) ? v : fallback; };
@@ -21,13 +22,53 @@ export const watchlists = createStore(
   load('chart:watchlists', structuredClone(DEFAULT_LISTS), (v) => v && Array.isArray(v.lists) && v.lists.length && v.lists.every((l) => l.id && Array.isArray(l.items))),
   (s) => store.set('chart:watchlists', s),
 );
+// Lists saved before the numbered catalog was introduced are renamed in place, so the owner's
+// existing 20 lists keep their symbols, flags and position instead of being duplicated.
+export const LEGACY_SIGNAL_NAMES = new Map([
+  ['01 Weinstein Stage-2', '01. Weinstein Stage-2 scanner (30-week MA bull market bottom)'],
+  ['02 Revenue Dip', '02. Revenue trend and price dip'],
+  ['03 VCP Positional', '03. VCP Positional scanner'],
+  ['04 BB Ladder', '04. BB Ladder'],
+  ['05 EMA Playbook', '05. Multi-Timeframe EMA Trade Execution Checklist'],
+  ['06 Master S/R', '07. Master Support & Resistance Framework'],
+  ['07 Pullback-Retest MTF', '08. Pullback-Retest MTF Swing Strategy'],
+  ['08 Inverse H&S', '09. Inverse head & shoulders'],
+  ['09 Break & Retest', '10. Break & Retest Master Framework'],
+  ['10 Market Context', '11. Market context classifier'],
+  ['11 Analog Setup', '12. Analog setup scanner'],
+  ['12 Base + Breakout', '13. Base + breakout scanner'],
+  ['13 MTF Trend', '14. MTF Trend Strategy'],
+  ['14 Logic 3 DBE', '15. Logic 3 DBE'],
+  ['15 Double-Bottom Pyramid', '16. Double-bottom pyramid scanner'],
+  ['16 Accumulation Bot', '18. Accumulation bot'],
+  ['17 Reversal Bot', '17. Reversal bot'],
+  ['18. SMA Touch Score (US 3.0/1.5R, IN 75)', '06. EMA-VCP Positional Strategy'],
+]);
+
+/** Rename legacy list names in place; never overwrite a list that already has the new name. */
+export function migrateSignalNames(lists) {
+  const taken = new Set(lists.map((l) => l.name));
+  for (const l of lists) {
+    const next = LEGACY_SIGNAL_NAMES.get(l.name);
+    if (next && !taken.has(next)) {
+      taken.delete(l.name);
+      taken.add(next);
+      l.name = next;
+    }
+  }
+  return lists;
+}
+
 // The Crypto list and the seeded empty "My list 1-5" placeholders were removed from the
 // watchlist feature. Drop them from browsers that still hold them, but keep any list that
 // has symbols in it so nothing the owner typed is lost.
 const RETIRED_NAMES = new Set(['Crypto', 'Crypto perps', 'Majors & gold']);
 export function dropRetiredLists(w) {
-  const lists = w.lists.filter((l) => !RETIRED_NAMES.has(l.name) && !(/^My list [1-5]$/.test(l.name) && !l.items.length));
-  if (lists.length === w.lists.length) return w;
+  const lists = migrateSignalNames(w.lists
+    .filter((l) => !RETIRED_NAMES.has(l.name) && !(/^My list [1-5]$/.test(l.name) && !l.items.length))
+    .map((l) => ({ ...l })));
+  const changed = lists.length !== w.lists.length || lists.some((l, i) => l.name !== w.lists[i].name);
+  if (!changed) return w;
   const kept = lists.length ? lists : structuredClone(DEFAULT_LISTS.lists);
   return { ...w, active: kept.some((l) => l.id === w.active) ? w.active : kept[0].id, lists: kept };
 }
@@ -179,17 +220,10 @@ export const defaultStyle = (type) => drawStyles.get().defaults[type] || null;
 
 // ------------------------------------------------------------------ watchlists from your signals
 // Built in the browser from the unlocked Technical bundle (the Scanner page's data), so the
-// symbols never pass through the public repository. One list per scanner signal, in the
-// Scanner page's order. India symbols get ".NS" so the two markets stay apart.
-export const SIGNAL_LISTS = [
-  ['weinstein', '01 Weinstein Stage-2'], ['revenue_dip', '02 Revenue Dip'], ['vcp', '03 VCP Positional'],
-  ['bbladder', '04 BB Ladder'], ['ema_playbook', '05 EMA Playbook'], ['msr', '06 Master S/R'],
-  ['pbmtf', '07 Pullback-Retest MTF'], ['inversehs', '08 Inverse H&S'], ['breakretest', '09 Break & Retest'],
-  ['context', '10 Market Context'], ['analog', '11 Analog Setup'], ['basebreakout', '12 Base + Breakout'],
-  ['mtf', '13 MTF Trend'], ['dbe', '14 Logic 3 DBE'], ['dbpyramid', '15 Double-Bottom Pyramid'],
-  ['accumulation', '16 Accumulation Bot'], ['reversal', '17 Reversal Bot'],
-  ['sma_touch', '18. SMA Touch Score (US 3.0/1.5R, IN 75)'],
-];
+// symbols never pass through the public repository. One list per Technical signal, in the
+// Signals tab's order, with exactly the same numbered names. India symbols get ".NS" so the
+// two markets stay apart.
+export const SIGNAL_LISTS = TECH_SIGNALS.map(({ key }) => [key, TECH_TITLES.get(key)]);
 const isIndia = (k) => /^(in|ind|india|nse|bse)$/i.test(String(k));
 
 /** Every symbol/ticker field under one signal's data, India tagged by its market key. */
@@ -215,7 +249,7 @@ export function buildSignalLists(bundle) {
 /** Add or refresh lists by name: an existing list keeps its id and flags, its symbols are replaced. */
 export function installLists(lists) {
   watchlists.set((w) => {
-    const next = w.lists.map((l) => ({ ...l }));
+    const next = migrateSignalNames(w.lists.map((l) => ({ ...l })));
     for (const { name, symbols } of lists) {
       const ex = next.find((l) => l.name === name);
       if (ex) {
