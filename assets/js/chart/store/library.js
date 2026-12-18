@@ -41,6 +41,7 @@ const LEGACY_SIGNAL_KEYS = [
   ['12. Analog setup scanner', 'analog'], ['13. Base + breakout scanner', 'basebreakout'],
   ['14. MTF Trend Strategy', 'mtf'], ['15. Logic 3 DBE', 'dbe'], ['16. Double-bottom pyramid scanner', 'dbpyramid'],
   ['17. Reversal bot', 'reversal'], ['18. Accumulation bot', 'accumulation'],
+  ['18. Reversal bot', 'reversal'], ['19. Accumulation bot', 'accumulation'],
   ['19. SMA Touch Score (US 3.0/1.5R, IN 75)', 'sma_touch'],
 ];
 export const LEGACY_SIGNAL_NAMES = new Map(LEGACY_SIGNAL_KEYS

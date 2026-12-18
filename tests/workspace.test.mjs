@@ -94,8 +94,8 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
   assert.equal(lists.length, SIGNAL_LISTS.length);
   const by = Object.fromEntries(lists.map((l) => [l.name, l.symbols]));
   assert.deepEqual(by['02. Weinstein Stage-2 scanner (30-week MA bull market bottom)'], ['AAA', 'BBB', 'CCC.NS']);
-  assert.deepEqual(by['19. Accumulation bot'], ['DDD', 'EEE', 'FFF.NS']);
-  assert.deepEqual(by['18. Reversal bot'], ['GGG', 'HHH']);
+  assert.deepEqual(by['18. Accumulation bot'], ['DDD', 'EEE', 'FFF.NS']);
+  assert.deepEqual(by['19. Reversal bot'], ['GGG', 'HHH']);
   assert.deepEqual(by['07. EMA-VCP Positional Strategy'], ['III', 'JJJ.NS']);
   assert.deepEqual(by['01. SMA Touch Score (US 3.0/1.5R, IN 75)'], ['KKK', 'LLL.NS']);
   assert.deepEqual(by['03. Revenue trend and price dip'], []);

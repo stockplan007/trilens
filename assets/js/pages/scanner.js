@@ -656,6 +656,18 @@ function signals(b, ctx, allow) {
       h('div', { style: { height: '10px' } }), box));
     paint();
   }
+  const acc = allow.has('accumulation') ? (sg.accumulation || {}) : {};
+  const accMks = ['US', 'IN'].filter((k) => acc[k]);
+  if (accMks.length) {
+    let cur = accMks[0];
+    const box = h('div');
+    const paint = () => box.replaceChildren(accumulationBlock(cur, acc[cur]));
+    root.append(h('section', null,
+      sectionHead(T('accumulation')),
+      accMks.length > 1 ? segmented(accMks.map((k) => ({ id: k, label: k === 'US' ? 'US' : 'India' })), cur, (v) => { cur = v; paint(); }) : null,
+      h('div', { style: { height: '10px' } }), box));
+    paint();
+  }
   if (allow.has('reversal') && sg.reversal && Object.keys(sg.reversal).length) {
     let cur = firstMarket(sg.reversal);
     const box = h('div');
@@ -699,18 +711,6 @@ function signals(b, ctx, allow) {
     };
     root.append(h('section', null, ...sigHead(T('reversal'), sg.reversal[cur]?.run_at, sg.reversal[cur]?.asof ? `Data through ${sg.reversal[cur].asof}.` : ''),
       Object.keys(sg.reversal).length > 1 ? segmented(Object.keys(sg.reversal).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
-      h('div', { style: { height: '10px' } }), box));
-    paint();
-  }
-  const acc = allow.has('accumulation') ? (sg.accumulation || {}) : {};
-  const accMks = ['US', 'IN'].filter((k) => acc[k]);
-  if (accMks.length) {
-    let cur = accMks[0];
-    const box = h('div');
-    const paint = () => box.replaceChildren(accumulationBlock(cur, acc[cur]));
-    root.append(h('section', null,
-      sectionHead(T('accumulation')),
-      accMks.length > 1 ? segmented(accMks.map((k) => ({ id: k, label: k === 'US' ? 'US' : 'India' })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
   }

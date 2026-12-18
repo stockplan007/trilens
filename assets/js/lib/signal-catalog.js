@@ -21,8 +21,8 @@ export const TECH_SIGNALS = [
   { key: 'mtf', name: 'MTF Trend Strategy' },
   { key: 'dbe', name: 'Logic 3 DBE' },
   { key: 'dbpyramid', name: 'Double-bottom pyramid scanner' },
-  { key: 'reversal', name: 'Reversal bot' },
   { key: 'accumulation', name: 'Accumulation bot' },
+  { key: 'reversal', name: 'Reversal bot' },
 ];
 
 export const FUND_SIGNALS = [
