@@ -22,28 +22,30 @@ export const watchlists = createStore(
   load('chart:watchlists', structuredClone(DEFAULT_LISTS), (v) => v && Array.isArray(v.lists) && v.lists.length && v.lists.every((l) => l.id && Array.isArray(l.items))),
   (s) => store.set('chart:watchlists', s),
 );
-// Lists saved before the numbered catalog was introduced are renamed in place, so the owner's
-// existing lists keep their symbols, flags and position instead of being duplicated.
-export const LEGACY_SIGNAL_NAMES = new Map([
-  ['01 Weinstein Stage-2', '01. Weinstein Stage-2 scanner (30-week MA bull market bottom)'],
-  ['02 Revenue Dip', '02. Revenue trend and price dip'],
-  ['03 VCP Positional', '03. VCP Positional scanner'],
-  ['04 BB Ladder', '04. BB Ladder'],
-  ['05 EMA Playbook', '05. Multi-Timeframe EMA Trade Execution Checklist'],
-  ['06 Master S/R', '07. Master Support & Resistance Framework'],
-  ['07 Pullback-Retest MTF', '08. Pullback-Retest MTF Swing Strategy'],
-  ['08 Inverse H&S', '09. Inverse head & shoulders'],
-  ['09 Break & Retest', '10. Break & Retest Master Framework'],
-  ['10 Market Context', '11. Market context classifier'],
-  ['11 Analog Setup', '12. Analog setup scanner'],
-  ['12 Base + Breakout', '13. Base + breakout scanner'],
-  ['13 MTF Trend', '14. MTF Trend Strategy'],
-  ['14 Logic 3 DBE', '15. Logic 3 DBE'],
-  ['15 Double-Bottom Pyramid', '16. Double-bottom pyramid scanner'],
-  ['16 Accumulation Bot', '18. Accumulation bot'],
-  ['17 Reversal Bot', '17. Reversal bot'],
-  ['18. SMA Touch Score (US 3.0/1.5R, IN 75)', '19. SMA Touch Score (US 3.0/1.5R, IN 75)'],
-]);
+// Lists saved with older numbering (unnumbered first, then the 01-18 + 19 sequence) are renamed
+// in place, so existing lists keep their symbols, flags and position instead of being duplicated.
+const LEGACY_SIGNAL_KEYS = [
+  ['01 Weinstein Stage-2', 'weinstein'], ['02 Revenue Dip', 'revenue_dip'], ['03 VCP Positional', 'vcp'],
+  ['04 BB Ladder', 'bbladder'], ['05 EMA Playbook', 'ema_playbook'], ['06 Master S/R', 'msr'],
+  ['07 Pullback-Retest MTF', 'pbmtf'], ['08 Inverse H&S', 'inversehs'], ['09 Break & Retest', 'breakretest'],
+  ['10 Market Context', 'context'], ['11 Analog Setup', 'analog'], ['12 Base + Breakout', 'basebreakout'],
+  ['13 MTF Trend', 'mtf'], ['14 Logic 3 DBE', 'dbe'], ['15 Double-Bottom Pyramid', 'dbpyramid'],
+  ['16 Accumulation Bot', 'accumulation'], ['17 Reversal Bot', 'reversal'],
+  ['18. SMA Touch Score (US 3.0/1.5R, IN 75)', 'sma_touch'],
+  ['01. Weinstein Stage-2 scanner (30-week MA bull market bottom)', 'weinstein'],
+  ['02. Revenue trend and price dip', 'revenue_dip'], ['03. VCP Positional scanner', 'vcp'],
+  ['04. BB Ladder', 'bbladder'], ['05. Multi-Timeframe EMA Trade Execution Checklist', 'ema_playbook'],
+  ['06. EMA-VCP Positional Strategy', 'ema_vcp'], ['07. Master Support & Resistance Framework', 'msr'],
+  ['08. Pullback-Retest MTF Swing Strategy', 'pbmtf'], ['09. Inverse head & shoulders', 'inversehs'],
+  ['10. Break & Retest Master Framework', 'breakretest'], ['11. Market context classifier', 'context'],
+  ['12. Analog setup scanner', 'analog'], ['13. Base + breakout scanner', 'basebreakout'],
+  ['14. MTF Trend Strategy', 'mtf'], ['15. Logic 3 DBE', 'dbe'], ['16. Double-bottom pyramid scanner', 'dbpyramid'],
+  ['17. Reversal bot', 'reversal'], ['18. Accumulation bot', 'accumulation'],
+  ['19. SMA Touch Score (US 3.0/1.5R, IN 75)', 'sma_touch'],
+];
+export const LEGACY_SIGNAL_NAMES = new Map(LEGACY_SIGNAL_KEYS
+  .map(([oldName, key]) => [oldName, TECH_TITLES.get(key)])
+  .filter(([oldName, next]) => next && oldName !== next));
 
 /** Rename legacy list names in place; never overwrite a list that already has the new name. */
 export function migrateSignalNames(lists) {

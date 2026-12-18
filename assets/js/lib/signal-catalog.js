@@ -4,6 +4,7 @@
 // plus US top 500 and India top 500 (21 lists in total).
 
 export const TECH_SIGNALS = [
+  { key: 'sma_touch', name: 'SMA Touch Score (US 3.0/1.5R, IN 75)' },
   { key: 'weinstein', name: 'Weinstein Stage-2 scanner (30-week MA bull market bottom)' },
   { key: 'revenue_dip', name: 'Revenue trend and price dip' },
   { key: 'vcp', name: 'VCP Positional scanner' },
@@ -22,7 +23,6 @@ export const TECH_SIGNALS = [
   { key: 'dbpyramid', name: 'Double-bottom pyramid scanner' },
   { key: 'reversal', name: 'Reversal bot' },
   { key: 'accumulation', name: 'Accumulation bot' },
-  { key: 'sma_touch', name: 'SMA Touch Score (US 3.0/1.5R, IN 75)' },
 ];
 
 export const FUND_SIGNALS = [
