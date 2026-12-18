@@ -1,0 +1,136 @@
+diff --git a/assets/js/main.js b/assets/js/main.js
+index de0d9c0..2049bbd 100644
+--- a/assets/js/main.js
++++ b/assets/js/main.js
+@@ -161,7 +161,10 @@ async function route() {
+   const token = ++renderToken;
+   const hash = location.hash.replace(/^#/, '') || '/';
+   const parts = hash.split('/').filter(Boolean).map(decodeURIComponent);
+-  const id = PAGES[parts[0]] ? parts[0] : 'chart'; // the chart is the home page
++  // Old links like #/strategies/<id> or #/library/<id> were never real pages; they belong to the
++  // Technical page, so send them there instead of falling back to the chart.
++  const legacy = parts[0] === 'strategies' || parts[0] === 'library';
++  const id = PAGES[parts[0]] ? parts[0] : legacy ? 'scanner' : 'chart'; // the chart is the home page
+   markNav(id === 'scanner-results' || id === 'fundamental-results' ? 'results' : id);
+   view.classList.add('loading');
+   try {
+diff --git a/assets/js/pages/fundamentals.js b/assets/js/pages/fundamentals.js
+index 9dc998c..3bd05aa 100644
+--- a/assets/js/pages/fundamentals.js
++++ b/assets/js/pages/fundamentals.js
+@@ -4,5 +4,5 @@
+ import { renderPage, FUNDAMENTAL_KEYS } from './scanner.js';
+ 
+ export async function render(ctx) {
+-  return renderPage(ctx, { title: 'Fundamental', sub: 'The multi-factor scoring frameworks that blend fundamentals with technicals, and the automation that runs them.', allow: FUNDAMENTAL_KEYS });
++  return renderPage(ctx, { title: 'Fundamental', sub: 'The multi-factor scoring frameworks that blend fundamentals with technicals, and the automation that runs them.', allow: FUNDAMENTAL_KEYS, page: 'fundamentals' });
+ }
+diff --git a/assets/js/pages/scanner.js b/assets/js/pages/scanner.js
+index 233638c..e62abe1 100644
+--- a/assets/js/pages/scanner.js
++++ b/assets/js/pages/scanner.js
+@@ -19,7 +19,7 @@ export const SCANNER_KEYS = new Set(['accumulation', 'reversal', 'revenue_dip',
+   'basebreakout', 'weinstein', 'vcp', 'bbladder', 'mtf', 'msr', 'breakretest', 'pbmtf', 'dbe', 'dbpyramid', 'inversehs', 'ema_playbook', 'ema_vcp', 'sma_touch']);
+ export const FUNDAMENTAL_KEYS = new Set(['master_framework', 'alpha_framework', 'fundamental', 'akshat', 'tef', 'rachana_tps']);
+ 
+-export async function renderPage(ctx, { title, sub, allow }) {
++export async function renderPage(ctx, { title, sub, allow, page }) {
+   ctx.setTitle(title);
+   const [tab = 'signals', id] = ctx.params;
+   const root = h('div');
+@@ -30,20 +30,20 @@ export async function renderPage(ctx, { title, sub, allow }) {
+   const b = loaded.bundle;
+   root.append(h('div', { class: 'row between wrap', style: { gap: '8px' } },
+     h('span', { class: 'tiny muted' }, `Built ${fmt.rel(b.built_at)} on your PC`)));
+-  root.append(tabsBar(TABS, TABS.some((t) => t.id === tab) ? tab : 'signals', (t) => { location.hash = `#/${t}`; }));
++  root.append(tabsBar(TABS, TABS.some((t) => t.id === tab) ? tab : 'signals', (t) => { location.hash = `#/${page}/${t}`; }));
+   const body = h('div', { style: { marginTop: '18px' } });
+   root.append(body);
+   const t = TABS.some((x) => x.id === tab) ? tab : 'signals';
+   if (t === 'signals') body.append(signals(b, ctx, allow));
+-  else if (t === 'strategies') body.append(id ? strategyDetail(b, id) : strategies(b));
++  else if (t === 'strategies') body.append(id ? strategyDetail(b, id, page) : strategies(b, page));
+   else if (t === 'results') body.append(results(b));
+   else if (t === 'automation') body.append(automation(b));
+-  else body.append(id ? libraryItem(b, id) : library(b));
++  else body.append(id ? libraryItem(b, id, page) : library(b, page));
+   return root;
+ }
+ 
+ export async function render(ctx) {
+-  return renderPage(ctx, { title: 'Technical', sub: 'Your price-action scanners, the strategies built from them, and the automation that runs them.', allow: SCANNER_KEYS });
++  return renderPage(ctx, { title: 'Technical', sub: 'Your price-action scanners, the strategies built from them, and the automation that runs them.', allow: SCANNER_KEYS, page: 'scanner' });
+ }
+ 
+ // ------------------------------------------------------------------ signals
+@@ -903,12 +903,12 @@ function statusBadge(s) { const [t, c] = STATUS[s.status] || [s.status, '']; ret
+ 
+ const M = (m, k, f) => (m && m[k] != null ? f(m[k]) : '—');
+ 
+-function strategies(b) {
++function strategies(b, page) {
+   const list = b.strategies || [];
+   let filter = 'all';
+   const box = h('div', { class: 'scards' });
+   const paint = () => {
+-    box.replaceChildren(...list.filter((s) => filter === 'all' || s.status === filter || (filter === 'active' && ['live', 'shadow'].includes(s.status))).map((s) => h('a', { class: 'scard', href: `#/strategies/${encodeURIComponent(s.id)}` },
++    box.replaceChildren(...list.filter((s) => filter === 'all' || s.status === filter || (filter === 'active' && ['live', 'shadow'].includes(s.status))).map((s) => h('a', { class: 'scard', href: `#/${page}/strategies/${encodeURIComponent(s.id)}` },
+       h('div', { class: 'row between' }, statusBadge(s), h('span', { class: 'tiny muted' }, s.family)),
+       h('h3', null, s.name), h('p', null, s.headline),
+       h('div', { class: 'mini' },
+@@ -942,10 +942,10 @@ function metricsHelp() {
+         .map(([k, v]) => h('div', null, h('dt', { style: { fontWeight: 600 } }, k), h('dd', { class: 'soft small', style: { margin: '2px 0 0' } }, v)))));
+ }
+ 
+-function strategyDetail(b, id) {
++function strategyDetail(b, id, page) {
+   const s = (b.strategies || []).find((x) => x.id === id);
+   const root = h('div', { class: 'stack', style: { '--gap': '26px' } });
+-  root.append(h('a', { class: 'back', href: '#/strategies' }, icon('back'), 'All strategies'));
++  root.append(h('a', { class: 'back', href: `#/${page}/strategies` }, icon('back'), 'All strategies'));
+   if (!s) { root.append(h('div', { class: 'empty' }, 'Strategy not found.')); return root; }
+   const m = s.metrics || {};
+   root.append(h('div', null, h('div', { class: 'row wrap', style: { gap: '8px', marginBottom: '8px' } }, statusBadge(s), badge(s.family, 'outline'), s.universe ? badge(s.universe, 'outline') : null), h('h1', null, s.name), h('p', { class: 'soft', style: { marginTop: '8px', maxWidth: '66ch' } }, s.headline)));
+@@ -967,7 +967,7 @@ function strategyDetail(b, id) {
+   if (s.verdict) root.append(h('div', null, h('h3', { style: { marginBottom: '6px' } }, 'What the tests showed'), h('p', { class: 'soft', style: { maxWidth: '68ch' } }, s.verdict), s.caveats?.length ? h('ul', { class: 'soft', style: { paddingLeft: '20px', maxWidth: '68ch' } }, s.caveats.map((c) => h('li', null, c))) : null));
+   if (s.rejected?.length) root.append(h('div', null, h('h3', { style: { marginBottom: '6px' } }, 'Tried and rejected'), h('ul', { class: 'soft', style: { paddingLeft: '20px', maxWidth: '68ch' } }, s.rejected.map((c) => h('li', null, c)))));
+   const docs = (s.docs || []).map((d) => (b.library || []).find((l) => l.id === d)).filter(Boolean);
+-  if (docs.length) root.append(h('div', null, h('h3', { style: { marginBottom: '6px' } }, 'Full write-ups'), h('div', { class: 'ledger' }, docs.map((d) => libRow(d)))));
++  if (docs.length) root.append(h('div', null, h('h3', { style: { marginBottom: '6px' } }, 'Full write-ups'), h('div', { class: 'ledger' }, docs.map((d) => libRow(d, page)))));
+   return root;
+ }
+ const fig = (l, v, d) => h('div', { class: 'fig' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, l), d ? h('div', { class: 'd muted' }, d) : null);
+@@ -1020,27 +1020,27 @@ function automation(b) {
+ 
+ // ------------------------------------------------------------------ library
+ const KIND_ICON = { doc: 'doc', table: 'table', image: 'image', report: 'filing', text: 'doc' };
+-function libRow(it) {
+-  return h('a', { class: 'lrow', href: `#/library/${encodeURIComponent(it.id)}`, style: { minHeight: '60px' } },
++function libRow(it, page) {
++  return h('a', { class: 'lrow', href: `#/${page}/library/${encodeURIComponent(it.id)}`, style: { minHeight: '60px' } },
+     h('div', { class: 'ic', style: { width: '36px', height: '36px', borderRadius: '10px', display: 'grid', placeItems: 'center', background: 'var(--surface-2)', color: 'var(--ink-2)', flex: 'none' } }, icon(KIND_ICON[it.kind] || 'doc')),
+     h('div', { class: 'who' }, h('div', { style: { fontWeight: 500 } }, it.title), h('div', { class: 'tiny muted ell' }, [it.source, it.mtime ? fmt.date(it.mtime) : null].filter(Boolean).join(', '))),
+     badge(it.kind === 'doc' ? 'Document' : it.kind === 'table' ? 'Table' : it.kind === 'image' ? 'Image' : it.kind === 'report' ? 'Report' : 'Text', 'outline'));
+ }
+-function library(b) {
++function library(b, page) {
+   const items = b.library || [];
+   const root = h('div');
+   root.append(h('div', { class: 'banner' }, icon('info'), h('div', null, h('b', null, 'Add more here any time. '), 'Drop Markdown, CSV, Excel, text, HTML or image files into the technical_uploads folder in your project, then run PUBLISH.bat. They show up in this list on your phone.')));
+   let kind = 'all';
+   const box = h('div', { class: 'ledger' });
+-  const paint = () => { const f = items.filter((i) => kind === 'all' || i.kind === kind); box.replaceChildren(...f.map(libRow)); if (!f.length) box.append(h('div', { class: 'empty' }, 'Nothing here yet.')); };
++  const paint = () => { const f = items.filter((i) => kind === 'all' || i.kind === kind); box.replaceChildren(...f.map((it) => libRow(it, page))); if (!f.length) box.append(h('div', { class: 'empty' }, 'Nothing here yet.')); };
+   const kinds = [...new Set(items.map((i) => i.kind))];
+   root.append(chipGroup([{ id: 'all', label: 'All', count: items.length }, ...kinds.map((k) => ({ id: k, label: { doc: 'Documents', table: 'Tables', image: 'Images', report: 'Reports', text: 'Text' }[k] || k, count: items.filter((i) => i.kind === k).length }))], kind, (v) => { kind = v; paint(); }), box);
+   paint();
+   return root;
+ }
+-function libraryItem(b, id) {
++function libraryItem(b, id, page) {
+   const it = (b.library || []).find((x) => x.id === id);
+-  const root = h('div', { class: 'stack', style: { '--gap': '18px' } }, h('a', { class: 'back', href: '#/library' }, icon('back'), 'Library'));
++  const root = h('div', { class: 'stack', style: { '--gap': '18px' } }, h('a', { class: 'back', href: `#/${page}/library` }, icon('back'), 'Library'));
+   if (!it) { root.append(h('div', { class: 'empty' }, 'Item not found.')); return root; }
+   root.append(h('div', null, h('h2', null, it.title), h('div', { class: 'tiny muted', style: { marginTop: '4px' } }, [it.source, it.mtime ? 'saved ' + fmt.date(it.mtime) : null].filter(Boolean).join(', '))));
+   if (it.kind === 'doc') root.append(renderMarkdown(it.md));
