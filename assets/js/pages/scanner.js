@@ -16,7 +16,7 @@ export const TABS = [
 // Which sg.<key> sections each page's Signals tab shows. Strategies/Results/Automation/Library
 // are identical on every page - only the Signals tab is split, by the owner's own request.
 export const SCANNER_KEYS = new Set(['accumulation', 'reversal', 'revenue_dip', 'context', 'analog',
-  'basebreakout', 'weinstein', 'vcp', 'bbladder', 'mtf', 'msr', 'breakretest', 'pbmtf', 'dbe', 'dbpyramid', 'inversehs', 'ema_playbook', 'ema_vcp']);
+  'basebreakout', 'weinstein', 'vcp', 'bbladder', 'mtf', 'msr', 'breakretest', 'pbmtf', 'dbe', 'dbpyramid', 'inversehs', 'ema_playbook', 'ema_vcp', 'sma_touch']);
 export const FUNDAMENTAL_KEYS = new Set(['master_framework', 'alpha_framework', 'fundamental', 'akshat', 'tef', 'rachana_tps']);
 
 export async function renderPage(ctx, { title, sub, allow }) {
@@ -680,6 +680,37 @@ function signals(b, ctx, allow) {
     root.append(h('section', null,
       sectionHead(T('accumulation')),
       accMks.length > 1 ? segmented(accMks.map((k) => ({ id: k, label: k === 'US' ? 'US' : 'India' })), cur, (v) => { cur = v; paint(); }) : null,
+      h('div', { style: { height: '10px' } }), box));
+    paint();
+  }
+  if (allow.has('sma_touch') && sg.sma_touch && Object.keys(sg.sma_touch).length) {
+    let cur = firstMarket(sg.sma_touch);
+    const box = h('div');
+    const paint = () => {
+      const r = sg.sma_touch[cur] || {};
+      const recs = r.records || [];
+      const info = h('div', { class: 'row wrap', style: { gap: '8px', marginBottom: '10px' } },
+        r.asof ? badge(`As of ${r.asof}`, 'outline') : null,
+        r.min_score != null ? badge(`Minimum score ${r.min_score}`, 'outline') : null,
+        r.universe != null ? badge(`${recs.length} of ${r.universe} symbols`, 'outline') : null);
+      if (!recs.length) { box.replaceChildren(info, h('div', { class: 'empty' }, 'No SMA Touch signals today.')); return; }
+      const cols = [
+        { label: 'symbol', render: (row) => row.symbol },
+        { label: 'score', align: 'r', render: (row) => row.score != null ? fmt.num(row.score, 0) : '—' },
+        { label: 'close', align: 'r', render: (row) => cell(row.close) },
+        { label: 'SMA20', align: 'r', render: (row) => cell(row.sma20) },
+        { label: 'SMA50', align: 'r', render: (row) => cell(row.sma50) },
+        { label: 'SMA200', align: 'r', render: (row) => cell(row.sma200) },
+        { label: 'touch', render: (row) => row.touch || '—' },
+        { label: 'pivot near', render: (row) => row.pivot_near ? 'yes' : 'no' },
+        { label: 'SMAs bunched', render: (row) => row.bunched ? 'yes' : 'no' },
+        { label: 'ATR14', align: 'r', render: (row) => cell(row.atr14) },
+        { label: 'ATR %', align: 'r', render: (row) => row.atr_pct != null ? fmt.pct(row.atr_pct, 2, false) : '—' },
+      ];
+      box.replaceChildren(info, dataTable(cols, recs.slice(0, 80), { compact: true }));
+    };
+    root.append(h('section', null, ...sigHead(T('sma_touch'), null, 'Long-only daily score on completed bars: price touches the 50-day or 200-day SMA, closes above the open and above the 200-day SMA. Score starts at 50, plus 25 when a prior-day floor pivot is nearby and 25 when the 20/50/200-day SMAs are bunched; only rows at or above the market minimum are listed.'),
+      Object.keys(sg.sma_touch).length > 1 ? segmented(Object.keys(sg.sma_touch).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
   }

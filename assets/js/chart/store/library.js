@@ -23,7 +23,7 @@ export const watchlists = createStore(
   (s) => store.set('chart:watchlists', s),
 );
 // Lists saved before the numbered catalog was introduced are renamed in place, so the owner's
-// existing 20 lists keep their symbols, flags and position instead of being duplicated.
+// existing lists keep their symbols, flags and position instead of being duplicated.
 export const LEGACY_SIGNAL_NAMES = new Map([
   ['01 Weinstein Stage-2', '01. Weinstein Stage-2 scanner (30-week MA bull market bottom)'],
   ['02 Revenue Dip', '02. Revenue trend and price dip'],
@@ -42,7 +42,7 @@ export const LEGACY_SIGNAL_NAMES = new Map([
   ['15 Double-Bottom Pyramid', '16. Double-bottom pyramid scanner'],
   ['16 Accumulation Bot', '18. Accumulation bot'],
   ['17 Reversal Bot', '17. Reversal bot'],
-  ['18. SMA Touch Score (US 3.0/1.5R, IN 75)', '06. EMA-VCP Positional Strategy'],
+  ['18. SMA Touch Score (US 3.0/1.5R, IN 75)', '19. SMA Touch Score (US 3.0/1.5R, IN 75)'],
 ]);
 
 /** Rename legacy list names in place; never overwrite a list that already has the new name. */

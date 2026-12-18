@@ -1,7 +1,7 @@
 // One ordered catalog for the signal sections and their matching watchlists, so the number and
 // the name are identical on the Technical page, the Fundamental page and in Watch Lists.
-// The Technical page shows these 18 in this order; the automatic lists use the same names,
-// plus US top 500 and India top 500 (20 lists in total).
+// The Technical page shows these 19 in this order; the automatic lists use the same names,
+// plus US top 500 and India top 500 (21 lists in total).
 
 export const TECH_SIGNALS = [
   { key: 'weinstein', name: 'Weinstein Stage-2 scanner (30-week MA bull market bottom)' },
@@ -22,6 +22,7 @@ export const TECH_SIGNALS = [
   { key: 'dbpyramid', name: 'Double-bottom pyramid scanner' },
   { key: 'reversal', name: 'Reversal bot' },
   { key: 'accumulation', name: 'Accumulation bot' },
+  { key: 'sma_touch', name: 'SMA Touch Score (US 3.0/1.5R, IN 75)' },
 ];
 
 export const FUND_SIGNALS = [
