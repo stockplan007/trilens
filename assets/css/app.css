@@ -200,6 +200,13 @@ input, select { font: inherit; color: inherit; }
 .chip:hover { border-color: var(--ink-3); }
 .chip[aria-pressed="true"], .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .chip .count { font-size: 12px; opacity: 0.7; }
+.chips-nav { display: flex; align-items: center; gap: 6px; }
+.chips-nav .chips { flex: 1; min-width: 0; margin: 0; }
+.chip-arrow { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); display: inline-grid; place-items: center; color: var(--ink-2); background: var(--surface-1); }
+.chip-arrow:hover { border-color: var(--ink-3); color: var(--ink); }
+.chip-arrow:disabled { opacity: 0.35; }
+.chip-arrow svg { width: 18px; height: 18px; }
+.chip-arrow.next svg { transform: rotate(180deg); }
 .seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-soft); gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg::-webkit-scrollbar { display: none; }
 .seg button { flex: none; height: 34px; padding: 0 14px; border-radius: 9px; color: var(--ink-2); font-weight: 500; font-size: 14px; white-space: nowrap; }

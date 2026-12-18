@@ -1,4 +1,4 @@
-import { h } from '../lib/dom.js';
+import { h, icon } from '../lib/dom.js';
 import { pageHead, chipGroup } from '../lib/ui.js';
 import { store } from '../lib/store.js';
 import { lockScreen, notPublished } from '../lib/bundle.js';
@@ -69,9 +69,25 @@ export async function render(ctx) {
           h('button', { type: 'button', class: 'lrow' + (x.symbol === focus ? ' on' : ''), title: 'Open ' + x.symbol + ' in the chart', 'aria-current': x.symbol === focus ? 'true' : null, style: { width: '100%', textAlign: 'left', minHeight: '46px' }, onClick: () => openInChart(x.symbol) },
             h('span', { class: 'sym' }, x.symbol), h('span', { class: 'muted small' }, 'Chart ->'))))
       : h('div', { class: 'empty' }, h('b', null, 'Empty list'), note);
+    const chips = chipGroup(lists.map((l) => ({ id: l.name, label: l.name, count: l.items.length })), autoCur,
+      (v) => { autoCur = v; store.set('wlAutoCur', v); paintAuto(); });
+    const scrollChips = (dir) => chips.scrollBy({ left: dir * Math.max(180, Math.round(chips.clientWidth * 0.7)), behavior: 'smooth' });
+    const prevArrow = h('button', { class: 'chip-arrow', type: 'button', 'aria-label': 'Show earlier watchlists', title: 'Show earlier watchlists', onClick: () => scrollChips(-1) }, icon('back'));
+    const nextArrow = h('button', { class: 'chip-arrow next', type: 'button', 'aria-label': 'Show later watchlists', title: 'Show later watchlists', onClick: () => scrollChips(1) }, icon('back'));
+    const syncArrows = () => {
+      prevArrow.disabled = chips.scrollLeft <= 2;
+      nextArrow.disabled = chips.scrollLeft + chips.clientWidth >= chips.scrollWidth - 2;
+    };
+    chips.addEventListener('scroll', syncArrows, { passive: true });
+    const jump = h('select', { class: 'ipt', 'aria-label': 'Jump to a watchlist', style: { flex: '1 1 220px', minWidth: 0, maxWidth: '100%' } },
+      lists.map((l) => h('option', { value: l.name }, l.name)));
+    jump.value = autoCur;
+    jump.addEventListener('change', () => { autoCur = jump.value; store.set('wlAutoCur', autoCur); paintAuto(); });
+    const curIdx = lists.findIndex((l) => l.name === autoCur);
     autoBox.replaceChildren(head(refresh, nextBtn, exportBtn),
-      h('div', { style: { marginTop: '12px' } }, chipGroup(lists.map((l) => ({ id: l.name, label: l.name, count: l.items.length })), autoCur,
-        (v) => { autoCur = v; store.set('wlAutoCur', v); paintAuto(); })),
+      h('div', { class: 'chips-nav', style: { marginTop: '12px' } }, prevArrow, chips, nextArrow),
+      h('div', { class: 'row wrap', style: { gap: '8px', alignItems: 'center', marginTop: '8px' } },
+        h('span', { class: 'tiny muted' }, `List ${curIdx + 1} of ${lists.length}`), jump),
       h('p', { class: 'tiny muted', style: { margin: '10px 0' } }, 'Built locally from your Technical data. Export downloads one file per list with these same names; importing to TradingView is manual, not an automatic sync. Tap a symbol to open it in the chart. Use the arrow keys or Next to move through entries one by one.'),
       exportMsg,
       table);
@@ -81,6 +97,7 @@ export async function render(ctx) {
     }
     const activeChip = autoBox.querySelector('.chip[aria-pressed="true"]');
     if (activeChip && activeChip.parentElement) activeChip.parentElement.scrollLeft = activeChip.offsetLeft - 16;
+    syncArrows();
   }
 
   root.append(autoBox);
