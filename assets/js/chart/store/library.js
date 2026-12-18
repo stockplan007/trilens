@@ -4,7 +4,7 @@
 
 import { store } from '../../lib/store.js';
 import { TECH_SIGNALS, TECH_TITLES } from '../../lib/signal-catalog.js';
-import { createStore, uid, workspace, LAYOUT_CELLS } from './workspace.js';
+import { createStore, uid, workspace, LAYOUT_CELLS, isKnownRef } from './workspace.js';
 
 const load = (key, fallback, ok) => { const v = store.get(key, fallback); return ok(v) ? v : fallback; };
 
@@ -109,13 +109,26 @@ export function moveInList(id, symbol, dir) {
 
 // ------------------------------------------------------------------ indicator templates & layouts
 /** @typedef {{ id: string, name: string, studies: { ref: string, inputs: object, styles: object, hidden: boolean }[] }} Template */
-export const templates = createStore(load('chart:templates', [], Array.isArray), (s) => store.set('chart:templates', s));
-const strip = (studies) => studies.map(({ ref, inputs, styles, hidden }) => ({ ref, inputs: structuredClone(inputs || {}), styles: structuredClone(styles || {}), hidden: !!hidden }));
+// Saved templates/layouts may still mention the retired built-ins (EMA, RSI, …): keep only
+// live references (user scripts and the 19 watchlist built-ins) when loading from storage.
+const liveStudies = (list) => (Array.isArray(list) ? list.filter((s) => s && isKnownRef(s.ref)) : []);
+export const templates = createStore(
+  load('chart:templates', [], Array.isArray)
+    .filter((t) => t && typeof t === 'object' && t.id)
+    .map((t) => ({ ...t, studies: liveStudies(t.studies) })),
+  (s) => store.set('chart:templates', s),
+);
+const strip = (studies) => liveStudies(studies).map(({ ref, inputs, styles, hidden }) => ({ ref, inputs: structuredClone(inputs || {}), styles: structuredClone(styles || {}), hidden: !!hidden }));
 export function saveTemplate(name, studies) { const t = { id: uid('t'), name, studies: strip(studies) }; templates.set([...templates.get(), t]); return t; }
 export function deleteTemplate(id) { templates.set(templates.get().filter((t) => t.id !== id)); }
 
 /** @typedef {{ id: string, name: string, layout: string, sync: object, cells: { symbol: string, tf: string, studies: any[] }[] }} LayoutPreset */
-export const layouts = createStore(load('chart:layouts', [], Array.isArray), (s) => store.set('chart:layouts', s));
+export const layouts = createStore(
+  load('chart:layouts', [], Array.isArray)
+    .filter((l) => l && typeof l === 'object' && l.id)
+    .map((l) => ({ ...l, cells: Array.isArray(l.cells) ? l.cells.map((c) => ({ ...c, studies: liveStudies(c && c.studies) })) : [] })),
+  (s) => store.set('chart:layouts', s),
+);
 export function saveLayout(name) {
   const w = workspace.get();
   const p = { id: uid('l'), name, layout: w.layout, sync: { ...w.sync }, cells: w.cells.map((c) => ({ symbol: c.symbol, tf: c.tf, studies: strip(c.studies) })) };
@@ -133,7 +146,7 @@ export function applyLayout(id) {
     cells: w.cells.map((c, i) => {
       const pc = p.cells[i];
       if (!pc) return c;
-      return { symbol: pc.symbol, tf: pc.tf, studies: pc.studies.map((s) => ({ uid: uid('s'), ref: s.ref, inputs: structuredClone(s.inputs || {}), styles: structuredClone(s.styles || {}), hidden: !!s.hidden })) };
+      return { symbol: pc.symbol, tf: pc.tf, studies: liveStudies(pc.studies).map((s) => ({ uid: uid('s'), ref: s.ref, inputs: structuredClone(s.inputs || {}), styles: structuredClone(s.styles || {}), hidden: !!s.hidden })) };
     }),
   }));
 }
@@ -154,7 +167,9 @@ export function deleteLayout(id) { layouts.set(layouts.get().filter((x) => x.id 
  * @property {number} created @property {number|null} firedAt @property {number|null} firedPrice
  */
 export const alerts = createStore(
-  load('chart:alerts', [], Array.isArray).map((a) => ({ kind: 'price', freq: 'once', ...a })),
+  load('chart:alerts', [], Array.isArray)
+    .map((a) => ({ kind: 'price', freq: 'once', ...a }))
+    .filter((a) => a.kind !== 'script' || isKnownRef(a.ref)),
   (s) => store.set('chart:alerts', s),
 );
 export function addAlert(fields) {

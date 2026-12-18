@@ -18,7 +18,7 @@ const RERUN_MS = 250;
 const SPEEDS = [1, 2, 5, 10, 25];
 
 export function sourceFor(ref) {
-  if (ref.startsWith('builtin:')) { const b = BUILTIN[ref.slice(8)]; return b ? { source: b.source, name: b.short } : null; }
+  if (ref.startsWith('builtin:')) { const b = BUILTIN[ref.slice(8)]; return b ? { native: b.id, name: b.short, nativeRule: true } : null; }
   if (ref.startsWith('script:')) { const s = getScript(ref.slice(7)); return s ? { source: s.source, name: s.name, scriptId: s.id } : null; }
   return null;
 }
@@ -274,7 +274,8 @@ export class ChartCell {
     }
     let res = null, error = null;
     try {
-      res = await this.pine.run(study.uid, this.ds, src.source, study.inputs);
+      if (src.native) res = await this.pine.runNative(study.uid, this.ds, src.native, study.inputs);
+      else res = await this.pine.run(study.uid, this.ds, src.source, study.inputs);
       if (res === null) return; // superseded by a newer run
     } catch (err) { error = String(err.message || err); }
     if (this.disposed) return;
@@ -285,7 +286,7 @@ export class ChartCell {
     const okChanged = (l.error || null) !== (errText || null);
     l.error = errText;
     if (res && res.ok) l.res = res;
-    this.engine.renderStudy(study.uid, res && res.meta ? res : null, { hidden: false, styles: current.styles, ...this.labelFor(res && res.meta ? res : l.res, src.name), error: errText });
+    this.engine.renderStudy(study.uid, res && res.meta ? res : null, { hidden: false, styles: current.styles, editable: !src.native, ...this.labelFor(res && res.meta ? res : l.res, src.name), error: errText });
     if (src.scriptId && (report || okChanged || this.reportNext.has(src.scriptId))) {
       this.reportNext.delete(src.scriptId);
       this.o.onRunReport(src.scriptId, res || { ok: false, diagnostics: [], plots: [], inputs: [], bars: 0, ms: 0 }, error);

@@ -37,7 +37,7 @@ test('cells: symbol/timeframe changes stay in one chart unless sync is on', () =
 
 test('studies: add to the focused chart, remove anywhere, templates get fresh ids', () => {
   setActive(1);
-  const st = addStudy('builtin:macd');
+  const st = addStudy('builtin:sma_touch');
   assert.ok(workspace.get().cells[1].studies.some((s) => s.uid === st.uid));
   assert.ok(!workspace.get().cells[0].studies.some((s) => s.uid === st.uid));
   const t = saveTemplate('test', activeCell().studies);

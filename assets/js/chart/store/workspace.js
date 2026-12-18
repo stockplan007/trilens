@@ -6,6 +6,7 @@
 // later for drawings, replay snapshots and templates; it is not worth an async layer today.
 
 import { store } from '../../lib/store.js';
+import { BUILTIN } from '../indicators/builtins.js';
 
 /**
  * @typedef {{ id: string, name: string, source: string, createdAt: number, updatedAt: number }} Script
@@ -34,10 +35,10 @@ const DEFAULT_WS = {
   v: 2, feed: 'live', layout: '1x1', active: 0,
   sync: { symbol: false, tf: false, crosshair: true },
   cells: [
-    { symbol: 'BTCUSDT.P', tf: '1h', studies: [study('s1', 'builtin:ema'), study('s2', 'builtin:rsi')] },
-    { symbol: 'ETHUSDT.P', tf: '1h', studies: [study('s3', 'builtin:ema')] },
-    { symbol: 'BTCUSDT.P', tf: '15m', studies: [study('s4', 'builtin:vwap')] },
-    { symbol: 'SOLUSDT.P', tf: '4h', studies: [study('s5', 'builtin:bb')] },
+    { symbol: 'BTCUSDT.P', tf: '1h', studies: [] },
+    { symbol: 'ETHUSDT.P', tf: '1h', studies: [] },
+    { symbol: 'BTCUSDT.P', tf: '15m', studies: [] },
+    { symbol: 'SOLUSDT.P', tf: '4h', studies: [] },
   ],
   editor: { open: false, height: 300, scriptId: null, draft: '', tab: 'editor' },
   draw: { magnet: true, hidden: false, panel: true, horizontal: false, favorites: [], favPos: null },
@@ -78,7 +79,9 @@ export function createStore(initial, persist) {
   };
 }
 
-const cleanStudies = (list) => (Array.isArray(list) ? list.filter((x) => x && x.uid && x.ref).map((x) => ({ inputs: {}, styles: {}, hidden: false, ...x })) : []);
+/** Only user scripts and the current 19 watchlist built-ins are live references. */
+export const isKnownRef = (ref) => typeof ref === 'string' && (ref.startsWith('script:') || (ref.startsWith('builtin:') && !!BUILTIN[ref.slice(8)]));
+const cleanStudies = (list) => (Array.isArray(list) ? list.filter((x) => x && x.uid && x.ref && isKnownRef(x.ref)).map((x) => ({ inputs: {}, styles: {}, hidden: false, ...x })) : []);
 
 function loadWs() {
   const w = store.get(KEY_WS, null);

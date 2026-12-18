@@ -6,7 +6,7 @@ import { h, clear, sheet } from '../../lib/dom.js';
 import { MENU_TIMEFRAMES, HIDDEN_TF } from '../data/timeframes.js';
 import { ADAPTERS, FEEDS } from '../data/adapters.js';
 import { PineEngine } from '../pine/client.js';
-import { BUILTIN, NEW_SCRIPT } from '../indicators/builtins.js';
+import { NEW_SCRIPT } from '../indicators/builtins.js';
 import { workspace, scripts, removeStudy, patchStudy, addStudy, setEditor, setDraw, setLayout, setActive, setSync, setCell, activeCell, LAYOUT_CELLS } from '../store/workspace.js';
 import { alerts, defaultStyle, watchlists, templates, layouts, drawStyles } from '../store/library.js';
 import { popMenu } from './menu.js';
@@ -370,7 +370,6 @@ export function mountChartPage(root) {
     else if (action === 'hide') patchStudy(uidv, { hidden: !st.hidden });
     else if (action === 'edit') {
       if (st.ref.startsWith('script:')) drawer.openScript(st.ref.slice(7));
-      else { const b = BUILTIN[st.ref.slice(8)]; if (b) drawer.openNew(b.source.replace(/indicator\("([^"]+)"/, 'indicator("$1 (my copy)"')); }
     } else if (action === 'settings') {
       const l = cell.live.get(uidv);
       const src = sourceFor(st.ref);

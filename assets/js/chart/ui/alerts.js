@@ -84,7 +84,7 @@ export class AlertEngine {
       try {
         const src = sourceFor(a.ref);
         if (!src) { fail('Its script was deleted.'); stop(); return; }
-        const res = await pine.run(ds, ds, src.source, a.inputs || {});
+        const res = src.native ? await pine.runNative(ds, ds, src.native, a.inputs || {}) : await pine.run(ds, ds, src.source, a.inputs || {});
         if (!res || stopped) return;
         if (!res.ok) { fail(res.diagnostics[0] ? `Script error on line ${res.diagnostics[0].line}: ${res.diagnostics[0].message}` : 'The script failed to run.'); stop(); return; }
         const ac = (res.alertconds || []).find((x) => x.title === a.condTitle);

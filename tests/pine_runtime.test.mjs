@@ -207,7 +207,7 @@ function assertSameResult(a, b, label) {
   assert.deepEqual(a.alertconds.map((x) => Array.from(x.at)), b.alertconds.map((x) => Array.from(x.at)), label + ' alertconditions');
 }
 
-const SCRIPTS = [...BUILTINS.map((b) => [b.id, b.source]), ['starter', NEW_SCRIPT], ...TRICKY];
+const SCRIPTS = [['starter', NEW_SCRIPT], ...TRICKY];
 for (const [label, src] of SCRIPTS) {
   test(`incremental ticks give exactly the full run's result: ${label}`, () => {
     const c = compile(src);
@@ -221,7 +221,7 @@ for (const [label, src] of SCRIPTS) {
 }
 
 test('incremental: several bars appended at once, then ticks', () => {
-  const c = compile(BUILTINS.find((b) => b.id === 'macd').source);
+  const c = compile(NEW_SCRIPT);
   const sess = createSession(c.ast, {});
   const slice = (len) => { const v = { length: len }; for (const f of ['time', 'open', 'high', 'low', 'close', 'volume']) v[f] = bars[f].subarray(0, len); return v; };
   sess.update(slice(100));

@@ -29,9 +29,10 @@ export function createPineDrawer(o) {
   const saveBtn = h('button', { type: 'button', class: 'btn', onClick: () => save(), title: 'Save (Ctrl+S)' }, 'Save');
   const saveAsBtn = h('button', { type: 'button', class: 'btn', onClick: () => save(true) }, 'Save as…');
   const newBtn = h('button', { type: 'button', class: 'btn', onClick: () => openNew(NEW_SCRIPT) }, 'New');
-  const tplSel = h('select', { class: 'ipt pd-tpl', 'aria-label': 'Start from a built-in indicator' },
-    h('option', { value: '' }, 'Start from…'), BUILTINS.map((b) => h('option', { value: b.id }, b.name)));
-  tplSel.addEventListener('change', () => { const b = BUILTIN[tplSel.value]; tplSel.value = ''; if (b) openNew(b.source.replace(/indicator\("([^"]+)"/, 'indicator("$1 (my copy)"')); });
+  const sourceBuiltins = BUILTINS.filter((b) => typeof b.source === 'string');
+  const tplSel = h('select', { class: 'ipt pd-tpl' + (sourceBuiltins.length ? '' : ' hide'), 'aria-label': 'Start from a built-in indicator' },
+    h('option', { value: '' }, 'Start from…'), sourceBuiltins.map((b) => h('option', { value: b.id }, b.name)));
+  tplSel.addEventListener('change', () => { const b = BUILTIN[tplSel.value]; tplSel.value = ''; if (b && b.source) openNew(b.source.replace(/indicator\("([^"]+)"/, 'indicator("$1 (my copy)"')); });
 
   const editor = createCodeEditor({
     value: initial,

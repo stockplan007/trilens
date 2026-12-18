@@ -4,6 +4,7 @@
 //   in  { id, type: 'run', ds, source, inputs }      -> { id, ok: true, result } (plot arrays transferred)
 //   in  { id, type: 'check', source }                -> { id, ok: true, result: { diagnostics } }
 import { compile, createSession } from './runtime.js';
+import { runNative } from '../../lib/signal-rules/index.js';
 
 /** @type {Map<string, { bars: any, cap: number, symbol: any, tf: any }>} */
 const datasets = new Map();
@@ -73,6 +74,15 @@ self.onmessage = (e) => {
     if (m.type === 'check') {
       const c = getCompiled(m.source);
       self.postMessage({ id: m.id, ok: true, result: { diagnostics: c.diagnostics } });
+      return;
+    }
+    if (m.type === 'native') {
+      const d = datasets.get(m.ds);
+      if (!d) throw new Error('No price data loaded yet');
+      const bars = { length: d.bars.length };
+      for (const f of FIELDS) bars[f] = d.bars[f].subarray(0, d.bars.length);
+      const r = runNative(m.ruleId, bars, m.inputs || {});
+      self.postMessage({ id: m.id, ok: true, result: r });
       return;
     }
     if (m.type === 'run') {

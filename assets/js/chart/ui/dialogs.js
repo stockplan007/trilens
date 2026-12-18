@@ -114,7 +114,7 @@ export function settingsDialog(o) {
     inTab.append(h('label', { class: 'cx-field' + (d.type === 'bool' ? ' inline' : '') }, h('span', null, d.title), ctl));
   }
 
-  const plots = (res && res.plots) || [];
+  const plots = [...((res && res.plots) || []), ...((res && res.subPlots) || [])];
   const shapes = (res && res.shapes) || [];
   for (const p of [...plots, ...shapes]) {
     const st = styles[p.title] || (styles[p.title] = {});

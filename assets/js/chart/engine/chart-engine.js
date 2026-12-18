@@ -249,7 +249,8 @@ export class ChartEngine {
     if (this.disposed) return;
     let s = this.studies.get(uid);
     const overlay = !!(res && res.meta && res.meta.overlay);
-    const shapeKey = res && res.meta ? JSON.stringify([overlay, res.plots.map((p) => [p.title, p.style]), res.hlines.map((l) => [l.price, l.color, l.style]), !!res.bgcolors]) : 'error';
+    const subs = (res && res.subPlots) || [];
+    const shapeKey = res && res.meta ? JSON.stringify([overlay, res.plots.map((p) => [p.title, p.style]), subs.map((p) => [p.title, p.style]), res.hlines.map((l) => [l.price, l.title || '', l.color, l.style]), !!res.bgcolors]) : 'error';
     if (s && (s.shapeKey !== shapeKey || s.hidden !== cfg.hidden)) { this.dropStudySeries(s); s.series = null; }
     if (!s) {
       s = { uid, series: null, pane: null, overlay, res: null, cfg, legend: null, shapeKey, bg: null, markers: null, lines: [], hidden: cfg.hidden };
@@ -267,6 +268,7 @@ export class ChartEngine {
     }
     if (!s.series) this.createStudySeries(s);
     this.fillStudySeries(s, prev);
+    this.applyStudyStyles(s);
     this.updateBarColors();
     this.updateOverlayMarkers();
     const legendKey = JSON.stringify([cfg.label, cfg.inputsLabel, cfg.error || '', cfg.styles, res.plots.map((p) => [p.title, p.color, p.hidden])]);
@@ -305,21 +307,49 @@ export class ChartEngine {
       else api = this.chart.addSeries(LineSeries, { ...common, color, lineWidth: p.linewidth, lineType: p.style === 'step' ? LineType.WithSteps : LineType.Simple, lineVisible: p.style !== 'circles', pointMarkersVisible: p.style === 'circles', crosshairMarkerVisible: p.style !== 'circles' }, paneIndex);
       return { plot: p, api, color: st.color ? toCss(st.color) : null };
     });
+    s.subSeries = [];
+    const subPlots = res.subPlots || [];
+    if (s.overlay && subPlots.length) {
+      if (!s.subPane) {
+        const pane = this.chart.addPane(true);
+        pane.setStretchFactor(0.26);
+        s.subPane = pane;
+      }
+      const subIdx = s.subPane.paneIndex();
+      const subFmt = { type: 'price', precision: 2, minMove: 0.01 };
+      s.subSeries = subPlots.map((p) => {
+        const st = s.cfg.styles[p.title] || {};
+        const color = toCss(st.color || p.color) || '#9085e9';
+        const common = { priceFormat: subFmt, lastValueVisible: !p.hidden && !st.hidden, priceLineVisible: false, title: '', visible: !p.hidden && !st.hidden };
+        let api;
+        if (p.style === 'histogram' || p.style === 'columns') api = this.chart.addSeries(HistogramSeries, { ...common, color, base: 0 }, subIdx);
+        else if (p.style === 'area') api = this.chart.addSeries(AreaSeries, { ...common, lineColor: color, topColor: withAlpha(color, 0.28), bottomColor: withAlpha(color, 0.02), lineWidth: p.linewidth }, subIdx);
+        else api = this.chart.addSeries(LineSeries, { ...common, color, lineWidth: p.linewidth, lineType: p.style === 'step' ? LineType.WithSteps : LineType.Simple }, subIdx);
+        return { plot: p, api, color: st.color ? toCss(st.color) : null };
+      });
+    }
     // a pane needs at least one series to host hlines and markers
     if (!s.series.length && (res.hlines.length || res.shapes.length)) {
       const api = this.chart.addSeries(LineSeries, { lastValueVisible: false, priceLineVisible: false, color: 'rgba(0,0,0,0)' }, paneIndex);
       s.series.push({ plot: null, api, color: null });
     }
     const host = s.series[0] ? s.series[0].api : null;
-    s.lines = host ? res.hlines.map((l) => host.createPriceLine({ price: l.price, color: toCss(l.color), lineWidth: Math.max(1, Math.min(4, l.width)), lineStyle: l.style === 'solid' ? LineStyle.Solid : l.style === 'dotted' ? LineStyle.Dotted : LineStyle.Dashed, axisLabelVisible: true, title: '' })) : [];
+    s.lines = host ? res.hlines.map((l) => host.createPriceLine({ price: l.price, color: toCss(l.color), lineWidth: Math.max(1, Math.min(4, l.width)), lineStyle: l.style === 'solid' ? LineStyle.Solid : l.style === 'dotted' ? LineStyle.Dotted : LineStyle.Dashed, axisLabelVisible: true, title: l.title || '' })) : [];
     s.markers = !s.overlay && host && res.shapes.length ? createSeriesMarkers(host, []) : null;
   }
 
   dropStudySeries(s) {
     if (s.series) for (const x of s.series) this.chart.removeSeries(x.api);
+    if (s.subSeries) for (const x of s.subSeries) this.chart.removeSeries(x.api);
+    s.subSeries = [];
     if (s.bg) { this.chart.removeSeries(s.bg); s.bg = null; }
     if (s.markers) { s.markers.detach(); s.markers = null; }
     s.lines = [];
+    if (s.subPane) {
+      const idx = s.subPane.paneIndex();
+      if (idx > 0) this.chart.removePane(idx);
+      s.subPane = null;
+    }
     if (s.pane) {
       const idx = s.pane.paneIndex();
       if (idx > 0) this.chart.removePane(idx);
@@ -328,9 +358,30 @@ export class ChartEngine {
     s.legend = null;
   }
 
+  /** Apply live Style-tab overrides (colour, visibility) to existing series without rebuilding. */
+  applyStudyStyles(s) {
+    const apply = (list) => {
+      for (const x of list || []) {
+        if (!x.plot) continue;
+        const st = (s.cfg.styles || {})[x.plot.title] || {};
+        const color = toCss(st.color || x.plot.color) || '#2962ff';
+        const p = x.plot, hidden = !!(p.hidden || st.hidden);
+        const common = { visible: !hidden, lastValueVisible: !hidden };
+        if (p.style === 'histogram' || p.style === 'columns') x.api.applyOptions({ ...common, color });
+        else if (p.style === 'area') x.api.applyOptions({ ...common, lineColor: color, topColor: withAlpha(color, 0.28), bottomColor: withAlpha(color, 0.02), lineWidth: p.linewidth });
+        else x.api.applyOptions({ ...common, color, lineWidth: p.linewidth });
+      }
+    };
+    apply(s.series); apply(s.subSeries);
+  }
+
   fillStudySeries(s, prev) {
     const res = s.res, t = this.buf.cols.time, n = this.buf.length;
-    const sameLen = prev && prev.bars === res.bars && prev.firstTime === res.firstTime && s.filled;
+    const inputSig = JSON.stringify((res.inputs || []).map((d) => [d.key, d.value]));
+    // Input changes can rewrite any historical value even at the same bar count, so only the live
+    // tick path (same bars, same start time, same inputs) may use the cheap last-point update.
+    const sameLen = prev && prev.bars === res.bars && prev.firstTime === res.firstTime && s.filled && s.inputSig === inputSig;
+    s.inputSig = inputSig;
     s.series.forEach((x, k) => {
       if (!x.plot) { if (!sameLen) x.api.setData(Array.from({ length: n }, (_, i) => ({ time: t[i] }))); return; }
       // always read the *current* result: plot arrays are replaced on every run
@@ -356,6 +407,27 @@ export class ChartEngine {
         x.api.setData(data);
       }
     });
+    if (s.subSeries && s.subSeries.length) {
+      const subs = res.subPlots || [];
+      s.subSeries.forEach((x, k) => {
+        const p = subs[k];
+        if (!p) return;
+        x.plot = p;
+        const v = p.values;
+        const point = (i) => {
+          if (i < 0 || i >= n) return null;
+          const val = v[i];
+          if (!Number.isFinite(val)) return { time: t[i] };
+          return { time: t[i], value: val };
+        };
+        if (sameLen) { const d = point(res.bars - 1); if (d) x.api.update(d); }
+        else {
+          const data = [];
+          for (let i = 0; i < res.bars && i < n; i++) { const d = point(i); if (d) data.push(d); }
+          x.api.setData(data);
+        }
+      });
+    }
     if (s.bg) {
       const bg = res.bgcolors;
       const pt = (i) => (bg[i] ? { time: t[i], value: 1, color: toCss(bg[i]) } : { time: t[i] });
@@ -440,7 +512,7 @@ export class ChartEngine {
       const row = h('div', { class: 'cx-study' + (s.hidden ? ' off' : '') },
         h('span', { class: 'cx-name' }, s.cfg.label), s.cfg.inputsLabel ? h('span', { class: 'cx-in' }, s.cfg.inputsLabel) : null,
         ...vals.map((x) => x.el), err,
-        h('span', { class: 'cx-acts' }, act('hide', s.hidden ? 'Show' : 'Hide', s.hidden ? '◌' : '◉'), act('settings', 'Settings', '⚙'), act('edit', 'Open in Pine editor', '{}'), act('remove', 'Remove', '✕')));
+        h('span', { class: 'cx-acts' }, act('hide', s.hidden ? 'Show' : 'Hide', s.hidden ? '◌' : '◉'), act('settings', 'Settings', '⚙'), ...(s.cfg.editable === false ? [] : [act('edit', 'Open in Pine editor', '{}')]), act('remove', 'Remove', '✕')));
       s.legend = { row, vals };
       if (s.overlay || !s.pane) this.mainLegend.studies.append(row);
       else {
