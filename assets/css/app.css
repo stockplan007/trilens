@@ -151,7 +151,7 @@ input, select { font: inherit; color: inherit; }
 
 .nav {
   position: fixed; z-index: 40; left: 0; right: 0; bottom: 0;
-  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
   padding-bottom: var(--safe-b);
   background: color-mix(in srgb, var(--surface-1) 94%, transparent);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -466,9 +466,12 @@ pre.txt { white-space: pre-wrap; word-break: break-word; font: 12.5px/1.5 ui-mon
    Chart page (#/chart): toolbar, telemetry strip, chart + legends, Pine drawer.
    Fills the viewport; nothing on it scrolls the page.
    ========================================================================== */
-.main.wide { max-width: none; padding: 0 0 calc(var(--nav-h) + var(--safe-b)); }
+.main.wide { max-width: none; padding: 0; }
 @media (min-width: 900px) { .main.wide { padding: 0; } }
 .cx-page { display: flex; flex-direction: column; height: calc(100dvh - var(--head-h) - env(safe-area-inset-top, 0px) - var(--nav-h) - var(--safe-b)); min-height: 420px; background: var(--bg); }
+body.chart-route { overflow: hidden; overscroll-behavior: none; }
+body.chart-route .shell { height: 100dvh; min-height: 0; overflow: hidden; }
+body.chart-route .main.wide { flex: 0 0 auto; }
 @media (min-width: 900px) { .cx-page { height: calc(100dvh - var(--head-h) - env(safe-area-inset-top, 0px)); } }
 .tv-page { display: flex; flex-direction: column; height: calc(100dvh - var(--head-h) - env(safe-area-inset-top, 0px) - var(--nav-h) - var(--safe-b)); min-height: 420px; }
 @media (min-width: 900px) { .tv-page { height: calc(100dvh - var(--head-h) - env(safe-area-inset-top, 0px)); } }
@@ -872,6 +875,6 @@ button.pd-msg:hover { background: var(--surface-2); }
   .nav a { height: 60px; }
   .nav a[aria-current="page"]::before { top: 0; bottom: auto; left: 28%; right: 28%; width: auto; height: 3px; border-radius: 0 0 3px 3px; }
   .main { padding-bottom: 86px; }
-  .main.wide { padding: 0 0 60px; }
+  .main.wide { padding: 0; }
   .cx-page, .tv-page { height: calc(100dvh - var(--head-h) - env(safe-area-inset-top, 0px) - 60px); }
 }
