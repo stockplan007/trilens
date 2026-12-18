@@ -99,7 +99,7 @@ index 233638c..e62abe1 100644
 +  if (docs.length) root.append(h('div', null, h('h3', { style: { marginBottom: '6px' } }, 'Full write-ups'), h('div', { class: 'ledger' }, docs.map((d) => libRow(d, page)))));
    return root;
  }
- const fig = (l, v) => h('div', { class: 'fig' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, l), d ? h('div', { class: 'd muted' }, d) : null);
+ const fig = (l, v, d) => h('div', { class: 'fig' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, l), d ? h('div', { class: 'd muted' }, d) : null);
 @@ -1020,27 +1020,27 @@ function automation(b) {
  
  // ------------------------------------------------------------------ library
