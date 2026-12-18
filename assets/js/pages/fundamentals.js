@@ -4,5 +4,5 @@
 import { renderPage, FUNDAMENTAL_KEYS } from './scanner.js';
 
 export async function render(ctx) {
-  return renderPage(ctx, { title: 'Fundamental', sub: 'The multi-factor scoring frameworks that blend fundamentals with technicals, and the automation that runs them.', allow: FUNDAMENTAL_KEYS });
+  return renderPage(ctx, { title: 'Fundamental', sub: 'The multi-factor scoring frameworks that blend fundamentals with technicals, and the automation that runs them.', allow: FUNDAMENTAL_KEYS, page: 'fundamentals' });
 }

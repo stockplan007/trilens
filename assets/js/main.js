@@ -161,7 +161,10 @@ async function route() {
   const token = ++renderToken;
   const hash = location.hash.replace(/^#/, '') || '/';
   const parts = hash.split('/').filter(Boolean).map(decodeURIComponent);
-  const id = PAGES[parts[0]] ? parts[0] : 'chart'; // the chart is the home page
+  // Old links like #/strategies/<id> or #/library/<id> were never real pages; they belong to the
+  // Technical page, so send them there instead of falling back to the chart.
+  const legacy = parts[0] === 'strategies' || parts[0] === 'library';
+  const id = PAGES[parts[0]] ? parts[0] : legacy ? 'scanner' : 'chart'; // the chart is the home page
   markNav(id === 'scanner-results' || id === 'fundamental-results' ? 'results' : id);
   view.classList.add('loading');
   try {
