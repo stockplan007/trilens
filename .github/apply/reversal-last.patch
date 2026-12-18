@@ -1,0 +1,108 @@
+diff --git a/assets/js/chart/store/auto-lists.js b/assets/js/chart/store/auto-lists.js
+index c3b9579..99a50f8 100644
+--- a/assets/js/chart/store/auto-lists.js
++++ b/assets/js/chart/store/auto-lists.js
+@@ -21,7 +21,7 @@ export async function refreshAutoLists(auto = false) {
+   if (res.lock) return { state: res.lock, env: res.env };
+   await stockData.load(true).catch(() => {});
+   // Bump LISTS_SCHEMA when list names or sources change, so every browser rebuilds once.
+-  const LISTS_SCHEMA = 'v4';
++  const LISTS_SCHEMA = 'v5';
+   const stamp = LISTS_SCHEMA + '|' + res.bundle.built_at + '|' + (stockData.data ? stockData.data.built_at : '');
+   if (auto && store.get('signalListsAt') === stamp) return { state: 'skipped' };
+   const tops = stockData.status === 'ready' ? stockData.topLists() : [];
+diff --git a/assets/js/chart/store/library.js b/assets/js/chart/store/library.js
+index 465fe23..543edba 100644
+--- a/assets/js/chart/store/library.js
++++ b/assets/js/chart/store/library.js
+@@ -41,6 +41,7 @@ const LEGACY_SIGNAL_KEYS = [
+   ['12. Analog setup scanner', 'analog'], ['13. Base + breakout scanner', 'basebreakout'],
+   ['14. MTF Trend Strategy', 'mtf'], ['15. Logic 3 DBE', 'dbe'], ['16. Double-bottom pyramid scanner', 'dbpyramid'],
+   ['17. Reversal bot', 'reversal'], ['18. Accumulation bot', 'accumulation'],
++  ['18. Reversal bot', 'reversal'], ['19. Accumulation bot', 'accumulation'],
+   ['19. SMA Touch Score (US 3.0/1.5R, IN 75)', 'sma_touch'],
+ ];
+ export const LEGACY_SIGNAL_NAMES = new Map(LEGACY_SIGNAL_KEYS
+diff --git a/assets/js/lib/signal-catalog.js b/assets/js/lib/signal-catalog.js
+index e40b6b5..ee52e75 100644
+--- a/assets/js/lib/signal-catalog.js
++++ b/assets/js/lib/signal-catalog.js
+@@ -21,8 +21,8 @@ export const TECH_SIGNALS = [
+   { key: 'mtf', name: 'MTF Trend Strategy' },
+   { key: 'dbe', name: 'Logic 3 DBE' },
+   { key: 'dbpyramid', name: 'Double-bottom pyramid scanner' },
+-  { key: 'reversal', name: 'Reversal bot' },
+   { key: 'accumulation', name: 'Accumulation bot' },
++  { key: 'reversal', name: 'Reversal bot' },
+ ];
+ 
+ export const FUND_SIGNALS = [
+diff --git a/assets/js/pages/scanner.js b/assets/js/pages/scanner.js
+index d1a21bb..73974da 100644
+--- a/assets/js/pages/scanner.js
++++ b/assets/js/pages/scanner.js
+@@ -656,6 +656,18 @@ function signals(b, ctx, allow) {
+       h('div', { style: { height: '10px' } }), box));
+     paint();
+   }
++  const acc = allow.has('accumulation') ? (sg.accumulation || {}) : {};
++  const accMks = ['US', 'IN'].filter((k) => acc[k]);
++  if (accMks.length) {
++    let cur = accMks[0];
++    const box = h('div');
++    const paint = () => box.replaceChildren(accumulationBlock(cur, acc[cur]));
++    root.append(h('section', null,
++      sectionHead(T('accumulation')),
++      accMks.length > 1 ? segmented(accMks.map((k) => ({ id: k, label: k === 'US' ? 'US' : 'India' })), cur, (v) => { cur = v; paint(); }) : null,
++      h('div', { style: { height: '10px' } }), box));
++    paint();
++  }
+   if (allow.has('reversal') && sg.reversal && Object.keys(sg.reversal).length) {
+     let cur = firstMarket(sg.reversal);
+     const box = h('div');
+@@ -702,18 +714,6 @@ function signals(b, ctx, allow) {
+       h('div', { style: { height: '10px' } }), box));
+     paint();
+   }
+-  const acc = allow.has('accumulation') ? (sg.accumulation || {}) : {};
+-  const accMks = ['US', 'IN'].filter((k) => acc[k]);
+-  if (accMks.length) {
+-    let cur = accMks[0];
+-    const box = h('div');
+-    const paint = () => box.replaceChildren(accumulationBlock(cur, acc[cur]));
+-    root.append(h('section', null,
+-      sectionHead(T('accumulation')),
+-      accMks.length > 1 ? segmented(accMks.map((k) => ({ id: k, label: k === 'US' ? 'US' : 'India' })), cur, (v) => { cur = v; paint(); }) : null,
+-      h('div', { style: { height: '10px' } }), box));
+-    paint();
+-  }
+   if (allow.has('akshat') && sg.akshat && Object.keys(sg.akshat).length) {
+     let curAk = firstMarket(sg.akshat);
+     const box = h('div');
+diff --git a/sw.js b/sw.js
+index 3ddb993..e5862ab 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Trilens service worker: app shell works offline; data is network-first with a saved fallback.
+ // Every network fetch here bypasses the browser's HTTP cache, so a new VERSION always caches the new files.
+-const VERSION = 'trilens-v69';
++const VERSION = 'trilens-v70';
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest',
+   'assets/css/app.css',
+diff --git a/tests/workspace.test.mjs b/tests/workspace.test.mjs
+index 241687e..c227191 100644
+--- a/tests/workspace.test.mjs
++++ b/tests/workspace.test.mjs
+@@ -94,8 +94,8 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
+   assert.equal(lists.length, SIGNAL_LISTS.length);
+   const by = Object.fromEntries(lists.map((l) => [l.name, l.symbols]));
+   assert.deepEqual(by['02. Weinstein Stage-2 scanner (30-week MA bull market bottom)'], ['AAA', 'BBB', 'CCC.NS']);
+-  assert.deepEqual(by['19. Accumulation bot'], ['DDD', 'EEE', 'FFF.NS']);
+-  assert.deepEqual(by['18. Reversal bot'], ['GGG', 'HHH']);
++  assert.deepEqual(by['18. Accumulation bot'], ['DDD', 'EEE', 'FFF.NS']);
++  assert.deepEqual(by['19. Reversal bot'], ['GGG', 'HHH']);
+   assert.deepEqual(by['07. EMA-VCP Positional Strategy'], ['III', 'JJJ.NS']);
+   assert.deepEqual(by['01. SMA Touch Score (US 3.0/1.5R, IN 75)'], ['KKK', 'LLL.NS']);
+   assert.deepEqual(by['03. Revenue trend and price dip'], []);
