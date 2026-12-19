@@ -225,7 +225,7 @@ export function saveDrawTemplate(name, type, style) {
   drawStyles.set((s) => ({ ...s, list: [...s.list, t] }));
   return t;
 }
-export function deleteDrawTemplate(id) { drawStyles.set((s) => ({ ...s, list: s.list.filter((t) => t.id !== id) })); }
+export function deleteTemplate(id) { drawStyles.set((s) => ({ ...s, list: s.list.filter((t) => t.id !== id) })); }
 export function setDefaultStyle(type, style) {
   drawStyles.set((s) => {
     const defaults = { ...s.defaults };
@@ -258,7 +258,7 @@ export function symbolsOf(node, market = '', out = [], depth = 0) {
   return out;
 }
 
-/** @returns {{ name: string, symbols: string[] }[]} the 20 signal lists (empty ones included) */
+/** @returns {{ name: string, symbols: string[] }[]} the 21 signal lists (empty ones included) */
 export function buildSignalLists(bundle) {
   const sg = (bundle && bundle.signals) || {};
   return SIGNAL_LISTS.map(([key, name]) => ({ name, symbols: [...new Set(symbolsOf(sg[key]))] }));
