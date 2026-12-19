@@ -79,27 +79,9 @@ export const sma_touch = {
     let entryTriggerIndex = n;
     let inPos = false, entry = 0, stop = 0, t1 = 0, t2 = 0, t1Hit = false, scoreAtEntry = 0;
 
-    if (inp.showPivots) {
-      const levels = classicPivotSeries(bars, pivotBars || bars, inp.pivotPeriod);
-      for (let i = 1; i < n; i++) {
-        const floor = (high[i - 1] + low[i - 1] + close[i - 1]) / 3;
-        const pivotNear = Math.abs(low[i] - floor) <= 0.01 * floor || Math.abs(close[i] - floor) <= 0.01 * floor;
-        const okSma = isFin(s20[i]) && isFin(s50[i]) && isFin(s200[i]);
-        const hi3 = Math.max(s20[i], s50[i], s200[i]), lo3 = Math.min(s20[i], s50[i], s200[i]);
-        const bunched = okSma && (hi3 - lo3) / close[i] <= inp.bunchPct / 100;
-        const score = 50 + (pivotNear ? 25 : 0) + (bunched ? 25 : 0);
-        const touch50 = isFin(s50[i]) && low[i] <= s50[i] && high[i] >= s50[i];
-        const touch200 = isFin(s200[i]) && low[i] <= s200[i] && high[i] >= s200[i];
-        const signal = (touch50 || touch200) && close[i] > open[i] && isFin(s200[i]) && close[i] > s200[i] && score >= inp.minScore;
-        if (signal && entryTriggerIndex === n) entryTriggerIndex = i;
-      }
-      for (const name of ['PP', 'S1', 'S2', 'S3', 'R1', 'R2', 'R3']) {
-        if (!inp[`show${name}`]) continue;
-        let last = NaN;
-        for (let i = n - 1; i >= 0; i--) if (isFin(levels[name][i])) { last = levels[name][i]; break; }
-        if (isFin(last)) o.pivotsRay(last, name, PIVOT_COLORS[name], entryTriggerIndex);
-      }
-    }
+    const pivotLevels = inp.showPivots
+      ? classicPivotSeries(bars, pivotBars || bars, inp.pivotPeriod)
+      : null;
 
     for (let i = 1; i < n; i++) {
       const floor = (high[i - 1] + low[i - 1] + close[i - 1]) / 3;
@@ -116,6 +98,7 @@ export const sma_touch = {
           entry = close[i]; stop = low[i]; const risk = entry - stop;
           if (risk > 0) {
             inPos = true; t1 = entry + inp.rr1 * risk; t2 = entry + inp.rr2 * risk; t1Hit = false; scoreAtEntry = score;
+            entryTriggerIndex = i;
             o.entry(i, entry, `Entry [${score}]`);
           }
         }
@@ -123,6 +106,14 @@ export const sma_touch = {
       else if (high[i] >= t2) { o.target(i, t2, 'Target 2'); inPos = false; }
       else if (high[i] >= t1 && !t1Hit) { o.target(i, t1, 'Target 1'); t1Hit = true; }
       else if (isFin(s50[i]) && close[i] < s50[i]) { o.exit(i, close[i], 'Exit'); inPos = false; }
+    }
+    if (inp.showPivots && pivotLevels && entryTriggerIndex < n) {
+      for (const name of ['PP', 'S1', 'S2', 'S3', 'R1', 'R2', 'R3']) {
+        if (!inp[`show${name}`]) continue;
+        let last = NaN;
+        for (let i = n - 1; i >= 0; i--) if (isFin(pivotLevels[name][i])) { last = pivotLevels[name][i]; break; }
+        if (isFin(last)) o.pivotsRay(last, name, PIVOT_COLORS[name], entryTriggerIndex);
+      }
     }
     if (inPos) {
       o.hline(stop, 'Stop', o.exitC, 'dashed', 1);

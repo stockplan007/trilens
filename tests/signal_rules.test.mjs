@@ -151,9 +151,10 @@ test('SMA Touch pivot rays start at an entry candle and remain rightward', () =>
   assert.equal(rays.length, 7);
   assert.ok(rays.every((l) => Number.isInteger(l.startIndex) && l.startIndex >= 0));
   assert.equal(rays.every((l) => l.axisLabelVisible), true);
-  const entryMarker = markerList(withPivots).find((m) => m.title === 'Entry');
-  assert.ok(entryMarker, 'fixture must contain an entry marker');
-  assert.ok(rays.every((l) => l.startIndex <= entryMarker.i), 'pivot ray does not start after a later entry signal');
+  const entryMarkers = markerList(withPivots).filter((m) => m.title === 'Entry');
+  assert.ok(entryMarkers.length, 'fixture must contain entry markers');
+  const latestEntry = entryMarkers.reduce((latest, m) => (m.i > latest.i ? m : latest));
+  assert.ok(rays.every((l) => l.startIndex === latestEntry.i), 'all pivot rays start at the latest entry candle');
 });
 
 test('enabling pivot plots does not change SMA Touch signals or alerts', () => {
