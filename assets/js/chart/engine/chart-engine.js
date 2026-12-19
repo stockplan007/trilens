@@ -334,7 +334,7 @@ export class ChartEngine {
       s.series.push({ plot: null, api, color: null });
     }
     const host = s.series[0] ? s.series[0].api : null;
-    s.lines = host ? res.hlines.map((l) => host.createPriceLine({ price: l.price, color: toCss(l.color), lineWidth: Math.max(1, Math.min(4, l.width)), lineStyle: l.style === 'solid' ? LineStyle.Solid : l.style === 'dotted' ? LineStyle.Dotted : LineStyle.Dashed, axisLabelVisible: true, title: l.title || '' })) : [];
+    s.lines = host ? res.hlines.map((l) => host.createPriceLine({ price: l.price, color: toCss(l.color), lineWidth: Math.max(1, Math.min(4, l.width)), lineStyle: l.style === 'solid' ? LineStyle.Solid : l.style === 'dotted' ? LineStyle.Dotted : LineStyle.Dashed, axisLabelVisible: l.axisLabelVisible !== false, title: l.title || '' })) : [];
     s.markers = !s.overlay && host && res.shapes.length ? createSeriesMarkers(host, []) : null;
   }
 

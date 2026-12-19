@@ -347,8 +347,8 @@ export function output(n, inputs) {
       if (i < 0 || i >= n) return;
       o.watches.push({ i, price, text: label, color: '#3987e5cc' });
     },
-    hline(price, title, color = targetC, style = 'dashed', width = 1) {
-      if (isNum(price)) o.hlines.push({ price, title, color: hex8(color), style, width });
+    hline(price, title, color = targetC, style = 'dashed', width = 1, axisLabelVisible = true) {
+      if (isNum(price)) o.hlines.push({ price, title, color: hex8(color), style, width, axisLabelVisible });
     },
     finish() {
       const shapes = [
@@ -389,7 +389,7 @@ export function runRule(rule, bars, overrides = {}, context = {}) {
     const key = `${h.title}|${h.price.toFixed(4)}`;
     if (seenH.has(key)) continue;
     seenH.add(key);
-    hlines.push({ id: hlines.length, price: h.price, title: h.title || 'Level', color: hex8(h.color, fallback), style: h.style || 'dashed', width: Math.max(1, Math.min(4, Math.round(h.width || 1))) });
+    hlines.push({ id: hlines.length, price: h.price, title: h.title || 'Level', color: hex8(h.color, fallback), style: h.style || 'dashed', width: Math.max(1, Math.min(4, Math.round(h.width || 1))), axisLabelVisible: h.axisLabelVisible !== false });
   }
   const mkAt = (arr) => {
     const at = new Uint8Array(n);

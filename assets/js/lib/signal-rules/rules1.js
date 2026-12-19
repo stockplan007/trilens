@@ -83,7 +83,7 @@ export const sma_touch = {
         o.support(name, levels[name], PIVOT_COLORS[name], name === 'PP' ? 2 : 1, 'line', false);
         let last = NaN;
         for (let i = n - 1; i >= 0; i--) if (isFin(levels[name][i])) { last = levels[name][i]; break; }
-        if (isFin(last)) o.hline(last, name, PIVOT_COLORS[name], 'solid', 1);
+        if (isFin(last)) o.hline(last, name, PIVOT_COLORS[name], 'solid', 1, false);
       }
     }
 

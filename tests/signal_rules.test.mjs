@@ -116,6 +116,7 @@ test('SMA Touch classic pivots match manual daily, weekly and monthly calculatio
   for (const [name, expected] of Object.entries({ PP: 100, R1: 110, S1: 90, R2: 120, S2: 80, R3: 130, S3: 70 })) assert.equal(plot[name][1], expected, name);
   for (const [name, expected] of Object.entries({ PP: 100, R1: 120, S1: 80, R2: 140, S2: 60, R3: 160, S3: 40 })) assert.equal(plot[name][2], expected, `${name} next day`);
   assert.deepEqual(daily.hlines.map((l) => l.title).sort(), ['PP', 'R1', 'R2', 'R3', 'S1', 'S2', 'S3']);
+  assert.ok(daily.hlines.every((l) => l.axisLabelVisible === false), 'pivot price-line axis labels are intentionally hidden to avoid duplicate values');
   assert.equal(daily.hlines.find((l) => l.title === 'R3').price, 190, 'price labels reflect the latest completed daily pivot');
 
   const monday = (y, m, d) => Date.UTC(y, m, d) / 1000;
