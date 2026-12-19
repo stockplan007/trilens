@@ -258,7 +258,7 @@ export function symbolsOf(node, market = '', out = [], depth = 0) {
   return out;
 }
 
-/** @returns {{ name: string, symbols: string[] }[]} the 21 signal lists (empty ones included) */
+/** @returns {{ name: string, symbols: string[] }[]} the 20 signal lists (empty ones included) */
 export function buildSignalLists(bundle) {
   const sg = (bundle && bundle.signals) || {};
   return SIGNAL_LISTS.map(([key, name]) => ({ name, symbols: [...new Set(symbolsOf(sg[key]))] }));

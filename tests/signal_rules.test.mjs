@@ -54,7 +54,7 @@ function rowsToBars(rows) {
 }
 
 test('20 native indicators exactly match the catalog order and names', () => {
-  assert.equal(TECH_SIGNALS.length, 21);
+  assert.equal(TECH_SIGNALS.length, 20);
   assert.equal(RULES.length, 20);
   assert.equal(BUILTINS.length, 20);
   for (let i = 0; i < 20; i++) {
