@@ -109,15 +109,15 @@ test('SMA Touch classic pivots match manual daily, weekly and monthly calculatio
     { time: jan1 + 3 * day, open: 100, high: 140, low: 60, close: 100 },
   ]);
   const daily = runNative('sma_touch', chart, { pivotPeriod: 'Daily' }, { pivotBars: dailySource });
+  const dailyPivotRays = daily.hlines.filter((l) => l.pivotRay);
+  assert.equal(dailyPivotRays.length, 0, 'fixture with no entry signal emits no pivot rays');
   const pivotPlots = daily.plots.filter((p) => ['PP', 'S1', 'S2', 'S3', 'R1', 'R2', 'R3'].includes(p.title));
   assert.equal(pivotPlots.length, 0, 'pivot levels use price lines only, never historical plot series');
   const dailyLines = Object.fromEntries(daily.hlines.filter((l) => ['PP', 'S1', 'S2', 'S3', 'R1', 'R2', 'R3'].includes(l.title)).map((l) => [l.title, l.price]));
   // Synthetic symbol TEST, latest completed source bar H=110, L=90, C=100.
   // Manual classic pivots: PP=100, R1=110, S1=90, R2=120, S2=80, R3=130, S3=70.
-  assert.deepEqual(dailyLines, { PP: 100, R1: 110, S1: 90, R2: 120, S2: 80, R3: 130, S3: 70 });
-  assert.deepEqual(daily.hlines.map((l) => l.title).sort(), ['PP', 'R1', 'R2', 'R3', 'S1', 'S2', 'S3']);
-  assert.ok(daily.hlines.every((l) => l.axisLabelVisible === false), 'pivot price-line axis labels are intentionally hidden to avoid duplicate values');
-  assert.equal(daily.hlines.find((l) => l.title === 'R3').price, 130, 'price labels reflect the latest completed daily pivot');
+  assert.deepEqual(dailyLines, {});
+  assert.equal(daily.hlines.some((l) => l.pivotRay), false, 'no entry means no pivot ray or right-axis label');
 
   const monday = (y, m, d) => Date.UTC(y, m, d) / 1000;
   const weeklyChart = rowsToBars([monday(2026, 0, 5), monday(2026, 0, 6), monday(2026, 0, 12)].map((time) => ({ time, open: 100, high: 105, low: 95, close: 100 })));
@@ -126,8 +126,7 @@ test('SMA Touch classic pivots match manual daily, weekly and monthly calculatio
     { time: monday(2026, 0, 5), open: 100, high: 120, low: 80, close: 100 },
   ]);
   const weekly = runNative('sma_touch', weeklyChart, { pivotPeriod: 'Weekly' }, { pivotBars: weeklySource });
-  const wR1 = weekly.hlines.find((l) => l.title === 'R1')?.price;
-  assert.equal(wR1, 110, 'latest completed week supplies the current weekly R1; the current partial week is excluded');
+  assert.equal(weekly.hlines.some((l) => l.pivotRay), false, 'no-entry weekly fixture emits no pivot ray');
 
   const monthlyChart = rowsToBars([monday(2026, 0, 1), monday(2026, 0, 15), monday(2026, 1, 1)].map((time) => ({ time, open: 100, high: 105, low: 95, close: 100 })));
   const monthlySource = rowsToBars([
@@ -135,14 +134,26 @@ test('SMA Touch classic pivots match manual daily, weekly and monthly calculatio
     { time: monday(2026, 0, 1), open: 100, high: 120, low: 80, close: 100 },
   ]);
   const monthly = runNative('sma_touch', monthlyChart, { pivotPeriod: 'Monthly' }, { pivotBars: monthlySource });
-  const mR1 = monthly.hlines.find((l) => l.title === 'R1')?.price;
-  assert.equal(mR1, 110, 'latest completed month supplies the current monthly R1; the current partial month is excluded');
+  assert.equal(monthly.hlines.some((l) => l.pivotRay), false, 'no-entry monthly fixture emits no pivot ray');
 
   const hidden = runNative('sma_touch', chart, { showPivots: false }, { pivotBars: dailySource });
   assert.equal(hidden.plots.some((p) => ['PP', 'S1', 'S2', 'S3', 'R1', 'R2', 'R3'].includes(p.title)), false);
-  const oneHidden = runNative('sma_touch', chart, { showS1: false }, { pivotBars: dailySource });
-  assert.equal(oneHidden.hlines.some((l) => l.title === 'S1'), false);
-  assert.equal(oneHidden.hlines.some((l) => l.title === 'S2'), true);
+  const entryBars = makeBars(900, 1234);
+  const oneHidden = runNative('sma_touch', entryBars, { showS1: false }, { pivotBars: entryBars });
+  assert.equal(oneHidden.hlines.some((l) => l.pivotRay && l.title === 'S1'), false);
+  assert.equal(oneHidden.hlines.some((l) => l.pivotRay && l.title === 'S2'), true);
+});
+
+test('SMA Touch pivot rays start at an entry candle and remain rightward', () => {
+  const bars = makeBars(900, 1234);
+  const withPivots = runNative('sma_touch', bars, { showPivots: true }, { pivotBars: bars });
+  const rays = withPivots.hlines.filter((l) => l.pivotRay);
+  assert.equal(rays.length, 7);
+  assert.ok(rays.every((l) => Number.isInteger(l.startIndex) && l.startIndex >= 0));
+  assert.equal(rays.every((l) => l.axisLabelVisible), true);
+  const entryMarker = markerList(withPivots).find((m) => m.title === 'Entry');
+  assert.ok(entryMarker, 'fixture must contain an entry marker');
+  assert.ok(rays.every((l) => l.startIndex <= entryMarker.i), 'pivot ray does not start after a later entry signal');
 });
 
 test('enabling pivot plots does not change SMA Touch signals or alerts', () => {

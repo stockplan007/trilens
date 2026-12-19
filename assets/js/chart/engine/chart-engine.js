@@ -334,7 +334,21 @@ export class ChartEngine {
       s.series.push({ plot: null, api, color: null });
     }
     const host = s.series[0] ? s.series[0].api : null;
-    s.lines = host ? res.hlines.map((l) => host.createPriceLine({ price: l.price, color: toCss(l.color), lineWidth: Math.max(1, Math.min(4, l.width)), lineStyle: l.style === 'solid' ? LineStyle.Solid : l.style === 'dotted' ? LineStyle.Dotted : LineStyle.Dashed, axisLabelVisible: l.axisLabelVisible !== false, title: l.title || '' })) : [];
+    s.lines = [];
+    if (host) {
+      const times = this.buf.cols.time;
+      for (const l of res.hlines || []) {
+        if (l.pivotRay && Number.isInteger(l.startIndex) && l.startIndex >= 0) {
+          const ray = this.chart.addSeries(LineSeries, { color: toCss(l.color), lineWidth: Math.max(1, Math.min(4, l.width)), lastValueVisible: true, priceLineVisible: true, title: l.title || '', lineVisible: true, crosshairMarkerVisible: false }, paneIndex);
+          const data = [];
+          for (let i = l.startIndex; i < this.buf.length; i++) data.push({ time: times[i], value: l.price });
+          if (data.length) ray.setData(data);
+          s.series.push({ plot: { title: l.title, color: toCss(l.color), hidden: false, style: 'line', linewidth: l.width, lastValueVisible: true }, api: ray, color: null, pivotRay: true });
+        } else {
+          s.lines.push(host.createPriceLine({ price: l.price, color: toCss(l.color), lineWidth: Math.max(1, Math.min(4, l.width)), lineStyle: l.style === 'solid' ? LineStyle.Solid : l.style === 'dotted' ? LineStyle.Dotted : LineStyle.Dashed, axisLabelVisible: l.axisLabelVisible !== false, title: l.title || '' }));
+        }
+      }
+    }
     s.markers = !s.overlay && host && res.shapes.length ? createSeriesMarkers(host, []) : null;
   }
 
@@ -372,7 +386,7 @@ export class ChartEngine {
         else x.api.applyOptions({ ...common, color, lineWidth: p.linewidth });
       }
     };
-    apply(s.series); apply(s.subSeries);
+    apply(s.series.filter((x) => !x.pivotRay)); apply(s.subSeries);
   }
 
   fillStudySeries(s, prev) {
@@ -383,6 +397,15 @@ export class ChartEngine {
     const sameLen = prev && prev.bars === res.bars && prev.firstTime === res.firstTime && s.filled && s.inputSig === inputSig;
     s.inputSig = inputSig;
     s.series.forEach((x, k) => {
+      if (x.pivotRay) {
+        const l = (res.hlines || []).find((h) => h.pivotRay && h.title === x.plot.title);
+        if (l && Number.isInteger(l.startIndex) && l.startIndex >= 0) {
+          const data = [];
+          for (let i = l.startIndex; i < n; i++) data.push({ time: t[i], value: l.price });
+          x.api.setData(data);
+        } else x.api.setData([]);
+        return;
+      }
       if (!x.plot) { if (!sameLen) x.api.setData(Array.from({ length: n }, (_, i) => ({ time: t[i] }))); return; }
       // always read the *current* result: plot arrays are replaced on every run
       const p = res.plots[k];

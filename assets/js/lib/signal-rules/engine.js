@@ -319,7 +319,7 @@ export function output(n, inputs) {
   const targetC = hex8(inputs.targetColor, TARGET_COLOR);
   const o = {
     entryC, exitC, targetC, n,
-    plots: [], subPlots: [], hlines: [],
+    plots: [], subPlots: [], hlines: [], extraHlines: [],
     entries: [], exits: [], targets: [], watches: [],
     entryAt: new Uint8Array(n), exitAt: new Uint8Array(n), extraShapes: [],
     support(title, values, color = SUPPORT_1, linewidth = 1, style = 'line', lastValueVisible = true) {
@@ -347,8 +347,13 @@ export function output(n, inputs) {
       if (i < 0 || i >= n) return;
       o.watches.push({ i, price, text: label, color: '#3987e5cc' });
     },
-    hline(price, title, color = targetC, style = 'dashed', width = 1, axisLabelVisible = true) {
-      if (isNum(price)) o.hlines.push({ price, title, color: hex8(color), style, width, axisLabelVisible });
+        hline(price, title, color = targetC, style = 'dashed', width = 1, axisLabelVisible = true, startIndex = null) {
+      if (isNum(price)) o.hlines.push({ price, title, color: hex8(color), style, width, axisLabelVisible, startIndex });
+    },
+    pivotsRay(price, title, color, startIndex) {
+      if (!isNum(price) || !Number.isInteger(startIndex) || startIndex >= o.n) return;
+      o.extraHlines = o.extraHlines || [];
+      o.extraHlines.push({ price, title, color: hex8(color), style: 'solid', width: 1, axisLabelVisible: true, startIndex, pivotRay: true });
     },
     finish() {
       const shapes = [
@@ -358,7 +363,7 @@ export function output(n, inputs) {
         { title: 'Watch / Setup', style: 'circle', location: 'belowbar', color: '#3987e5cc', size: 'tiny', points: o.watches },
         ...o.extraShapes,
       ].filter((s) => s.points.length);
-      return { plots: o.plots, subPlots: o.subPlots, shapes, hlines: o.hlines, alerts: { entry: o.entryAt, exit: o.exitAt } };
+      return { plots: o.plots, subPlots: o.subPlots, shapes, hlines: [...o.hlines, ...(o.extraHlines || [])], alerts: { entry: o.entryAt, exit: o.exitAt } };
     },
   };
   return o;
@@ -389,7 +394,7 @@ export function runRule(rule, bars, overrides = {}, context = {}) {
     const key = `${h.title}|${h.price.toFixed(4)}`;
     if (seenH.has(key)) continue;
     seenH.add(key);
-    hlines.push({ id: hlines.length, price: h.price, title: h.title || 'Level', color: hex8(h.color, fallback), style: h.style || 'dashed', width: Math.max(1, Math.min(4, Math.round(h.width || 1))), axisLabelVisible: h.axisLabelVisible !== false });
+    hlines.push({ id: hlines.length, price: h.price, title: h.title || 'Level', color: hex8(h.color, fallback), style: h.style || 'dashed', width: Math.max(1, Math.min(4, Math.round(h.width || 1))), axisLabelVisible: h.axisLabelVisible !== false, startIndex: Number.isInteger(h.startIndex) ? h.startIndex : null, pivotRay: h.pivotRay === true });
   }
   const mkAt = (arr) => {
     const at = new Uint8Array(n);
