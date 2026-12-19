@@ -300,7 +300,7 @@ export class ChartEngine {
     s.series = res.plots.map((p) => {
       const st = s.cfg.styles[p.title] || {};
       const color = toCss(st.color || p.color) || '#2962ff';
-      const common = { priceFormat: fmt, lastValueVisible: !p.hidden && !st.hidden, priceLineVisible: false, title: '', visible: !p.hidden && !st.hidden };
+      const common = { priceFormat: fmt, lastValueVisible: p.lastValueVisible !== false && !p.hidden && !st.hidden, priceLineVisible: false, title: '', visible: !p.hidden && !st.hidden };
       let api;
       if (p.style === 'histogram' || p.style === 'columns') api = this.chart.addSeries(HistogramSeries, { ...common, color, base: 0 }, paneIndex);
       else if (p.style === 'area') api = this.chart.addSeries(AreaSeries, { ...common, lineColor: color, topColor: withAlpha(color, 0.28), bottomColor: withAlpha(color, 0.02), lineWidth: p.linewidth }, paneIndex);

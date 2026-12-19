@@ -81,7 +81,10 @@ self.onmessage = (e) => {
       if (!d) throw new Error('No price data loaded yet');
       const bars = { length: d.bars.length };
       for (const f of FIELDS) bars[f] = d.bars[f].subarray(0, d.bars.length);
-      const r = runNative(m.ruleId, bars, m.inputs || {});
+      const p = m.pivotDs ? datasets.get(m.pivotDs) : null;
+      const pivotBars = p ? { length: p.bars.length } : null;
+      if (pivotBars) for (const f of FIELDS) pivotBars[f] = p.bars[f].subarray(0, p.bars.length);
+      const r = runNative(m.ruleId, bars, m.inputs || {}, pivotBars ? { pivotBars } : {});
       self.postMessage({ id: m.id, ok: true, result: r });
       return;
     }

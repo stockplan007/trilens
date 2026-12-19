@@ -3,7 +3,7 @@
 // the workspace (cells[index]); the page decides which cell is active.
 
 import { h } from '../../lib/dom.js';
-import { TF, sliceBars, emptyBars } from '../data/timeframes.js';
+import { TF, sliceBars, emptyBars, bucketStart } from '../data/timeframes.js';
 import { BarBuffer } from '../data/bar-buffer.js';
 import { ChartEngine, fmtNum } from '../engine/chart-engine.js';
 import { DrawingLayer } from '../drawings/layer.js';
@@ -14,6 +14,7 @@ import { popMenu } from './menu.js';
 import { chartSettingsDialog, effectiveSettings } from './settings-dialog.js';
 
 const MAX_BARS = 20000; // history paging stops here: every recalculation runs over all loaded bars
+const PIVOT_TF = { Daily: '1D', Weekly: '1W', Monthly: '1M' };
 const RERUN_MS = 250;
 const SPEEDS = [1, 2, 5, 10, 25];
 
@@ -53,6 +54,7 @@ export class ChartCell {
     this.selecting = false;
     this.syncing = false;
     this.alertLines = [];
+    this.pivotData = new Map(); // pivot period -> { key, ds, tfId }
     this.disposed = false;
 
     this.host = h('div', { class: 'cx-host' });
@@ -211,7 +213,14 @@ export class ChartCell {
   onBar(my, bar) {
     if (my !== this.token || this.disposed) return;
     if (this.replay) { this.replay.full.apply(bar); return; } // the hidden future keeps up; the view does not move
+    const previousTime = this.buf.length ? this.buf.cols.time[this.buf.length - 1] : null;
     if (this.buf.apply(bar) === 'stale') return;
+    if (previousTime != null && bar.time > previousTime) {
+      for (const [period, cached] of this.pivotData) {
+        const tf = TF[cached.tfId];
+        if (tf && bucketStart(previousTime, tf) !== bucketStart(bar.time, tf)) this.pivotData.delete(period);
+      }
+    }
     this.engine.liveUpdate();
     this.pine.pushBar(this.ds, bar);
     this.scheduleRuns();
@@ -236,6 +245,24 @@ export class ChartCell {
   }
 
   // ---------------------------------------------------------------- studies
+  async loadPivotData(period, token) {
+    const tfId = PIVOT_TF[period] || PIVOT_TF.Daily;
+    const symbol = this.contract && this.contract.symbol;
+    if (!symbol || !this.adapter) return null;
+    const key = `${symbol}|${tfId}`;
+    const cached = this.pivotData.get(period);
+    if (cached && cached.key === key) return cached.ds;
+    const tf = TF[tfId];
+    const ds = `${this.ds}-pivot-${period.toLowerCase()}`;
+    let bars;
+    try { bars = await this.adapter.bars(symbol, tfId, { limit: 5000 }); }
+    catch (err) { console.warn(`Could not load ${period.toLowerCase()} pivot history for ${symbol}:`, err); bars = emptyBars(0); }
+    if (token !== this.token || this.disposed || this.contract?.symbol !== symbol) return null;
+    this.pine.setData(ds, bars || emptyBars(0), { ticker: symbol, mintick: this.contract.tick }, { period: tf.pine, seconds: tf.sec });
+    this.pivotData.set(period, { key, ds, tfId });
+    return ds;
+  }
+
   scheduleRuns() {
     if (this.runTimer) return;
     this.runTimer = setTimeout(() => { this.runTimer = 0; this.runAll(false); }, RERUN_MS);
@@ -273,9 +300,16 @@ export class ChartCell {
       return;
     }
     let res = null, error = null;
+    const runToken = this.token;
     try {
-      if (src.native) res = await this.pine.runNative(study.uid, this.ds, src.native, study.inputs);
-      else res = await this.pine.run(study.uid, this.ds, src.source, study.inputs);
+      if (src.native) {
+        let pivotDs = null;
+        if (src.native === 'sma_touch' && study.inputs?.showPivots !== false) {
+          pivotDs = await this.loadPivotData(study.inputs?.pivotPeriod || 'Daily', runToken);
+          if (runToken !== this.token || this.disposed || !this.state.studies.some((x) => x.uid === study.uid)) return;
+        }
+        res = await this.pine.runNative(study.uid, this.ds, src.native, study.inputs, pivotDs);
+      } else res = await this.pine.run(study.uid, this.ds, src.source, study.inputs);
       if (res === null) return; // superseded by a newer run
     } catch (err) { error = String(err.message || err); }
     if (this.disposed) return;
@@ -424,6 +458,8 @@ export class ChartCell {
     if (this.unsubBars) this.unsubBars();
     this.unsubs.forEach((u) => u());
     this.pine.drop(this.ds);
+    for (const { ds } of this.pivotData.values()) this.pine.drop(ds);
+    this.pivotData.clear();
     this.layer.dispose();
     this.engine.dispose();
   }

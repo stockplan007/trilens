@@ -69,12 +69,12 @@ export class PineEngine {
   }
 
   /** Run one of the 19 native watchlist rules (built-in indicators, no Pine source). */
-  runNative(key, ds, ruleId, inputs) {
+  runNative(key, ds, ruleId, inputs, pivotDs = null) {
     const id = ++this.seq;
     this.latest.set(key, id);
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject, key, started: performance.now() });
-      this.worker.postMessage({ id, type: 'native', key, ds, ruleId, inputs: inputs || {} });
+      this.worker.postMessage({ id, type: 'native', key, ds, ruleId, inputs: inputs || {}, pivotDs });
     });
   }
 

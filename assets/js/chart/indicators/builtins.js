@@ -9,6 +9,7 @@ export const BUILTINS = RULES.map((rule) => ({
   id: rule.id,
   name: rule.name,
   short: rule.short,
+  version: rule.version || 1,
   native: true,
 }));
 

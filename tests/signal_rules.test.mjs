@@ -47,6 +47,12 @@ function seriesNear(a, b, eps = 1e-8) {
   return true;
 }
 
+function rowsToBars(rows) {
+  const bars = { length: rows.length, time: new Float64Array(rows.length), open: new Float64Array(rows.length), high: new Float64Array(rows.length), low: new Float64Array(rows.length), close: new Float64Array(rows.length), volume: new Float64Array(rows.length) };
+  rows.forEach((r, i) => { for (const k of ['time', 'open', 'high', 'low', 'close', 'volume']) bars[k][i] = r[k] ?? 0; });
+  return bars;
+}
+
 test('19 native indicators exactly match the catalog order and names', () => {
   assert.equal(TECH_SIGNALS.length, 19);
   assert.equal(RULES.length, 19);
@@ -58,6 +64,7 @@ test('19 native indicators exactly match the catalog order and names', () => {
     assert.equal(BUILTINS[i].id, key);
     assert.equal(BUILTINS[i].name, TECH_TITLES.get(key));
     assert.equal(BUILTINS[i].native, true);
+    assert.equal(BUILTINS[i].version, i === 0 ? 2 : 1);
     assert.equal('source' in BUILTINS[i], false);
   }
   for (const legacy of ['ema', 'sma', 'bb', 'vwap', 'rsi', 'macd', 'atr']) {
@@ -88,6 +95,65 @@ test('every native watchlist rule runs, exposes supporting plots, and is causall
       assert.deepEqual(pm, fm, `${rule.name} markers changed by truncation at ${n}`);
     }
   }
+});
+
+test('SMA Touch classic pivots match manual daily, weekly and monthly calculations without lookahead', () => {
+  assert.equal(RULES.find((r) => r.id === 'sma_touch').inputs.find((x) => x.key === 'pivotPeriod').defval, 'Daily');
+  const day = 86400;
+  const jan1 = Date.UTC(2026, 0, 1) / 1000;
+  const chart = rowsToBars([0, 1, 2, 3].map((d) => ({ time: jan1 + d * day, open: 100, high: 105, low: 95, close: 100 })));
+  const dailySource = rowsToBars([
+    { time: jan1, open: 100, high: 110, low: 90, close: 100 },
+    { time: jan1 + day, open: 100, high: 120, low: 80, close: 100 },
+    { time: jan1 + 2 * day, open: 100, high: 130, low: 70, close: 100 },
+    { time: jan1 + 3 * day, open: 100, high: 140, low: 60, close: 100 },
+  ]);
+  const daily = runNative('sma_touch', chart, { pivotPeriod: 'Daily' }, { pivotBars: dailySource });
+  const plot = Object.fromEntries(daily.plots.map((p) => [p.title, p.values]));
+  // Synthetic symbol TEST, 2 Jan 2026: previous bar H=110, L=90, C=100.
+  // Manual classic pivots: PP=100, R1=110, S1=90, R2=120, S2=80, R3=130, S3=70.
+  assert.ok(Number.isNaN(plot.PP[0]), 'no pivot before a completed source period exists');
+  for (const [name, expected] of Object.entries({ PP: 100, R1: 110, S1: 90, R2: 120, S2: 80, R3: 130, S3: 70 })) assert.equal(plot[name][1], expected, name);
+  for (const [name, expected] of Object.entries({ PP: 100, R1: 120, S1: 80, R2: 140, S2: 60, R3: 160, S3: 40 })) assert.equal(plot[name][2], expected, `${name} next day`);
+  assert.deepEqual(daily.hlines.map((l) => l.title).sort(), ['PP', 'R1', 'R2', 'R3', 'S1', 'S2', 'S3']);
+  assert.equal(daily.hlines.find((l) => l.title === 'R3').price, 190, 'price labels reflect the latest completed daily pivot');
+
+  const monday = (y, m, d) => Date.UTC(y, m, d) / 1000;
+  const weeklyChart = rowsToBars([monday(2026, 0, 5), monday(2026, 0, 6), monday(2026, 0, 12)].map((time) => ({ time, open: 100, high: 105, low: 95, close: 100 })));
+  const weeklySource = rowsToBars([
+    { time: monday(2025, 11, 29), open: 100, high: 110, low: 90, close: 100 },
+    { time: monday(2026, 0, 5), open: 100, high: 120, low: 80, close: 100 },
+  ]);
+  const weekly = runNative('sma_touch', weeklyChart, { pivotPeriod: 'Weekly' }, { pivotBars: weeklySource });
+  const wR1 = weekly.plots.find((p) => p.title === 'R1').values;
+  assert.equal(wR1[0], 110, 'first bar of the new week uses the prior completed week');
+  assert.equal(wR1[1], 110, 'weekly pivot remains fixed within the current week');
+  assert.equal(wR1[2], 120, 'weekly pivot rolls when a new week starts');
+
+  const monthlyChart = rowsToBars([monday(2026, 0, 1), monday(2026, 0, 15), monday(2026, 1, 1)].map((time) => ({ time, open: 100, high: 105, low: 95, close: 100 })));
+  const monthlySource = rowsToBars([
+    { time: monday(2025, 11, 1), open: 100, high: 110, low: 90, close: 100 },
+    { time: monday(2026, 0, 1), open: 100, high: 120, low: 80, close: 100 },
+  ]);
+  const monthly = runNative('sma_touch', monthlyChart, { pivotPeriod: 'Monthly' }, { pivotBars: monthlySource });
+  const mR1 = monthly.plots.find((p) => p.title === 'R1').values;
+  assert.equal(mR1[0], 110, 'first bar of January uses December H/L/C');
+  assert.equal(mR1[1], 110, 'monthly pivot remains fixed throughout January');
+  assert.equal(mR1[2], 120, 'monthly pivot rolls when February starts');
+
+  const hidden = runNative('sma_touch', chart, { showPivots: false }, { pivotBars: dailySource });
+  assert.equal(hidden.plots.some((p) => ['PP', 'S1', 'S2', 'S3', 'R1', 'R2', 'R3'].includes(p.title)), false);
+  const oneHidden = runNative('sma_touch', chart, { showS1: false }, { pivotBars: dailySource });
+  assert.equal(oneHidden.plots.some((p) => p.title === 'S1'), false);
+  assert.equal(oneHidden.plots.some((p) => p.title === 'S2'), true);
+});
+
+test('enabling pivot plots does not change SMA Touch signals or alerts', () => {
+  const bars = makeBars(900, 1234);
+  const original = runNative('sma_touch', bars, { showPivots: false });
+  const withPivots = runNative('sma_touch', bars, { showPivots: true }, { pivotBars: bars });
+  assert.deepEqual(markerList(withPivots), markerList(original));
+  assert.deepEqual(withPivots.alertconds.map((x) => [...x.at]), original.alertconds.map((x) => [...x.at]));
 });
 
 test('multi-seed synthetic parity coverage yields chart entry/exit/target evidence', () => {

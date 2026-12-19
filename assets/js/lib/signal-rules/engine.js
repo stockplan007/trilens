@@ -288,7 +288,7 @@ function normPlot(n, p, fallbackColor) {
   const out = {
     title: p.title, type: p.type || 'line', style: p.style || 'line',
     color: hex8(p.color, fallbackColor), linewidth: Math.max(1, Math.min(4, Math.round(p.linewidth || 1))),
-    values, colors: null, hidden: !!p.hidden, offset: 0,
+    values, colors: null, hidden: !!p.hidden, lastValueVisible: p.lastValueVisible !== false, offset: 0,
   };
   if (Array.isArray(p.colors)) out.colors = p.colors;
   return out;
@@ -322,8 +322,8 @@ export function output(n, inputs) {
     plots: [], subPlots: [], hlines: [],
     entries: [], exits: [], targets: [], watches: [],
     entryAt: new Uint8Array(n), exitAt: new Uint8Array(n), extraShapes: [],
-    support(title, values, color = SUPPORT_1, linewidth = 1, style = 'line') {
-      o.plots.push({ title, values, color: hex8(color), linewidth, style });
+    support(title, values, color = SUPPORT_1, linewidth = 1, style = 'line', lastValueVisible = true) {
+      o.plots.push({ title, values, color: hex8(color), linewidth, style, lastValueVisible });
     },
     sub(title, values, color = SUPPORT_2, style = 'line', linewidth = 1) {
       o.subPlots.push({ title, values, color: hex8(color), style, linewidth });
@@ -368,13 +368,13 @@ export function output(n, inputs) {
  * Run a rule over columnar bars `{length, time, open, high, low, close, volume}` and produce a
  * runtime-compatible study result.
  */
-export function runRule(rule, bars, overrides = {}) {
+export function runRule(rule, bars, overrides = {}, context = {}) {
   const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
   const n = bars.length;
   const { values, defs } = resolveInputs(rule, overrides);
   let parts;
   try {
-    parts = rule.compute({ bars, n, inputs: values }) || {};
+    parts = rule.compute({ bars, n, inputs: values, ...context }) || {};
   } catch (err) {
     return { ok: false, meta: null, plots: [], subPlots: [], shapes: [], hlines: [], alertconds: [], inputs: defs, bgcolors: null, barcolors: null, bars: n, ran: n, ms: 0, diagnostics: [{ severity: 'error', line: 1, col: 1, message: String(err && err.message || err) }] };
   }

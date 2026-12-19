@@ -27,7 +27,7 @@ export const RULES = TECH_SIGNALS.map(({ key }) => {
 export const RULE_BY_ID = Object.fromEntries(RULES.map((r) => [r.id, r]));
 
 /** Run a rule over columnar bars; returns a Pine-runtime-shaped result for the chart renderer. */
-export function runNative(ruleId, bars, inputs = {}) {
+export function runNative(ruleId, bars, inputs = {}, context = {}) {
   const rule = RULE_BY_ID[ruleId];
   if (!rule) {
     return {
@@ -37,7 +37,7 @@ export function runNative(ruleId, bars, inputs = {}) {
       diagnostics: [{ severity: 'error', line: 1, col: 1, message: `Unknown built-in indicator: ${ruleId}` }],
     };
   }
-  return runRule(rule, bars, inputs);
+  return runRule(rule, bars, inputs, context);
 }
 
 /** "01. Name" for each rule; identical to the Technical watchlists. */

@@ -10,11 +10,53 @@ import {
 const isFin = (v) => typeof v === 'number' && Number.isFinite(v);
 
 // ================================================================== 01 SMA Touch Score
+const PIVOT_COLORS = {
+  PP: '#f0b849ff',
+  S1: '#00c853ff', S2: '#4caf50ff', S3: '#a5d6a7ff',
+  R1: '#ff5252ff', R2: '#e53935ff', R3: '#ef9a9aff',
+};
+const pivotPeriodKey = (time, period) => {
+  if (period === 'Weekly') return Math.floor((time + 3 * 86400) / (7 * 86400));
+  if (period === 'Monthly') { const d = new Date(time * 1000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+  return Math.floor(time / 86400);
+};
+function classicPivotSeries(bars, source, period) {
+  const n = bars.length;
+  const out = Object.fromEntries(['PP', 'S1', 'S2', 'S3', 'R1', 'R2', 'R3'].map((k) => [k, new Float64Array(n).fill(NaN)]));
+  if (!source || !source.length) return out;
+  let j = -1;
+  for (let i = 0; i < n; i++) {
+    const periodKey = pivotPeriodKey(bars.time[i], period);
+    while (j + 1 < source.length && pivotPeriodKey(source.time[j + 1], period) < periodKey) j++;
+    if (j < 0) continue; // no prior completed period in the available history
+    const high = source.high[j], low = source.low[j], close = source.close[j];
+    if (![high, low, close].every(isFin)) continue;
+    const pp = (high + low + close) / 3;
+    const range = high - low;
+    out.PP[i] = pp;
+    out.R1[i] = 2 * pp - low; out.S1[i] = 2 * pp - high;
+    out.R2[i] = pp + range; out.S2[i] = pp - range;
+    out.R3[i] = high + 2 * (pp - low); out.S3[i] = low - 2 * (high - pp);
+  }
+  return out;
+}
+
 export const sma_touch = {
   id: 'sma_touch',
+  version: 2,
   short: 'SMA Touch',
   category: 'technical',
   inputs: [
+    { key: 'pivotPeriod', title: 'Pivot timeframe', type: 'string', defval: 'Daily', options: ['Daily', 'Weekly', 'Monthly'] },
+    { key: 'showPivots', title: 'Show pivot levels', type: 'bool', defval: true },
+    { key: 'showPP', title: 'Show PP', type: 'bool', defval: true },
+    { key: 'showS1', title: 'Show S1', type: 'bool', defval: true },
+    { key: 'showS2', title: 'Show S2', type: 'bool', defval: true },
+    { key: 'showS3', title: 'Show S3', type: 'bool', defval: true },
+    { key: 'showR1', title: 'Show R1', type: 'bool', defval: true },
+    { key: 'showR2', title: 'Show R2', type: 'bool', defval: true },
+    { key: 'showR3', title: 'Show R3', type: 'bool', defval: true },
+
     ...signalColorInputs,
     { key: 'lenMid', title: 'SMA mid length', type: 'int', defval: 20, minval: 2, maxval: 200 },
     { key: 'lenShort', title: 'Touch SMA length', type: 'int', defval: 50, minval: 2, maxval: 300 },
@@ -25,7 +67,7 @@ export const sma_touch = {
     { key: 'rr1', title: 'Target 1 (R)', type: 'float', defval: 1.5, minval: 0.1, maxval: 20, step: 0.1 },
     { key: 'rr2', title: 'Target 2 (R)', type: 'float', defval: 3.0, minval: 0.1, maxval: 30, step: 0.1 },
   ],
-  compute({ bars, n, inputs: inp }) {
+  compute({ bars, n, inputs: inp, pivotBars }) {
     const { open, high, low, close } = bars;
     const s20 = sma(close, inp.lenMid), s50 = sma(close, inp.lenShort), s200 = sma(close, inp.lenLong);
     const a = atr(bars, inp.atrLen);
@@ -34,6 +76,16 @@ export const sma_touch = {
     o.support(`SMA ${inp.lenShort}`, s50, SUPPORTS.blue, 2);
     o.support(`SMA ${inp.lenLong}`, s200, SUPPORTS.purple, 2);
     o.sub(`ATR ${inp.atrLen}`, a, SUPPORTS.muted, 'line', 1);
+    if (inp.showPivots) {
+      const levels = classicPivotSeries(bars, pivotBars || bars, inp.pivotPeriod);
+      for (const name of ['PP', 'S1', 'S2', 'S3', 'R1', 'R2', 'R3']) {
+        if (!inp[`show${name}`]) continue;
+        o.support(name, levels[name], PIVOT_COLORS[name], name === 'PP' ? 2 : 1, 'line', false);
+        let last = NaN;
+        for (let i = n - 1; i >= 0; i--) if (isFin(levels[name][i])) { last = levels[name][i]; break; }
+        if (isFin(last)) o.hline(last, name, PIVOT_COLORS[name], 'solid', 1);
+      }
+    }
 
     let inPos = false, entry = 0, stop = 0, t1 = 0, t2 = 0, t1Hit = false, scoreAtEntry = 0;
     for (let i = 1; i < n; i++) {
