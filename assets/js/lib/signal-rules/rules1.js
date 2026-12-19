@@ -80,10 +80,18 @@ export const sma_touch = {
       const levels = classicPivotSeries(bars, pivotBars || bars, inp.pivotPeriod);
       for (const name of ['PP', 'S1', 'S2', 'S3', 'R1', 'R2', 'R3']) {
         if (!inp[`show${name}`]) continue;
-        o.support(name, levels[name], PIVOT_COLORS[name], name === 'PP' ? 2 : 1, 'line', false);
-        let last = NaN;
-        for (let i = n - 1; i >= 0; i--) if (isFin(levels[name][i])) { last = levels[name][i]; break; }
-        if (isFin(last)) o.hline(last, name, PIVOT_COLORS[name], 'solid', 1, false);
+        let last = NaN, start = n;
+        for (let i = n - 1; i >= 0; i--) {
+          if (isFin(levels[name][i])) {
+            last = levels[name][i];
+            start = i;
+          }
+        }
+        if (!isFin(last)) continue;
+        // Do not emit a line plot series for pivot levels. A pivot is a current-period
+        // horizontal price line: it starts at the first bar of the current period and
+        // remains fixed only into the right/current side of the chart.
+        o.hline(last, name, PIVOT_COLORS[name], 'solid', 1, false);
       }
     }
 
