@@ -16,7 +16,7 @@ export const TABS = [
 // Which sg.<key> sections each page's Signals tab shows. Strategies/Results/Automation/Library
 // are identical on every page - only the Signals tab is split, by the owner's own request.
 export const SCANNER_KEYS = new Set(['accumulation', 'reversal', 'revenue_dip', 'context', 'analog',
-  'basebreakout', 'weinstein', 'vcp', 'bbladder', 'mtf', 'msr', 'breakretest', 'pbmtf', 'dbe', 'dbpyramid', 'inversehs', 'ema_playbook', 'ema_vcp', 'sma_touch']);
+  'basebreakout', 'weinstein', 'vcp', 'bbladder', 'mtf', 'msr', 'breakretest', 'pbmtf', 'dbe', 'dbpyramid', 'inversehs', 'ema_playbook', 'ema_vcp', 'sma_touch', 'auction_flow']);
 export const FUNDAMENTAL_KEYS = new Set(['master_framework', 'alpha_framework', 'fundamental', 'akshat', 'tef', 'rachana_tps']);
 
 export async function renderPage(ctx, { title, sub, allow, page }) {
@@ -91,7 +91,7 @@ function sigHead(title, runAt, desc) {
 function signals(b, ctx, allow) {
   const root = h('div', { class: 'stack', style: { '--gap': '30px' } });
   const sg = b.signals || {};
-  // Numbering comes from the shared catalog: 01-18 on the Technical page, 01-06 on the
+  // Numbering comes from the shared catalog: 01-20 on the Technical page, 01-06 on the
   // Fundamental page, and the same numbered names in the automatic watchlists.
   const T = (key) => (allow.has('weinstein') ? TECH_TITLES : FUND_TITLES).get(key) || key;
   if (allow.has('sma_touch') && sg.sma_touch && Object.keys(sg.sma_touch).length) {
@@ -726,6 +726,37 @@ function signals(b, ctx, allow) {
     };
     root.append(h('section', null, ...sigHead(T('reversal'), sg.reversal[cur]?.run_at, sg.reversal[cur]?.asof ? `Data through ${sg.reversal[cur].asof}.` : ''),
       Object.keys(sg.reversal).length > 1 ? segmented(Object.keys(sg.reversal).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
+      h('div', { style: { height: '10px' } }), box));
+    paint();
+  }
+  if (allow.has('auction_flow') && sg.auction_flow && Object.keys(sg.auction_flow).length) {
+    let cur = firstMarket(sg.auction_flow);
+    const box = h('div');
+    const paint = () => {
+      const r = sg.auction_flow[cur] || {};
+      const recs = r.records || [];
+      const info = h('div', { class: 'row wrap', style: { gap: '8px', marginBottom: '10px' } },
+        r.asof ? badge(`As of ${r.asof}`, 'outline') : null,
+        r.universe != null ? badge(`${recs.length} of ${r.universe} symbols`, 'outline') : null);
+      if (!recs.length) { box.replaceChildren(info, h('div', { class: 'empty' }, 'No open Auction Flow trades today.')); return; }
+      const cols = [
+        { label: 'symbol', render: (row) => row.symbol },
+        { label: 'mode', render: (row) => badge(row.modes || row.mode, String(row.modes || row.mode).includes('BREAKOUT') ? 'gain' : 'outline') },
+        { label: 'entry date', render: (row) => row.entry_date || '�?"' },
+        { label: 'entry', align: 'r', render: (row) => cell(row.entry_price) },
+        { label: 'breakout date', render: (row) => row.breakout_date || '�?"' },
+        { label: 'range low / high', align: 'r', render: (row) => `${cell(row.range_low)} / ${cell(row.range_high)}` },
+        { label: 'range height', align: 'r', render: (row) => cell(row.range_height) },
+        { label: 'TP1', align: 'r', render: (row) => cell(row.tp1) },
+        { label: 'TP2 (exit)', align: 'r', render: (row) => cell(row.tp2) },
+        { label: 'TP3', align: 'r', render: (row) => cell(row.tp3) },
+        { label: 'close', align: 'r', render: (row) => cell(row.close) },
+        { label: 'bars held', align: 'r', render: (row) => cell(row.bars_held) },
+      ];
+      box.replaceChildren(info, dataTable(cols, recs, { compact: true }));
+    };
+    root.append(h('section', null, ...sigHead(T('auction_flow'), null, 'Locked v3 long-only breakout + retest scan on daily completed bars: EMA21 > EMA50 > EMA200 and close > EMA200, prior 20-bar auction range (excluding the signal bar) with height >= 0.5 ATR14, ATR14 < 1.0x its 20-day average, breakout candle body >= 60% with close-location >= 0.75 and volume > 1.2x its 20-day average. Retest: within 10 bars touch the broken boundary and close back beyond it with a same-direction body >= 50% and CLV >= 0.5. Exit at TP2 (1.00 x range height) or the close of the 20th bar after entry; no stop-loss. Lists stocks whose trade is still open at the EOD scan date.'),
+      Object.keys(sg.auction_flow).length > 1 ? segmented(Object.keys(sg.auction_flow).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
   }

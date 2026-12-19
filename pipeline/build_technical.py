@@ -863,6 +863,210 @@ def build_sma_touch(prices: dict) -> dict:
     return out
 
 
+# ------------------------------------------------------------------ signals: AUCTION FLOW PRO [Kelly carter] (daily, v3)
+# The Step 5 approved v3 logic: long-only auction-range breakout + retest. Each day the
+# scanner lists every stock whose trade is still open at the close of the latest completed bar
+# (union of Breakout and Retest modes). Computed from the same joined end-of-day prices that
+# the chart publishes, so the automatic watchlist and the chart indicator see identical bars.
+AUCTION_FLOW_PARAMS = {
+    "long_only": True,
+    "ema_fast": 21, "ema_mid": 50, "ema_slow": 200,
+    "range_lookback": 20,
+    "atr_len": 14, "atr_avg_len": 20,
+    "compression_factor": 1.0,          # ATR < 1.0 x average ATR
+    "min_body_pct": 0.60,               # v3 C: breakout candle body >= 60% of its range
+    "bull_close_pos": 0.75,             # (C-L)/(H-L) >= 0.75
+    "vol_len": 20, "vol_mult": 1.2,     # v3 B: volume > 1.2 x SMA(volume, 20)
+    "min_range_atr_mult": 0.5,          # prior range height >= 0.5 x ATR
+    "retest_window": 10,
+    "retest_min_body_pct": 0.50, "retest_bull_min_clv": 0.50,
+    "tp1_mult": 0.50, "tp2_mult": 1.00, "tp3_mult": 1.50,
+    "closing_tp": 2,                    # v3: trade closes at TP2 = 1.00 x RangeHeight
+    "max_trade_bars": 20,               # expiry at close of the 20th bar after entry
+}
+AUCTION_FLOW_MARKETS = {"US": "US", "IN": "India"}
+AUCTION_FLOW_HISTORY = 200              # EMA200 needs 200 completed daily closes
+
+
+def _auction_flow_features(f, p: dict) -> dict:
+    """EMA trend, auction range, ATR compression, candle strength, volume and breakout flags."""
+    import numpy as np
+    import pandas as pd
+
+    o = f["o"].to_numpy(dtype=float)
+    h = f["h"].to_numpy(dtype=float)
+    l = f["l"].to_numpy(dtype=float)
+    c = f["c"].to_numpy(dtype=float)
+    v = f["v"].to_numpy(dtype=float)
+    n = len(c)
+    cs = pd.Series(c)
+    ema21 = cs.ewm(span=p["ema_fast"], adjust=False, min_periods=p["ema_fast"]).mean().to_numpy()
+    ema50 = cs.ewm(span=p["ema_mid"], adjust=False, min_periods=p["ema_mid"]).mean().to_numpy()
+    ema200 = cs.ewm(span=p["ema_slow"], adjust=False, min_periods=p["ema_slow"]).mean().to_numpy()
+    tr = np.empty(n)
+    tr[0] = h[0] - l[0]
+    if n > 1:
+        tr[1:] = np.maximum.reduce([h[1:] - l[1:], np.abs(h[1:] - c[:-1]), np.abs(l[1:] - c[:-1])])
+    atr = pd.Series(tr).ewm(alpha=1.0 / p["atr_len"], adjust=False, min_periods=p["atr_len"]).mean().to_numpy()
+    atr_avg = pd.Series(atr).rolling(p["atr_avg_len"], min_periods=p["atr_avg_len"]).mean().to_numpy()
+    vol_ma = pd.Series(v).rolling(p["vol_len"], min_periods=p["vol_len"]).mean().to_numpy()
+    prior_high = pd.Series(h).rolling(p["range_lookback"], min_periods=p["range_lookback"]).max().shift(1).to_numpy()
+    prior_low = pd.Series(l).rolling(p["range_lookback"], min_periods=p["range_lookback"]).min().shift(1).to_numpy()
+    range_height = prior_high - prior_low
+    hl = h - l
+    with np.errstate(invalid="ignore", divide="ignore"):
+        body = np.where(hl > 0, np.abs(c - o) / hl, 0.0)
+        clv = np.where(hl > 0, (c - l) / hl, 0.5)
+    trend_bull = (ema21 > ema50) & (ema50 > ema200) & (c > ema200)
+    with np.errstate(invalid="ignore"):
+        compressed = atr < (p["compression_factor"] * atr_avg)
+        range_ok = range_height >= (p["min_range_atr_mult"] * atr)
+        vol_ok = v > (p["vol_mult"] * vol_ma)
+    finite = (np.isfinite(ema21) & np.isfinite(ema50) & np.isfinite(ema200)
+              & np.isfinite(atr) & np.isfinite(atr_avg) & np.isfinite(vol_ma)
+              & np.isfinite(prior_high) & np.isfinite(prior_low))
+    warm = max(p["ema_slow"] - 1, p["range_lookback"], p["atr_len"] + p["atr_avg_len"] - 2)
+    levels_ok = finite & (np.arange(n) >= warm) & (range_height > 0)
+    long_breakout = (levels_ok & trend_bull & compressed & range_ok & vol_ok
+                     & (body >= p["min_body_pct"]) & (clv >= p["bull_close_pos"])
+                     & (c > prior_high))
+    return {
+        "o": o, "h": h, "l": l, "c": c, "body": body, "clv": clv,
+        "trend_bull": trend_bull, "prior_high": prior_high, "prior_low": prior_low,
+        "range_height": range_height, "atr": atr, "long_breakout": long_breakout,
+        "warm": warm, "n": n,
+    }
+
+
+def _auction_flow_active(feat: dict, mode: str, p: dict) -> dict | None:
+    """The long trade still open at the close of the last bar for one entry mode, or None."""
+    n, warm = feat["n"], feat["warm"]
+    o = feat["o"].tolist()
+    h = feat["h"].tolist()
+    l = feat["l"].tolist()
+    c = feat["c"].tolist()
+    up = feat["prior_high"].tolist()
+    lo = feat["prior_low"].tolist()
+    rh = feat["range_height"].tolist()
+    body = feat["body"].tolist()
+    clv = feat["clv"].tolist()
+    tb = feat["trend_bull"].tolist()
+    bo = feat["long_breakout"].tolist()
+    atr = feat["atr"].tolist()
+    ti = min(p["closing_tp"], 3)
+    active = None
+    pending = None
+    for i in range(warm, n):
+        if active is not None:
+            held = i - active["entry_idx"]
+            lvl = active[f"tp{ti}"]
+            if o[i] >= lvl or h[i] >= lvl:
+                active = None
+            elif held >= p["max_trade_bars"]:
+                active = None
+        if active is not None:
+            continue
+        if mode == "retest" and pending is not None:
+            if i - pending["bar"] > p["retest_window"]:
+                pending = None
+            else:
+                invalid = c[i] < pending["range_low"]
+                confirm = (not invalid and l[i] <= pending["boundary"] and c[i] > pending["boundary"]
+                           and tb[i] and c[i] > o[i] and body[i] >= p["retest_min_body_pct"]
+                           and clv[i] >= p["retest_bull_min_clv"])
+                if invalid:
+                    pending = None
+                elif confirm:
+                    ei, rp = c[i], pending["range_height"]
+                    active = {
+                        "mode": "RETEST", "entry_idx": i, "entry_price": ei,
+                        "range_high": pending["range_high"], "range_low": pending["range_low"],
+                        "range_height": rp,
+                        "tp1": ei + p["tp1_mult"] * rp, "tp2": ei + p["tp2_mult"] * rp,
+                        "tp3": ei + p["tp3_mult"] * rp,
+                        "atr_entry": atr[i], "breakout_idx": pending["breakout_idx"],
+                    }
+                    pending = None
+                    continue
+        if bo[i]:
+            if mode == "breakout":
+                ei, ri = c[i], rh[i]
+                active = {
+                    "mode": "BREAKOUT", "entry_idx": i, "entry_price": ei,
+                    "range_high": up[i], "range_low": lo[i], "range_height": ri,
+                    "tp1": ei + p["tp1_mult"] * ri, "tp2": ei + p["tp2_mult"] * ri,
+                    "tp3": ei + p["tp3_mult"] * ri,
+                    "atr_entry": atr[i], "breakout_idx": i,
+                }
+            elif pending is None:
+                pending = {
+                    "bar": i, "breakout_idx": i, "boundary": up[i],
+                    "range_high": up[i], "range_low": lo[i], "range_height": rh[i],
+                }
+    return active
+
+
+def build_auction_flow(prices: dict, params: dict | None = None) -> dict:
+    """AUCTION FLOW PRO [Kelly carter] v3 signals for both markets, using the top-500 price frames.
+    One row per matching stock (Breakout and Retest union); `asof` is the latest completed EOD bar.
+    Shaped like the other signals ({market: {records: [...]}}) so library.js builds watchlist
+    "20. AUCTION FLOW PRO [Kelly carter]" from the same bundle."""
+    p = dict(AUCTION_FLOW_PARAMS if params is None else {**AUCTION_FLOW_PARAMS, **params})
+    out = {}
+    for mk, m in (prices.get("markets") or {}).items():
+        if mk not in AUCTION_FLOW_MARKETS:
+            continue
+        frames = m.get("frames") or {}
+        top = m.get("top") or list(frames)
+        asof = m.get("asof")
+        recs, skipped = [], 0
+        for sym in top:
+            f = frames.get(sym)
+            if f is None or len(f) < AUCTION_FLOW_HISTORY or (asof and f.index[-1].strftime("%Y-%m-%d") != asof):
+                skipped += 1
+                continue
+            feat = _auction_flow_features(f, p)
+            # An open trade at the last close must have entered in the last 20 bars, so its
+            # breakout is within the last 30 bars (10-bar retest window); skip the rest cheaply.
+            if not bool(feat["long_breakout"][max(0, len(f) - 30):].any()):
+                continue
+            bo = _auction_flow_active(feat, "breakout", p)
+            rt = _auction_flow_active(feat, "retest", p)
+            if bo is None and rt is None:
+                continue
+            primary = bo or rt
+            d = lambda i: f.index[i].strftime("%Y-%m-%d")
+            row = {
+                "symbol": re.sub(r"\.(NS|BO)$", "", sym) if mk == "IN" else sym,
+                "date": asof,
+                "mode": primary["mode"],
+                "modes": "BREAKOUT + RETEST" if (bo and rt) else primary["mode"],
+                "direction": "BUY",
+                "entry_date": d(primary["entry_idx"]),
+                "entry_price": round(float(primary["entry_price"]), 4),
+                "breakout_date": d(primary["breakout_idx"]),
+                "range_high": round(float(primary["range_high"]), 4),
+                "range_low": round(float(primary["range_low"]), 4),
+                "range_height": round(float(primary["range_height"]), 4),
+                "tp1": round(float(primary["tp1"]), 4),
+                "tp2": round(float(primary["tp2"]), 4),
+                "tp3": round(float(primary["tp3"]), 4),
+                "atr_entry": round(float(primary["atr_entry"]), 4),
+                "bars_held": int(len(f) - 1 - primary["entry_idx"]),
+                "close": round(float(f["c"].iloc[-1]), 4),
+            }
+            if bo and rt:
+                row["retest_entry_date"] = d(rt["entry_idx"])
+                row["retest_entry_price"] = round(float(rt["entry_price"]), 4)
+            recs.append(row)
+        recs.sort(key=lambda r: r["symbol"])
+        out[AUCTION_FLOW_MARKETS[mk]] = {
+            "records": recs, "asof": asof, "universe": len(top), "skipped": skipped,
+            "params": p, "rules": "v3 long-only: breakout + retest union; exit at TP2 (1.00x RangeHeight), 20-bar expiry",
+        }
+    return out
+
+
 # ------------------------------------------------------------------ signals: MTF Trend Strategy (Monthly->Weekly->Daily)
 MTF_ROW_COLS = ["symbol", "close", "atr14", "stop_B", "target_B", "risk_B_pct", "stop_A", "target_A", "risk_A_pct"]
 
@@ -1933,6 +2137,12 @@ def main(argv=None) -> int:
             print("  SMA Touch Score   " + ", ".join(
                 f"{mk}: {len(v['records'])} long signal(s) from {v['universe']} ({v['skipped']} skipped)"
                 for mk, v in sma.items()))
+        flow = build_auction_flow(prices)
+        if flow:
+            signals["auction_flow"] = flow
+            print("  Auction Flow Pro  " + ", ".join(
+                f"{mk}: {len(v['records'])} open signal(s) from {v['universe']} ({v['skipped']} skipped)"
+                for mk, v in flow.items()))
 
     bundle = {
         "v": 1, "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

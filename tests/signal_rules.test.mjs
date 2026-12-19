@@ -53,11 +53,11 @@ function rowsToBars(rows) {
   return bars;
 }
 
-test('19 native indicators exactly match the catalog order and names', () => {
-  assert.equal(TECH_SIGNALS.length, 19);
-  assert.equal(RULES.length, 19);
-  assert.equal(BUILTINS.length, 19);
-  for (let i = 0; i < 19; i++) {
+test('20 native indicators exactly match the catalog order and names', () => {
+  assert.equal(TECH_SIGNALS.length, 20);
+  assert.equal(RULES.length, 20);
+  assert.equal(BUILTINS.length, 20);
+  for (let i = 0; i < 20; i++) {
     const key = TECH_SIGNALS[i].key;
     assert.equal(RULES[i].id, key);
     assert.equal(RULES[i].name, TECH_TITLES.get(key));
@@ -171,13 +171,81 @@ test('multi-seed synthetic parity coverage yields chart entry/exit/target eviden
       if (hasEntry && hasExitOrTarget) tested.push(rule.id);
     }
   }
-  // All 19 rules are executable; synthetic coverage is deterministic for the market patterns
+  // All 20 rules are executable; synthetic coverage is deterministic for the market patterns
   // that expose entry/exit/target combinations. VCP and Analog have focused fixtures below.
   for (const rule of RULES) {
     const res = runNative(rule.id, makeBars(900, 1234), {});
     assert.equal(res.ok, true, rule.name);
   }
-  assert.ok(tested.length >= 15, `only ${tested.length}/19 rules produced synthetic entry+exit/target coverage: ${tested.join(', ')}`);
+  assert.ok(tested.length >= 15, `only ${tested.length}/20 rules produced synthetic entry+exit/target coverage: ${tested.join(', ')}`);
+});
+
+function auctionRows(exitAtTp2) {
+  const rows = [];
+  for (let i = 0; i < 263; i++) {
+    if (i < 220) {
+      const cl = 50 + i * 0.2;
+      rows.push({ open: cl - 0.3, high: cl + 2.0, low: cl - 2.0, close: cl, volume: 1000 });
+    } else if (i < 240) {
+      const cl = 94 + (i - 220) * 0.05;
+      rows.push({ open: cl - 1.5, high: cl + 2.0, low: cl - 2.0, close: cl, volume: 1000 });
+    } else if (i < 260) {
+      const cl = 101.0 + 0.05 * Math.sin(i);
+      rows.push({ open: 100.5, high: 102.0, low: 100.0, close: cl, volume: 1000 });
+    } else if (i === 260) {
+      rows.push({ open: 101.0, high: 106.0, low: 100.8, close: 105.5, volume: 5000 });
+    } else if (i === 261) {
+      rows.push(exitAtTp2
+        ? { open: 106.0, high: 108.0, low: 105.5, close: 107.0, volume: 1500 }
+        : { open: 105.2, high: 107.0, low: 104.8, close: 106.5, volume: 1500 });
+    } else {
+      rows.push({ open: 106.2, high: 106.8, low: 105.0, close: 105.6, volume: 1200 });
+    }
+  }
+  return rows;
+}
+
+test('Auction Flow v3 plots entry/exit markers, target levels and matches its causal prefixes', () => {
+  const closed = rowsToBars(auctionRows(true));
+  const res = runNative('auction_flow', closed, {});
+  assert.equal(res.ok, true, JSON.stringify(res.diagnostics));
+  assert.equal(res.meta.title, '20. AUCTION FLOW PRO [Kelly carter]');
+  const names = res.plots.map((p) => p.title);
+  for (const title of ['EMA 21', 'EMA 50', 'EMA 200', '20-bar auction high', '20-bar auction low']) {
+    assert.ok(names.includes(title), title);
+  }
+  assert.ok(res.subPlots.some((p) => p.title === 'ATR 14'));
+  assert.ok(res.subPlots.some((p) => p.title === 'Volume average 20'));
+  const marks = markerList(res);
+  const entry = marks.find((m) => m.title === 'Entry');
+  assert.equal(entry.i, 260);
+  assert.equal(entry.text, 'Breakout Entry 105.50');
+  const exit = marks.find((m) => m.title === 'Exit / Stop-loss');
+  assert.equal(exit.i, 261);
+  assert.equal(exit.text, 'Breakout Exit TP2 107.50');
+
+  const open = runNative('auction_flow', rowsToBars(auctionRows(false)), {});
+  assert.equal(open.ok, true);
+  const targets = open.hlines.filter((l) => /TP[123]/.test(l.title));
+  assert.deepEqual(targets.map((l) => [l.title, l.price]), [
+    ['Breakout TP1 106.50', 106.5],
+    ['Breakout TP2 exit 107.50', 107.5],
+    ['Breakout TP3 108.50', 108.5],
+  ]);
+  assert.ok(targets.every((l) => l.axisLabelVisible));
+
+  const retestOnly = runNative('auction_flow', closed, { mode: 'Retest' });
+  assert.equal(markerList(retestOnly).some((m) => /Breakout Entry/.test(m.text)), false);
+  const full = rowsToBars(auctionRows(true));
+  for (const n of [200, 240, 260, 261]) {
+    const partial = runNative('auction_flow', prefix(full, n), {});
+    assert.equal(partial.ok, true);
+    const fm = markerList(res).filter((m) => m.i < n);
+    assert.deepEqual(markerList(partial), fm, `markers changed by truncation at ${n}`);
+    for (let k = 0; k < res.plots.length; k++) {
+      assert.ok(seriesNear(res.plots[k].values.slice(0, n), partial.plots[k].values, 1e-7), `plot ${k} changed at ${n}`);
+    }
+  }
 });
 
 test('entry, exit and target arrays always match alert condition titles', () => {

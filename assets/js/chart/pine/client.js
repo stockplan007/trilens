@@ -68,7 +68,7 @@ export class PineEngine {
     });
   }
 
-  /** Run one of the 19 native watchlist rules (built-in indicators, no Pine source). */
+  /** Run one of the 20 native watchlist rules (built-in indicators, no Pine source). */
   runNative(key, ds, ruleId, inputs, pivotDs = null) {
     const id = ++this.seq;
     this.latest.set(key, id);

@@ -130,6 +130,47 @@ class StockPrices(unittest.TestCase):
         self.assertEqual([r["symbol"] for r in got["India"]["records"]], ["AAA"])   # frontend adds .NS
         self.assertEqual(got["India"]["min_score"], 75)
 
+    def test_auction_flow_v3_breakout_retest_and_stale(self):
+        pd = _pd
+        idx = pd.bdate_range("2025-01-06", periods=261)
+        rows = []
+        for i in range(261):
+            if i < 220:
+                cl = 50 + i * 0.2
+                rows.append([cl - 0.3, cl + 2.0, cl - 2.0, cl, 1000])
+            elif i < 240:
+                cl = 94 + (i - 220) * 0.05
+                rows.append([cl - 1.5, cl + 2.0, cl - 2.0, cl, 1000])
+            elif i < 260:
+                cl = 101.0 + 0.05 * __import__("math").sin(i)
+                rows.append([100.5, 102.0, 100.0, cl, 1000])
+            else:
+                rows.append([101.0, 106.0, 100.8, 105.5, 5000])
+        hit = pd.DataFrame(rows, columns=["Open", "High", "Low", "Close", "Volume"], index=idx)
+        retest = hit.copy()
+        retest.iloc[259] = [101.0, 103.0, 100.8, 102.8, 5000]     # breakout bar
+        retest.iloc[260] = [102.5, 104.5, 101.5, 104.0, 1500]     # touches 102, closes back above
+        asof = idx[-1].strftime("%Y-%m-%d")
+        frames = {"HIT": bt._ohlcv(hit, pd), "RETEST": bt._ohlcv(retest, pd)}
+        stale = bt._ohlcv(hit, pd).iloc[:-1]
+        prices = {"markets": {
+            "US": {"top": ["HIT", "RETEST", "STALE"], "frames": {**frames, "STALE": stale}, "asof": asof},
+            "IN": {"top": ["AAA.NS"], "frames": {"AAA.NS": bt._ohlcv(hit, pd)}, "asof": asof},
+        }}
+        got = bt.build_auction_flow(prices)
+        self.assertEqual(sorted(got), ["India", "US"])
+        us = got["US"]
+        self.assertEqual(us["skipped"], 1)
+        by = {r["symbol"]: r for r in us["records"]}
+        self.assertEqual(sorted(by), ["HIT", "RETEST"])
+        self.assertEqual(by["HIT"]["modes"], "BREAKOUT")
+        self.assertEqual((by["HIT"]["direction"], by["HIT"]["entry_price"], by["HIT"]["tp2"]), ("BUY", 105.5, 107.5))
+        self.assertEqual(by["HIT"]["date"], asof)
+        self.assertEqual((by["RETEST"]["modes"], by["RETEST"]["entry_date"]), ("BREAKOUT + RETEST", idx[-2].strftime("%Y-%m-%d")))
+        self.assertEqual(by["RETEST"]["retest_entry_price"], 104.0)
+        self.assertEqual(by["RETEST"]["bars_held"], 1)
+        self.assertEqual([r["symbol"] for r in got["India"]["records"]], ["AAA"])   # frontend adds .NS
+
     def test_encoding_roundtrip(self):
         f = bt._ohlcv(self.frame(8, base=123.45), _pd)
         e = bt.encode_prices("AAA", f)

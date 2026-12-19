@@ -1,8 +1,9 @@
 # Publishes the site to GitHub Pages. Nothing here costs money: public repositories get
 # unlimited Actions minutes and free Pages.
 #
-# The Technical page (encrypted) is built and pushed from your PC via PUBLISH.bat. This
-# workflow just assembles and deploys whatever is on main - there is no separate data fetch.
+# The Technical page (encrypted) is built and pushed to main by the scanner workflow
+# (C:\trilens-cloud\repo publish.yml) or PUBLISH.bat on the PC. This workflow just
+# assembles and deploys whatever is on main - there is no separate data fetch.
 
 name: Publish site
 

@@ -79,7 +79,7 @@ export function createStore(initial, persist) {
   };
 }
 
-/** Only user scripts and the current 19 watchlist built-ins are live references. */
+/** Only user scripts and the current 20 watchlist built-ins are live references. */
 export const isKnownRef = (ref) => typeof ref === 'string' && (ref.startsWith('script:') || (ref.startsWith('builtin:') && !!BUILTIN[ref.slice(8)]));
 const cleanStudies = (list) => (Array.isArray(list) ? list.filter((x) => x && x.uid && x.ref && isKnownRef(x.ref)).map((x) => ({ inputs: {}, styles: {}, hidden: false, ...x })) : []);
 

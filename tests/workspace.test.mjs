@@ -89,6 +89,7 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
     reversal: { US: { configs: { v5: [{ symbol: 'GGG' }], v6: [{ symbol: 'GGG' }, { symbol: 'HHH' }] } } },
     ema_vcp: { US: { records: [{ symbol: 'III' }] }, India: { records: [{ symbol: 'JJJ' }] } },
     sma_touch: { US: { records: [{ symbol: 'KKK' }] }, India: { records: [{ symbol: 'LLL' }] } },
+    auction_flow: { US: { records: [{ symbol: 'MMM' }] }, India: { records: [{ symbol: 'NNN' }] } },
   } };
   const lists = buildSignalLists(bundle);
   assert.equal(lists.length, SIGNAL_LISTS.length);
@@ -98,6 +99,7 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
   assert.deepEqual(by['19. Reversal bot'], ['GGG', 'HHH']);
   assert.deepEqual(by['07. EMA-VCP Positional Strategy'], ['III', 'JJJ.NS']);
   assert.deepEqual(by['01. SMA Touch Score (US 3.0/1.5R, IN 75)'], ['KKK', 'LLL.NS']);
+  assert.deepEqual(by['20. AUCTION FLOW PRO [Kelly carter]'], ['MMM', 'NNN.NS']);
   assert.deepEqual(by['03. Revenue trend and price dip'], []);
   installLists(lists);
   const wl = () => watchlists.get().lists.find((l) => l.name === '02. Weinstein Stage-2 scanner (30-week MA bull market bottom)');
@@ -108,17 +110,18 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
   assert.deepEqual(wl().items, [{ symbol: 'BBB', flag: '#ff7a73' }, { symbol: 'ZZZ', flag: null }]);
 });
 
-test('signal catalog numbers Technical signals 01-19 and matches the automatic list names', async () => {
+test('signal catalog numbers Technical signals 01-20 and matches the automatic list names', async () => {
   const { TECH_TITLES } = await import('../assets/js/lib/signal-catalog.js');
   const { AUTO_LIST_NAMES } = await import('../assets/js/chart/store/auto-lists.js');
   const titles = [...TECH_TITLES.values()];
-  assert.equal(titles.length, 19);
+  assert.equal(titles.length, 20);
   titles.forEach((t, i) => assert.ok(t.startsWith(String(i + 1).padStart(2, '0') + '. '), t));
-  assert.equal(AUTO_LIST_NAMES.length, 21);
-  assert.deepEqual(AUTO_LIST_NAMES.slice(0, 19), titles);
+  assert.equal(AUTO_LIST_NAMES.length, 22);
+  assert.deepEqual(AUTO_LIST_NAMES.slice(0, 20), titles);
   assert.equal(AUTO_LIST_NAMES[0], '01. SMA Touch Score (US 3.0/1.5R, IN 75)');
   assert.equal(AUTO_LIST_NAMES[1], '02. Weinstein Stage-2 scanner (30-week MA bull market bottom)');
-  assert.deepEqual(AUTO_LIST_NAMES.slice(19), ['US top 500', 'India top 500']);
+  assert.equal(AUTO_LIST_NAMES[19], '20. AUCTION FLOW PRO [Kelly carter]');
+  assert.deepEqual(AUTO_LIST_NAMES.slice(20), ['US top 500', 'India top 500']);
 });
 
 test('legacy signal list names are renamed in place, keeping symbols and flags', async () => {

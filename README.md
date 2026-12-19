@@ -20,7 +20,7 @@ It costs nothing. The site is a set of static files on GitHub Pages. There is no
 
 ## Day to day
 
-- **The page updates when you run `PUBLISH.bat`**, because it is built from files on your PC. Double-click `SCHEDULE_PUBLISH.bat` once and Windows will do it for you at 08:30 and 20:30, after your 07:00 and 19:00 scans. Check that your PC clock is on Singapore time.
+- **The page updates when you run `PUBLISH.bat`**, because it is built from files on your PC. Double-click `SCHEDULE_PUBLISH.bat` once and Windows will do it for you Tue-Sat at 08:30 (after the 07:00 US scan) and Mon-Fri at 20:30 (after the 19:00 India scan). Check that your PC clock is on Singapore time.
 - **Add anything to the Library** by dropping Markdown, Word, PDF, CSV, Excel, HTML, image or text files into `technical_uploads`, then run `PUBLISH.bat`.
 - **Test on your PC first** with `PREVIEW.bat`. It builds the page and opens the site at `localhost:8080`.
 
