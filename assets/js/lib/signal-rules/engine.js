@@ -347,12 +347,11 @@ export function output(n, inputs) {
       if (i < 0 || i >= n) return;
       o.watches.push({ i, price, text: label, color: '#3987e5cc' });
     },
-        hline(price, title, color = targetC, style = 'dashed', width = 1, axisLabelVisible = true, startIndex = null) {
-      if (isNum(price)) o.hlines.push({ price, title, color: hex8(color), style, width, axisLabelVisible, startIndex });
+    hline(price, title, color = targetC, style = 'dashed', width = 1, axisLabelVisible = true) {
+      if (isNum(price)) o.hlines.push({ price, title, color: hex8(color), style, width, axisLabelVisible });
     },
     pivotsRay(price, title, color, startIndex) {
       if (!isNum(price) || !Number.isInteger(startIndex) || startIndex >= o.n) return;
-      o.extraHlines = o.extraHlines || [];
       o.extraHlines.push({ price, title, color: hex8(color), style: 'solid', width: 1, axisLabelVisible: true, startIndex, pivotRay: true });
     },
     finish() {
@@ -363,7 +362,7 @@ export function output(n, inputs) {
         { title: 'Watch / Setup', style: 'circle', location: 'belowbar', color: '#3987e5cc', size: 'tiny', points: o.watches },
         ...o.extraShapes,
       ].filter((s) => s.points.length);
-      return { plots: o.plots, subPlots: o.subPlots, shapes, hlines: [...o.hlines, ...(o.extraHlines || [])], alerts: { entry: o.entryAt, exit: o.exitAt } };
+      return { plots: o.plots, subPlots: o.subPlots, shapes, hlines: [...o.hlines, ...o.extraHlines], alerts: { entry: o.entryAt, exit: o.exitAt } };
     },
   };
   return o;

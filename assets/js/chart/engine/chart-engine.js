@@ -339,7 +339,11 @@ export class ChartEngine {
       const times = this.buf.cols.time;
       for (const l of res.hlines || []) {
         if (l.pivotRay && Number.isInteger(l.startIndex) && l.startIndex >= 0) {
-          const ray = this.chart.addSeries(LineSeries, { color: toCss(l.color), lineWidth: Math.max(1, Math.min(4, l.width)), lastValueVisible: true, priceLineVisible: true, title: l.title || '', lineVisible: true, crosshairMarkerVisible: false }, paneIndex);
+          const ray = this.chart.addSeries(LineSeries, {
+            color: toCss(l.color), lineWidth: Math.max(1, Math.min(4, l.width)),
+            lastValueVisible: true, priceLineVisible: false, title: l.title || '',
+            crosshairMarkerVisible: false,
+          }, paneIndex);
           const data = [];
           for (let i = l.startIndex; i < this.buf.length; i++) data.push({ time: times[i], value: l.price });
           if (data.length) ray.setData(data);

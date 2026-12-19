@@ -78,11 +78,9 @@ export const sma_touch = {
     o.sub(`ATR ${inp.atrLen}`, a, SUPPORTS.muted, 'line', 1);
     let entryTriggerIndex = n;
     let inPos = false, entry = 0, stop = 0, t1 = 0, t2 = 0, t1Hit = false, scoreAtEntry = 0;
-
     const pivotLevels = inp.showPivots
       ? classicPivotSeries(bars, pivotBars || bars, inp.pivotPeriod)
       : null;
-
     for (let i = 1; i < n; i++) {
       const floor = (high[i - 1] + low[i - 1] + close[i - 1]) / 3;
       const pivotNear = Math.abs(low[i] - floor) <= 0.01 * floor || Math.abs(close[i] - floor) <= 0.01 * floor;
