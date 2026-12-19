@@ -17,7 +17,7 @@ export async function render(ctx) {
   const root = h('div');
   root.append(pageHead('Watch Lists', 'The 22 automatic lists built from your Technical signals and stock prices.'));
 
-  // ---------------------------------------------------------------- the 23 automatic lists
+  // ---------------------------------------------------------------- the 22 automatic lists
   const autoBox = h('section', { style: { marginTop: '14px' } });
   const exportMsg = h('p', { class: 'tiny muted', role: 'status', style: { margin: '8px 0' } });
   let autoCur = store.get('wlAutoCur', AUTO_LIST_NAMES[0]);
@@ -40,7 +40,7 @@ export async function render(ctx) {
     if (r.state === 'locked') {
       pageItems = [];
       autoBox.replaceChildren(head(),
-        h('p', { class: 'soft small' }, 'These 23 lists are built from your encrypted Technical data: one per signal (20), US top 500 and India top 500. Enter your Technical password once; with "Remember on this device" ticked they then refresh by themselves.'),
+        h('p', { class: 'soft small' }, 'These 22 lists are built from your encrypted Technical data: one per signal (20), US top 500 and India top 500. Enter your Technical password once; with "Remember on this device" ticked they then refresh by themselves.'),
         lockScreen(r.env, () => paintAuto(true), { title: 'Unlock your 22 watchlists', text: 'Same password as the Technical page. It is checked on your device only.' }));
       return;
     }
