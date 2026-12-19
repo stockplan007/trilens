@@ -225,7 +225,7 @@ export function saveDrawTemplate(name, type, style) {
   drawStyles.set((s) => ({ ...s, list: [...s.list, t] }));
   return t;
 }
-export function deleteTemplate(id) { drawStyles.set((s) => ({ ...s, list: s.list.filter((t) => t.id !== id) })); }
+export function deleteDrawTemplate(id) { drawStyles.set((s) => ({ ...s, list: s.list.filter((t) => t.id !== id) })); }
 export function setDefaultStyle(type, style) {
   drawStyles.set((s) => {
     const defaults = { ...s.defaults };

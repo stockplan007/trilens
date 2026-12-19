@@ -19,11 +19,12 @@ for (const group of [r1, r2, r3, r4, r5]) {
 }
 
 /** The 20 watchlist rules, in the shared catalog's order, named exactly like TECH_TITLES. */
-export const RULES = TECH_SIGNALS.map(({ key }) => {
-  const rule = byId[key];
-  if (!rule) throw new Error(`Missing signal rule: ${key}`);
-  return { ...rule, id: key, name: TECH_TITLES.get(key), category: 'technical' };
-});
+// Native (chart) indicators exist for the 20 signals that have a JS rule. The 21st catalog
+// entry (rzi, "Reversal Zone Intelligence") is delivered as a Pine script (rzi_indicator.pine)
+// and has no native rule, so it is skipped here rather than crashing the registry.
+export const RULES = TECH_SIGNALS
+  .filter(({ key }) => byId[key])
+  .map(({ key }) => ({ ...byId[key], id: key, name: TECH_TITLES.get(key), category: 'technical' }));
 
 export const RULE_BY_ID = Object.fromEntries(RULES.map((r) => [r.id, r]));
 

@@ -114,14 +114,15 @@ test('signal catalog numbers Technical signals 01-20 and matches the automatic l
   const { TECH_TITLES } = await import('../assets/js/lib/signal-catalog.js');
   const { AUTO_LIST_NAMES } = await import('../assets/js/chart/store/auto-lists.js');
   const titles = [...TECH_TITLES.values()];
-  assert.equal(titles.length, 20);
+  assert.equal(titles.length, 21);
   titles.forEach((t, i) => assert.ok(t.startsWith(String(i + 1).padStart(2, '0') + '. '), t));
-  assert.equal(AUTO_LIST_NAMES.length, 22);
-  assert.deepEqual(AUTO_LIST_NAMES.slice(0, 20), titles);
+  assert.equal(AUTO_LIST_NAMES.length, 23);
+  assert.deepEqual(AUTO_LIST_NAMES.slice(0, 21), titles);
   assert.equal(AUTO_LIST_NAMES[0], '01. SMA Touch Score (US 3.0/1.5R, IN 75)');
   assert.equal(AUTO_LIST_NAMES[1], '02. Weinstein Stage-2 scanner (30-week MA bull market bottom)');
   assert.equal(AUTO_LIST_NAMES[19], '20. AUCTION FLOW PRO [Kelly carter]');
-  assert.deepEqual(AUTO_LIST_NAMES.slice(20), ['US top 500', 'India top 500']);
+  assert.equal(AUTO_LIST_NAMES[20], '21. Reversal Zone Intelligence');
+  assert.deepEqual(AUTO_LIST_NAMES.slice(21), ['US top 500', 'India top 500']);
 });
 
 test('legacy signal list names are renamed in place, keeping symbols and flags', async () => {
