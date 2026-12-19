@@ -1,18 +1,54 @@
-Ly8gVHJpbGVucyBzZXJ2aWNlIHdvcmtlcjogYXBwIHNoZWxsIHdvcmtzIG9mZmxpbmU7IGRhdGEgaXMgbmV0d29yay1maXJzdCB3aXRoIGEgc2F2ZWQgZmFsbGJhY2suCi8vIEV2ZXJ5IG5ldHdvcmsgZmV0Y2ggaGVyZSBieXBhc3NlcyB0aGUgYnJvd3NlcidzIEhUVFAgY2FjaGUsIHNvIGEgbmV3IFZFUlNJT04gYWx3YXlzIGNhY2hlcyB0aGUgbmV3IGZpbGVzLgpjb25zdCBWRVJTSU9OID0gJ3RyaWxlbnMtdjgzJzsKY29uc3QgU0hFTEwgPSBbCiAgJy4vJywgJ2luZGV4Lmh0bWwnLCAnbWFuaWZlc3Qud2VibWFuaWZlc3QnLAogICdhc3NldHMvY3NzL2FwcC5jc3MnLAogICdhc3NldHMvanMvbWFpbi5qcycsCiAgJ2Fzc2V0cy9qcy9saWIvZG9tLmpzJywgJ2Fzc2V0cy9qcy9saWIvZGF0YS5qcycsICdhc3NldHMvanMvbGliL3N0b3JlLmpzJywgJ2Fzc2V0cy9qcy9saWIvY2hhcnRzLmpzJywgJ2Fzc2V0cy9qcy9saWIvbWQuanMnLCAnYXNzZXRzL2pzL2xpYi9jcnlwdG8uanMnLCAnYXNzZXRzL2pzL2xpYi91aS5qcycsICdhc3NldHMvanMvbGliL2J1bmRsZS5qcycsICdhc3NldHMvanMvbGliL3NpZ25hbC1jYXRhbG9nLmpzJywKICAnYXNzZXRzL2pzL2xpYi9zaWduYWwtcnVsZXMvZW5naW5lLmpzJywgJ2Fzc2V0cy9qcy9saWIvc2lnbmFsLXJ1bGVzL3J1bGVzMS5qcycsICdhc3NldHMvanMvbGliL3NpZ25hbC1ydWxlcy9ydWxlczIuanMnLCAnYXNzZXRzL2pzL2xpYi9zaWduYWwtcnVsZXMvcnVsZXMzLmpzJywgJ2Fzc2V0cy9qcy9saWIvc2lnbmFsLXJ1bGVzL3J1bGVzNC5qcycsICdhc3NldHMvanMvbGliL3NpZ25hbC1ydWxlcy9ydWxlczUuanMnLCAnYXNzZXRzL2pzL2xpYi9zaWduYWwtcnVsZXMvaW5kZXguanMnLAogICdhc3NldHMvanMvcGFnZXMvc2Nhbm5lci5qcycsICdhc3NldHMvanMvcGFnZXMvZnVuZGFtZW50YWxzLmpzJywKICAnYXNzZXRzL2pzL3BhZ2VzL3Jlc3VsdHMuanMnLCAnYXNzZXRzL2pzL3BhZ2VzL3Jlc3VsdHMtbWVudS5qcycsICdhc3NldHMvanMvcGFnZXMvc2Nhbm5lci1yZXN1bHRzLmpzJywgJ2Fzc2V0cy9qcy9wYWdlcy9mdW5kYW1lbnRhbC1yZXN1bHRzLmpzJywgJ2Fzc2V0cy9qcy9wYWdlcy93YXRjaGxpc3RzLmpzJywgJ2Fzc2V0cy9qcy9wYWdlcy90di5qcycsCiAgJ2Fzc2V0cy9qcy9saWIvY3Jvc3NjaGVjay5qcycsICdhc3NldHMvanMvbGliL3N5bmMuanMnLCAnYXNzZXRzL2pzL2xpYi9iYWNrdXAuanMnLCAnYXNzZXRzL2pzL2xpYi9zZXR0aW5ncy1zeW5jLmpzJywKICAnYXNzZXRzL2pzL3BhZ2VzL2NoYXJ0LmpzJywKICAnYXNzZXRzL2pzL2NoYXJ0L2RyYXdpbmdzL2dlb21ldHJ5LmpzJywgJ2Fzc2V0cy9qcy9jaGFydC9kcmF3aW5ncy9sYXllci5qcycsICdhc3NldHMvanMvY2hhcnQvZHJhd2luZ3Mvc3RvcmUuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L3N0b3JlL3RyYWRpbmd2aWV3LWV4cG9ydC5qcycsICdhc3NldHMvanMvY2hhcnQvdWkvZHJhdy1yYWlsLmpzJywKICAnYXNzZXRzL2pzL2NoYXJ0L3VpL2NoYXJ0LXBhZ2UuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L3VpL21lbnUuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L3VpL2NoYXJ0LWNlbGwuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L3VpL3dhdGNobGlzdC5qcycsICdhc3NldHMvanMvY2hhcnQvdWkvYWxlcnRzLmpzJywgJ2Fzc2V0cy9qcy9jaGFydC91aS93b3Jrc3BhY2UtZGlhbG9ncy5qcycsCiAgJ2Fzc2V0cy9qcy9jaGFydC9zdG9yZS9saWJyYXJ5LmpzJywgJ2Fzc2V0cy9qcy9jaGFydC9zdG9yZS9zY3JpcHQtcGFjay5qcycsICdhc3NldHMvanMvY2hhcnQvdWkvY29kZS1lZGl0b3IuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L3VpL2RpYWxvZ3MuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L3VpL3NldHRpbmdzLWRpYWxvZy5qcycsICdhc3NldHMvanMvY2hhcnQvdWkvcGluZS1kcmF3ZXIuanMnLAogICdhc3NldHMvanMvY2hhcnQvZW5naW5lL2NoYXJ0LWVuZ2luZS5qcycsICdhc3NldHMvanMvY2hhcnQvc3RvcmUvd29ya3NwYWNlLmpzJywgJ2Fzc2V0cy9qcy9jaGFydC9pbmRpY2F0b3JzL2J1aWx0aW5zLmpzJywKICAnYXNzZXRzL2pzL2NoYXJ0L2RhdGEvYWRhcHRlcnMuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L2RhdGEvbGl2ZS5qcycsICdhc3NldHMvanMvY2hhcnQvZGF0YS9zdG9ja3MuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L3N0b3JlL2F1dG8tbGlzdHMuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L3N0b3JlL3NjcmlwdC10aWR5LmpzJywgJ2Fzc2V0cy9qcy9jaGFydC9kYXRhL2Jhci1idWZmZXIuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L2RhdGEvZGF0YS53b3JrZXIuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L2RhdGEvc3ludGhldGljLWVuZ2luZS5qcycsICdhc3NldHMvanMvY2hhcnQvZGF0YS90aW1lZnJhbWVzLmpzJywKICAnYXNzZXRzL2pzL2NoYXJ0L3BpbmUvY2xpZW50LmpzJywgJ2Fzc2V0cy9qcy9jaGFydC9waW5lL2NvbG9ycy5qcycsICdhc3NldHMvanMvY2hhcnQvcGluZS9sZXhlci5qcycsICdhc3NldHMvanMvY2hhcnQvcGluZS9wYXJzZXIuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L3BpbmUvcGluZS53b3JrZXIuanMnLCAnYXNzZXRzL2pzL2NoYXJ0L3BpbmUvcnVudGltZS5qcycsICdhc3NldHMvanMvY2hhcnQvcGluZS90YS5qcycsCiAgJ2Fzc2V0cy92ZW5kb3IvbGlnaHR3ZWlnaHQtY2hhcnRzL2xpZ2h0d2VpZ2h0LWNoYXJ0cy5tanMnLAogICdhc3NldHMvZm9udHMvYnJpY29sYWdlLndvZmYyJywgJ2Fzc2V0cy9mb250cy9wbGV4LTQwMC53b2ZmMicsICdhc3NldHMvZm9udHMvcGxleC01MDAud29mZjInLCAnYXNzZXRzL2ZvbnRzL3BsZXgtNjAwLndvZmYyJywKICAnYXNzZXRzL2ljb25zL2ljb24uc3ZnJywgJ2Fzc2V0cy9pY29ucy9pY29uLTE5Mi5wbmcnLCAnYXNzZXRzL2ljb25zL2ljb24tNTEyLnBuZycsICdhc3NldHMvaWNvbnMvYXBwbGUtdG91Y2gtaWNvbi5wbmcnLApdOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJywgKGUpID0+IHsKICBlLndhaXRVbnRpbChjYWNoZXMub3BlbihWRVJTSU9OKS50aGVuKChjKSA9PiBQcm9taXNlLmFsbFNldHRsZWQoU0hFTEwubWFwKCh1KSA9PiBjLmFkZChuZXcgUmVxdWVzdCh1LCB7IGNhY2hlOiAncmVsb2FkJyB9KSkpKSkudGhlbigoKSA9PiBzZWxmLnNraXBXYWl0aW5nKCkpKTsKfSk7CnNlbGYuYWRkRXZlbnRMaXN0ZW5lcignYWN0aXZhdGUnLCAoZSkgPT4gewogIGUud2FpdFVudGlsKGNhY2hlcy5rZXlzKCkudGhlbigoa3MpID0+IFByb21pc2UuYWxsKGtzLmZpbHRlcigoaykgPT4gayAhPT0gVkVSU0lPTikubWFwKChrKSA9PiBjYWNoZXMuZGVsZXRlKGspKSkpLnRoZW4oKCkgPT4gc2VsZi5jbGllbnRzLmNsYWltKCkpKTsKfSk7CnNlbGYuYWRkRXZlbnRMaXN0ZW5lcignZmV0Y2gnLCAoZSkgPT4gewogIGNvbnN0IHJlcSA9IGUucmVxdWVzdDsKICBpZiAocmVxLm1ldGhvZCAhPT0gJ0dFVCcpIHJldHVybjsKICBjb25zdCB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOwogIGlmICh1cmwub3JpZ2luICE9PSBsb2NhdGlvbi5vcmlnaW4pIHJldHVybjsKICBjb25zdCBpc0RhdGEgPSB1cmwucGF0aG5hbWUuaW5jbHVkZXMoJy9kYXRhLycpOwogIGlmIChpc0RhdGEpIHsKICAgIC8vIG5ldHdvcmsgZmlyc3QsIGZhbGwgYmFjayB0byB3aGF0ZXZlciB3ZSBzYXZlZCBsYXN0CiAgICBlLnJlc3BvbmRXaXRoKGZldGNoKHJlcSkudGhlbigo
-cmVzKSA9PiB7CiAgICAgIGlmIChyZXMub2spIHsgY29uc3QgY29weSA9IHJl
-cy5jbG9uZSgpOyBjYWNoZXMub3BlbihWRVJTSU9OKS50aGVuKChjKSA9PiBj
-LnB1dChyZXEsIGNvcHkpKTsgfQogICAgICByZXR1cm4gcmVzOwogICAgfSku
-Y2F0Y2goKCkgPT4gY2FjaGVzLm1hdGNoKHJlcSwgeyBpZ25vcmVTZWFyY2g6
-IHRydWUgfSkpKTsKICAgIHJldHVybjsKICB9CiAgLy8gc2hlbGw6IHN0YWxl
-LXdoaWxlLXJldmFsaWRhdGUuIFRoZSByZWZyZXNoIHNraXBzIHRoZSBicm93
-c2VyJ3MgSFRUUCBjYWNoZSAoR2l0SHViIFBhZ2VzIGtlZXBzCiAgLy8gZmls
-ZXMgMTAgbWludXRlcyksIG9yIGEgbmV3IHZlcnNpb24gY291bGQgcmUtc2F2
-ZSB0aGUgb2xkIGZpbGUgYW5kIGxvb2sgc3R1Y2suCiAgZS5yZXNwb25kV2l0
-aChjYWNoZXMubWF0Y2gocmVxLCB7IGlnbm9yZVNlYXJjaDogdHJ1ZSB9KS50
-aGVuKChoaXQpID0+IHsKICAgIGNvbnN0IG5ldCA9IGZldGNoKHJlcS51cmws
-IHsgY2FjaGU6ICduby1jYWNoZScsIGNyZWRlbnRpYWxzOiAnc2FtZS1vcmln
-aW4nIH0pLnRoZW4oKHJlcykgPT4gewogICAgICBpZiAocmVzLm9rKSB7IGNv
-bnN0IGNvcHkgPSByZXMuY2xvbmUoKTsgY2FjaGVzLm9wZW4oVkVSU0lPTiku
-dGhlbigoYykgPT4gYy5wdXQocmVxLCBjb3B5KSk7IH0KICAgICAgcmV0dXJu
-IHJlczsKICAgIH0pLmNhdGNoKCgpID0+IGhpdCk7CiAgICByZXR1cm4gaGl0
-IHx8IG5ldDsKICB9KSk7Cn0pOwo=
+// Trilens service worker: app shell works offline; data is network-first with a saved fallback.
+// Every network fetch here bypasses the browser's HTTP cache, so a new VERSION always caches the new files.
+const VERSION = 'trilens-v83';
+const SHELL = [
+  './', 'index.html', 'manifest.webmanifest',
+  'assets/css/app.css',
+  'assets/js/main.js',
+  'assets/js/lib/dom.js', 'assets/js/lib/data.js', 'assets/js/lib/store.js', 'assets/js/lib/charts.js', 'assets/js/lib/md.js', 'assets/js/lib/crypto.js', 'assets/js/lib/ui.js', 'assets/js/lib/bundle.js', 'assets/js/lib/signal-catalog.js',
+  'assets/js/lib/signal-rules/engine.js', 'assets/js/lib/signal-rules/rules1.js', 'assets/js/lib/signal-rules/rules2.js', 'assets/js/lib/signal-rules/rules3.js', 'assets/js/lib/signal-rules/rules4.js', 'assets/js/lib/signal-rules/rules5.js', 'assets/js/lib/signal-rules/index.js',
+  'assets/js/pages/scanner.js', 'assets/js/pages/fundamentals.js',
+  'assets/js/pages/results.js', 'assets/js/pages/results-menu.js', 'assets/js/pages/scanner-results.js', 'assets/js/pages/fundamental-results.js', 'assets/js/pages/watchlists.js', 'assets/js/pages/tv.js',
+  'assets/js/lib/crosscheck.js', 'assets/js/lib/sync.js', 'assets/js/lib/backup.js', 'assets/js/lib/settings-sync.js',
+  'assets/js/pages/chart.js',
+  'assets/js/chart/drawings/geometry.js', 'assets/js/chart/drawings/layer.js', 'assets/js/chart/drawings/store.js', 'assets/js/chart/store/tradingview-export.js', 'assets/js/chart/ui/draw-rail.js',
+  'assets/js/chart/ui/chart-page.js', 'assets/js/chart/ui/menu.js', 'assets/js/chart/ui/chart-cell.js', 'assets/js/chart/ui/watchlist.js', 'assets/js/chart/ui/alerts.js', 'assets/js/chart/ui/workspace-dialogs.js',
+  'assets/js/chart/store/library.js', 'assets/js/chart/store/script-pack.js', 'assets/js/chart/ui/code-editor.js', 'assets/js/chart/ui/dialogs.js', 'assets/js/chart/ui/settings-dialog.js', 'assets/js/chart/ui/pine-drawer.js',
+  'assets/js/chart/engine/chart-engine.js', 'assets/js/chart/store/workspace.js', 'assets/js/chart/indicators/builtins.js',
+  'assets/js/chart/data/adapters.js', 'assets/js/chart/data/live.js', 'assets/js/chart/data/stocks.js', 'assets/js/chart/store/auto-lists.js', 'assets/js/chart/store/script-tidy.js', 'assets/js/chart/data/bar-buffer.js', 'assets/js/chart/data/data.worker.js', 'assets/js/chart/data/synthetic-engine.js', 'assets/js/chart/data/timeframes.js',
+  'assets/js/chart/pine/client.js', 'assets/js/chart/pine/colors.js', 'assets/js/chart/pine/lexer.js', 'assets/js/chart/pine/parser.js', 'assets/js/chart/pine/pine.worker.js', 'assets/js/chart/pine/runtime.js', 'assets/js/chart/pine/ta.js',
+  'assets/vendor/lightweight-charts/lightweight-charts.mjs',
+  'assets/fonts/bricolage.woff2', 'assets/fonts/plex-400.woff2', 'assets/fonts/plex-500.woff2', 'assets/fonts/plex-600.woff2',
+  'assets/icons/icon.svg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/apple-touch-icon.png',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => Promise.allSettled(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+  const isData = url.pathname.includes('/data/');
+  if (isData) {
+    // network first, fall back to whatever we saved last
+    e.respondWith(fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true })));
+    return;
+  }
+  // shell: stale-while-revalidate. The refresh skips the browser's HTTP cache (GitHub Pages keeps
+  // files 10 minutes), or a new version could re-save the old file and look stuck.
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => {
+    const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => hit);
+    return hit || net;
+  }));
+});
