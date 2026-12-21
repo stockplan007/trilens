@@ -90,6 +90,7 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
     ema_vcp: { US: { records: [{ symbol: 'III' }] }, India: { records: [{ symbol: 'JJJ' }] } },
     sma_touch: { US: { records: [{ symbol: 'KKK' }] }, India: { records: [{ symbol: 'LLL' }] } },
     auction_flow: { US: { records: [{ symbol: 'MMM' }] }, India: { records: [{ symbol: 'NNN' }] } },
+    rs_swing: { US: { records: [{ symbol: 'OOO' }] }, India: { records: [{ symbol: 'PPP' }] } },
   } };
   const lists = buildSignalLists(bundle);
   assert.equal(lists.length, SIGNAL_LISTS.length);
@@ -100,6 +101,7 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
   assert.deepEqual(by['07. EMA-VCP Positional Strategy'], ['III', 'JJJ.NS']);
   assert.deepEqual(by['01. SMA Touch Score (US 3.0/1.5R, IN 75)'], ['KKK', 'LLL.NS']);
   assert.deepEqual(by['20. AUCTION FLOW PRO [Kelly carter]'], ['MMM', 'NNN.NS']);
+  assert.deepEqual(by['21. RS Swing Trading: EOD Checklist & Screeners'], ['OOO', 'PPP.NS']);
   assert.deepEqual(by['03. Revenue trend and price dip'], []);
   installLists(lists);
   const wl = () => watchlists.get().lists.find((l) => l.name === '02. Weinstein Stage-2 scanner (30-week MA bull market bottom)');
@@ -110,18 +112,19 @@ test('signal watchlists: symbols from every row shape, India tagged, deduped, re
   assert.deepEqual(wl().items, [{ symbol: 'BBB', flag: '#ff7a73' }, { symbol: 'ZZZ', flag: null }]);
 });
 
-test('signal catalog numbers Technical signals 01-20 and matches the automatic list names', async () => {
+test('signal catalog numbers Technical signals 01-21 and matches the automatic list names', async () => {
   const { TECH_TITLES } = await import('../assets/js/lib/signal-catalog.js');
   const { AUTO_LIST_NAMES } = await import('../assets/js/chart/store/auto-lists.js');
   const titles = [...TECH_TITLES.values()];
-  assert.equal(titles.length, 20);
+  assert.equal(titles.length, 21);
   titles.forEach((t, i) => assert.ok(t.startsWith(String(i + 1).padStart(2, '0') + '. '), t));
-  assert.equal(AUTO_LIST_NAMES.length, 22);
-  assert.deepEqual(AUTO_LIST_NAMES.slice(0, 20), titles);
+  assert.equal(AUTO_LIST_NAMES.length, 23);
+  assert.deepEqual(AUTO_LIST_NAMES.slice(0, 21), titles);
   assert.equal(AUTO_LIST_NAMES[0], '01. SMA Touch Score (US 3.0/1.5R, IN 75)');
   assert.equal(AUTO_LIST_NAMES[1], '02. Weinstein Stage-2 scanner (30-week MA bull market bottom)');
   assert.equal(AUTO_LIST_NAMES[19], '20. AUCTION FLOW PRO [Kelly carter]');
-  assert.deepEqual(AUTO_LIST_NAMES.slice(20), ['US top 500', 'India top 500']);
+  assert.equal(AUTO_LIST_NAMES[20], '21. RS Swing Trading: EOD Checklist & Screeners');
+  assert.deepEqual(AUTO_LIST_NAMES.slice(21), ['US top 500', 'India top 500']);
 });
 
 test('legacy signal list names are renamed in place, keeping symbols and flags', async () => {
@@ -131,6 +134,21 @@ test('legacy signal list names are renamed in place, keeping symbols and flags',
   const l = watchlists.get().lists.find((x) => x.id === 'x');
   assert.equal(l.name, '08. Master Support & Resistance Framework');
   assert.deepEqual(l.items, [{ symbol: 'AAA', flag: '#ff7a73' }, { symbol: 'BBB', flag: null }]);
+});
+
+test('RS Swing automatic list refreshes in place without duplicates and keeps flags', async () => {
+  const { installLists, watchlists } = await import('../assets/js/chart/store/library.js');
+  watchlists.set({ active: 'x', lists: [] });
+  const name = '21. RS Swing Trading: EOD Checklist & Screeners';
+  installLists([{ name, symbols: ['OOO', 'PPP'] }]);
+  const first = watchlists.get().lists.find((l) => l.name === name);
+  watchlists.set((w) => ({ ...w, lists: w.lists.map((l) => (l.id === first.id ? { ...l, items: l.items.map((it) => (it.symbol === 'OOO' ? { ...it, flag: '#ff7a73' } : it)) } : l)) }));
+  installLists([{ name, symbols: ['OOO', 'QQQ'] }]);
+  const lists = watchlists.get().lists;
+  assert.equal(lists.filter((l) => l.name === name).length, 1);
+  assert.equal(lists.length, 1);
+  assert.equal(lists[0].id, first.id);
+  assert.deepEqual(lists[0].items, [{ symbol: 'OOO', flag: '#ff7a73' }, { symbol: 'QQQ', flag: null }]);
 });
 
 test('previous 19-list sequence is renamed to the new order without collisions', async () => {

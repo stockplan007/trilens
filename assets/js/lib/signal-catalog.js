@@ -1,7 +1,7 @@
 // One ordered catalog for the signal sections and their matching watchlists, so the number and
 // the name are identical on the Technical page, the Fundamental page and in Watch Lists.
-// The Technical page shows these 20 in this order; the automatic lists use the same names,
-// plus US top 500 and India top 500 (22 lists in total).
+// The Technical page shows these 21 in this order; the automatic lists use the same names,
+// plus US top 500 and India top 500 (23 lists in total).
 
 export const TECH_SIGNALS = [
   { key: 'sma_touch', name: 'SMA Touch Score (US 3.0/1.5R, IN 75)' },
@@ -24,6 +24,7 @@ export const TECH_SIGNALS = [
   { key: 'accumulation', name: 'Accumulation bot' },
   { key: 'reversal', name: 'Reversal bot' },
   { key: 'auction_flow', name: 'AUCTION FLOW PRO [Kelly carter]' },
+  { key: 'rs_swing', name: 'RS Swing Trading: EOD Checklist & Screeners' },
 ];
 
 export const FUND_SIGNALS = [

@@ -171,6 +171,42 @@ class StockPrices(unittest.TestCase):
         self.assertEqual(by["RETEST"]["bars_held"], 1)
         self.assertEqual([r["symbol"] for r in got["India"]["records"]], ["AAA"])   # frontend adds .NS
 
+    def test_rs_swing_v2_screen_fresh_breakout_and_stale(self):
+        pd = _pd
+        idx = pd.bdate_range("2025-01-06", periods=300)
+        rows = []
+        for i in range(300):
+            cl = 50 + i * 0.2
+            rows.append([cl - 0.1, cl + 0.5, cl - 0.5, cl, 1_000_000])
+        rows[-1] = [110.0, 112.5, 109.0, 112.0, 3_000_000]
+        hit = pd.DataFrame(rows, columns=["Open", "High", "Low", "Close", "Volume"], index=idx)
+        calm = hit.copy()
+        calm.iloc[-1] = [109.5, 110.1, 109.0, 109.6, 1_000_000]
+        illiquid = hit.copy()
+        illiquid["Volume"] = 100.0
+        asof = idx[-1].strftime("%Y-%m-%d")
+        frames = {
+            "HIT": bt._ohlcv(hit, pd),
+            "CALM": bt._ohlcv(calm, pd),
+            "ILLIQUID": bt._ohlcv(illiquid, pd),
+            "STALE": bt._ohlcv(hit, pd).iloc[:-1],
+        }
+        prices = {"markets": {
+            "US": {"top": ["HIT", "CALM", "ILLIQUID", "STALE"], "frames": frames, "asof": asof},
+            "IN": {"top": ["AAA.NS"], "frames": {"AAA.NS": bt._ohlcv(hit, pd)}, "asof": asof},
+        }}
+        got = bt.build_rs_swing(prices)
+        self.assertEqual(sorted(got), ["India", "US"])
+        us = got["US"]
+        self.assertEqual((us["asof"], us["universe"], us["skipped"], us["fresh"], us["breakouts"]), (asof, 4, 1, 1, 1))
+        self.assertEqual([r["symbol"] for r in us["records"]], ["HIT", "CALM"])
+        by = {r["symbol"]: r for r in us["records"]}
+        self.assertEqual((by["HIT"]["signal"], by["HIT"]["fresh"], by["HIT"]["breakout"]), ("FRESH BREAKOUT", True, True))
+        self.assertAlmostEqual(by["HIT"]["pivot"], 110.1, places=6)
+        self.assertAlmostEqual(by["HIT"]["stop"], 112.0 * 0.92, places=6)
+        self.assertEqual((by["CALM"]["signal"], by["CALM"]["fresh"], by["CALM"]["breakout"]), ("SCREEN", False, False))
+        self.assertEqual([(r["symbol"], r["fresh"]) for r in got["India"]["records"]], [("AAA", True)])
+
     def test_encoding_roundtrip(self):
         f = bt._ohlcv(self.frame(8, base=123.45), _pd)
         e = bt.encode_prices("AAA", f)

@@ -97,6 +97,7 @@ const SIMPLE_SOURCES = [
   ['akshat', 'Akshat Shrivastava Hybrid', 'total_score'],
   ['tef', 'Master Stock Analysis & Trade Execution Framework', 'totalScore'],
   ['auction_flow', 'AUCTION FLOW PRO [Kelly carter]', null],
+  ['rs_swing', 'RS Swing Trading: EOD Checklist & Screeners', null],
 ];
 const STRATEGY_SOURCES = [
   ['msr', 'Master Support & Resistance Framework', 'total'],

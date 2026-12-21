@@ -16,7 +16,7 @@ export const TABS = [
 // Which sg.<key> sections each page's Signals tab shows. Strategies/Results/Automation/Library
 // are identical on every page - only the Signals tab is split, by the owner's own request.
 export const SCANNER_KEYS = new Set(['accumulation', 'reversal', 'revenue_dip', 'context', 'analog',
-  'basebreakout', 'weinstein', 'vcp', 'bbladder', 'mtf', 'msr', 'breakretest', 'pbmtf', 'dbe', 'dbpyramid', 'inversehs', 'ema_playbook', 'ema_vcp', 'sma_touch', 'auction_flow']);
+  'basebreakout', 'weinstein', 'vcp', 'bbladder', 'mtf', 'msr', 'breakretest', 'pbmtf', 'dbe', 'dbpyramid', 'inversehs', 'ema_playbook', 'ema_vcp', 'sma_touch', 'auction_flow', 'rs_swing']);
 export const FUNDAMENTAL_KEYS = new Set(['master_framework', 'alpha_framework', 'fundamental', 'akshat', 'tef', 'rachana_tps']);
 
 export async function renderPage(ctx, { title, sub, allow, page }) {
@@ -91,7 +91,7 @@ function sigHead(title, runAt, desc) {
 function signals(b, ctx, allow) {
   const root = h('div', { class: 'stack', style: { '--gap': '30px' } });
   const sg = b.signals || {};
-  // Numbering comes from the shared catalog: 01-20 on the Technical page, 01-06 on the
+  // Numbering comes from the shared catalog: 01-21 on the Technical page, 01-06 on the
   // Fundamental page, and the same numbered names in the automatic watchlists.
   const T = (key) => (allow.has('weinstein') ? TECH_TITLES : FUND_TITLES).get(key) || key;
   if (allow.has('sma_touch') && sg.sma_touch && Object.keys(sg.sma_touch).length) {
@@ -757,6 +757,40 @@ function signals(b, ctx, allow) {
     };
     root.append(h('section', null, ...sigHead(T('auction_flow'), null, 'Locked v3 long-only breakout + retest scan on daily completed bars: EMA21 > EMA50 > EMA200 and close > EMA200, prior 20-bar auction range (excluding the signal bar) with height >= 0.5 ATR14, ATR14 < 1.0x its 20-day average, breakout candle body >= 60% with close-location >= 0.75 and volume > 1.2x its 20-day average. Retest: within 10 bars touch the broken boundary and close back beyond it with a same-direction body >= 50% and CLV >= 0.5. Exit at TP2 (1.00 x range height) or the close of the 20th bar after entry; no stop-loss. Lists stocks whose trade is still open at the EOD scan date.'),
       Object.keys(sg.auction_flow).length > 1 ? segmented(Object.keys(sg.auction_flow).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
+      h('div', { style: { height: '10px' } }), box));
+    paint();
+  }
+  if (allow.has('rs_swing') && sg.rs_swing && Object.keys(sg.rs_swing).length) {
+    let cur = firstMarket(sg.rs_swing);
+    const box = h('div');
+    const paint = () => {
+      const r = sg.rs_swing[cur] || {};
+      const recs = r.records || [];
+      const info = h('div', { class: 'row wrap', style: { gap: '8px', marginBottom: '10px' } },
+        r.asof ? badge(`As of ${r.asof}`, 'outline') : null,
+        r.universe != null ? badge(`${recs.length} of ${r.universe} symbols`, 'outline') : null,
+        badge(`${r.fresh || 0} fresh breakout${(r.fresh || 0) === 1 ? '' : 's'}`, 'gain'));
+      if (!recs.length) { box.replaceChildren(info, h('div', { class: 'empty' }, 'No RS Swing screen passes today.')); return; }
+      const cols = [
+        { label: 'symbol', render: (row) => row.symbol },
+        { label: 'signal', render: (row) => badge(row.signal || 'SCREEN', row.fresh ? 'gain' : 'outline') },
+        { label: 'close', align: 'r', render: (row) => cell(row.close) },
+        { label: 'EMA50', align: 'r', render: (row) => cell(row.ema50) },
+        { label: 'SMA150', align: 'r', render: (row) => cell(row.sma150) },
+        { label: 'SMA200', align: 'r', render: (row) => cell(row.sma200) },
+        { label: 'SMA200 22d ago', align: 'r', render: (row) => cell(row.sma200_22d_ago) },
+        { label: '52w low / high', align: 'r', render: (row) => `${cell(row.low52w)} / ${cell(row.high52w)}` },
+        { label: '% above low', align: 'r', render: (row) => row.pct_above_low != null ? fmt.pct(row.pct_above_low, 1, false) : 'n/a' },
+        { label: '% below high', align: 'r', render: (row) => row.pct_below_high != null ? fmt.pct(row.pct_below_high, 1, false) : 'n/a' },
+        { label: 'vol / 20d SMA', align: 'r', render: (row) => row.vol_sma20 != null ? fmt.compact(row.vol_sma20) : 'n/a' },
+        { label: '20d pivot', align: 'r', render: (row) => cell(row.pivot) },
+        { label: 'vol / 50d SMA', align: 'r', render: (row) => row.vol_x_avg != null ? `${fmt.num(row.vol_x_avg, 2)}x` : 'n/a' },
+        { label: '-8% stop', align: 'r', render: (row) => cell(row.stop) },
+      ];
+      box.replaceChildren(info, dataTable(cols, recs, { compact: true }));
+    };
+    root.append(h('section', null, ...sigHead(T('rs_swing'), null, 'Locked v2 daily EOD checklist on completed bars: close > EMA50, SMA150 and SMA200; SMA200 today > SMA200 22 sessions ago; close >= 1.30x 252-day low and >= 0.75x 252-day high; US SMA20(volume) >= 500,000 and close > $10; India SMA20(volume) x close > INR 10 crore. Fresh breakout trigger: close > prior 20-bar pivot high, volume > 1.5x SMA50(volume), close in the upper half of the day\'s range, close <= 1.05x pivot. Exits: close < entry close x 0.92 (-8% close stop) or close < EMA50. Lists every stock passing the checklist on the latest completed bar; FRESH BREAKOUT rows also pass the breakout trigger and did not break out on the prior bar.'),
+      Object.keys(sg.rs_swing).length > 1 ? segmented(Object.keys(sg.rs_swing).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
   }

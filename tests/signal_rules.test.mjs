@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { RULES, runNative } from '../assets/js/lib/signal-rules/index.js';
+import { resolveInputs } from '../assets/js/lib/signal-rules/engine.js';
+import { rs_swing, rsSwingFeatures, rsSwingTrades } from '../assets/js/lib/signal-rules/rules6.js';
 import { TECH_SIGNALS, TECH_TITLES } from '../assets/js/lib/signal-catalog.js';
 import { BUILTINS } from '../assets/js/chart/indicators/builtins.js';
 
@@ -53,11 +55,11 @@ function rowsToBars(rows) {
   return bars;
 }
 
-test('20 native indicators exactly match the catalog order and names', () => {
-  assert.equal(TECH_SIGNALS.length, 20);
-  assert.equal(RULES.length, 20);
-  assert.equal(BUILTINS.length, 20);
-  for (let i = 0; i < 20; i++) {
+test('21 native indicators exactly match the catalog order and names', () => {
+  assert.equal(TECH_SIGNALS.length, 21);
+  assert.equal(RULES.length, 21);
+  assert.equal(BUILTINS.length, 21);
+  for (let i = 0; i < 21; i++) {
     const key = TECH_SIGNALS[i].key;
     assert.equal(RULES[i].id, key);
     assert.equal(RULES[i].name, TECH_TITLES.get(key));
@@ -171,13 +173,13 @@ test('multi-seed synthetic parity coverage yields chart entry/exit/target eviden
       if (hasEntry && hasExitOrTarget) tested.push(rule.id);
     }
   }
-  // All 20 rules are executable; synthetic coverage is deterministic for the market patterns
+  // All 21 rules are executable; synthetic coverage is deterministic for the market patterns
   // that expose entry/exit/target combinations. VCP and Analog have focused fixtures below.
   for (const rule of RULES) {
     const res = runNative(rule.id, makeBars(900, 1234), {});
     assert.equal(res.ok, true, rule.name);
   }
-  assert.ok(tested.length >= 15, `only ${tested.length}/20 rules produced synthetic entry+exit/target coverage: ${tested.join(', ')}`);
+  assert.ok(tested.length >= 15, `only ${tested.length}/21 rules produced synthetic entry+exit/target coverage: ${tested.join(', ')}`);
 });
 
 function auctionRows(exitAtTp2) {
@@ -246,6 +248,107 @@ test('Auction Flow v3 plots entry/exit markers, target levels and matches its ca
       assert.ok(seriesNear(res.plots[k].values.slice(0, n), partial.plots[k].values, 1e-7), `plot ${k} changed at ${n}`);
     }
   }
+});
+
+function rsSwingRows(exitMode) {
+  const rows = [];
+  const start = Date.UTC(2023, 0, 2) / 1000, day = 86400;
+  for (let i = 0; i < 320; i++) {
+    const cl = 50 + i * 0.2;
+    rows.push({ time: start + i * day, open: cl - 0.1, high: cl + 0.5, low: cl - 0.5, close: cl, volume: 1_000_000 });
+  }
+  rows[300] = { time: start + 300 * day, open: 110, high: 112.5, low: 109, close: 112, volume: 3_000_000 };
+  for (let i = 301; i < 320; i++) {
+    if (i === 305) {
+      const cl = exitMode === 'stop' ? 90 : 104;
+      rows[i] = { time: start + i * day, open: 113, high: 113.2, low: cl - 0.5, close: cl, volume: 2_000_000 };
+    } else {
+      const cl = 112 + (i - 300) * 0.3;
+      rows[i] = { time: start + i * day, open: cl - 0.1, high: cl + 0.5, low: cl - 0.5, close: cl, volume: 1_000_000 };
+    }
+  }
+  return rows;
+}
+
+test('RS Swing v2 plots screen/breakout plots, fresh entry and -8% / EMA50 exits causally', () => {
+  const bars = rowsToBars(rsSwingRows('stop'));
+  const res = runNative('rs_swing', bars, {});
+  assert.equal(res.ok, true, JSON.stringify(res.diagnostics));
+  assert.equal(res.meta.title, '21. RS Swing Trading: EOD Checklist & Screeners');
+  const names = res.plots.map((p) => p.title);
+  for (const title of ['EMA 50', 'SMA 150', 'SMA 200', '20-bar pivot high', '252-bar low', '252-bar high']) {
+    assert.ok(names.includes(title), title);
+  }
+  assert.ok(res.subPlots.some((p) => p.title === 'Liquidity volume SMA 20'));
+  assert.ok(res.subPlots.some((p) => p.title === 'Breakout volume SMA 50'));
+  const marks = markerList(res);
+  const entry = marks.find((m) => m.title === 'Entry');
+  assert.equal(entry.i, 300);
+  assert.equal(entry.text, 'Fresh Breakout Entry 112.00');
+  const stopExit = marks.find((m) => m.title === 'Exit / Stop-loss');
+  assert.equal(stopExit.i, 305);
+  assert.equal(stopExit.text, 'Exit -8% stop 90.00');
+
+  const ema = runNative('rs_swing', rowsToBars(rsSwingRows('ema50')), {});
+  assert.equal(ema.ok, true);
+  const emaExit = markerList(ema).find((m) => m.title === 'Exit / Stop-loss');
+  assert.equal(emaExit.i, 305);
+  assert.match(emaExit.text, /^Exit EMA50 104\.00$/);
+
+  const fullMarks = markerList(res);
+  for (const n of [280, 300, 301, 305, 306]) {
+    const partial = runNative('rs_swing', prefix(bars, n), {});
+    assert.equal(partial.ok, true);
+    assert.deepEqual(markerList(partial), fullMarks.filter((m) => m.i < n), `markers changed by truncation at ${n}`);
+    for (let k = 0; k < res.plots.length; k++) {
+      assert.ok(seriesNear(res.plots[k].values.slice(0, n), partial.plots[k].values, 1e-7), `plot ${k} changed at ${n}`);
+    }
+  }
+});
+
+test('RS Swing fresh needs a prior bar without raw breakout even when that bar failed the screen', () => {
+  const start = Date.UTC(2025, 0, 1) / 1000, day = 86400;
+  const rows = [];
+  for (let i = 0; i < 304; i++) {
+    const cl = 50 + i * 0.2;
+    const volume = i >= 280 ? 100_000 : 1_000_000;
+    rows.push({ time: start + i * day, open: cl - 0.1, high: cl + 0.5, low: cl - 0.5, close: cl, volume });
+  }
+  // 299: raw breakout geometry passes, but 20-day average volume is 155k -> screen fails.
+  rows[299] = { time: start + 299 * day, open: 110.5, high: 112.5, low: 109.0, close: 112.0, volume: 1_200_000 };
+  // 300: screen + geometry pass, but 299 was a raw breakout bar, so not fresh.
+  rows[300] = { time: start + 300 * day, open: 112.5, high: 114.0, low: 112.0, close: 113.5, volume: 7_000_000 };
+  // 301: geometry passes again; 300 was also a raw breakout bar, so not fresh.
+  rows[301] = { time: start + 301 * day, open: 113.5, high: 115.5, low: 114.0, close: 115.0, volume: 8_000_000 };
+  // 302: inside the prior 20-bar high -> resets the raw breakout flag.
+  rows[302] = { time: start + 302 * day, open: 115.0, high: 115.6, low: 114.0, close: 114.5, volume: 8_000_000 };
+  // 303: fresh breakout above the 20-bar high (115.5).
+  rows[303] = { time: start + 303 * day, open: 114.8, high: 116.5, low: 114.5, close: 116.0, volume: 9_000_000 };
+
+  const bars = rowsToBars(rows);
+  const inp = resolveInputs(rs_swing, {}).values;
+  const f = rsSwingFeatures(bars, inp);
+  assert.equal(f.n, 304);
+  assert.equal(f.screen[299], 0);
+  assert.equal(f.breakout[299], 0);
+  assert.equal(f.screen[300], 1);
+  assert.equal(f.fresh[300], 0);
+  assert.equal(f.fresh[301], 0);
+  assert.equal(f.fresh[302], 0);
+  assert.equal(f.fresh[303], 1);
+  const freshIdx = [];
+  for (let i = 0; i < f.n; i++) if (f.fresh[i]) freshIdx.push(i);
+  assert.deepEqual(freshIdx, [303]);
+  const sim = rsSwingTrades(bars, f, inp);
+  assert.equal(sim.trades.length, 0);
+  assert.equal(sim.active.entryIdx, 303);
+  assert.ok(Math.abs(sim.active.stop - 116.0 * 0.92) < 1e-9);
+
+  // India liquidity rule uses turnover (SMA20 volume x close > INR 10 crore), not US volume/price.
+  const inBars = rowsToBars(rows.map((r) => ({ ...r, close: r.close * 10, open: r.open * 10, high: r.high * 10, low: r.low * 10 })));
+  const inFeat = rsSwingFeatures(inBars, resolveInputs(rs_swing, { market: 'India' }).values);
+  assert.equal(inFeat.screen[299], 1);
+  assert.equal(inFeat.fresh[299], 1);
 });
 
 test('entry, exit and target arrays always match alert condition titles', () => {

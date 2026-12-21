@@ -1067,6 +1067,130 @@ def build_auction_flow(prices: dict, params: dict | None = None) -> dict:
     return out
 
 
+# ------------------------------------------------------------------ signals: RS Swing Trading (daily, v2 locked)
+# Locked Step 5 logic: active trend/strength/liquidity screen with a fresh 20-day breakout
+# trigger. The watchlist lists every screen pass at the latest completed bar, with fresh
+# breakout entries marked; exits are close below EMA50 or close below entry x 0.92. Computed
+# from the same joined end-of-day prices the chart publishes, so the automatic watchlist and
+# the native chart indicator evaluate identical bars.
+RS_SWING_PARAMS = {
+    "ema_len": 50, "sma_short": 150, "sma_long": 200, "sma_rise_lb": 22,
+    "low_mult": 1.30, "high_mult": 0.75, "range_lookback": 252,
+    "pivot_lookback": 20, "vol_mult": 1.5, "vol_len": 50,
+    "liq_len": 20,
+    "us_min_vol": 500_000.0, "us_min_close": 10.0, "in_min_turnover": 1e8,
+    "stop_pct": 0.08,
+}
+RS_SWING_MARKETS = {"US": "US", "IN": "India"}
+RS_SWING_HISTORY = 252
+
+
+def _rs_swing_latest(f, mk: str, p: dict) -> dict | None:
+    """Latest-bar screen/trigger fields for one price frame, or None when the screen fails."""
+    c = f["c"].astype(float)
+    h = f["h"].astype(float)
+    l = f["l"].astype(float)
+    v = f["v"].astype(float)
+    if len(c) < p["range_lookback"]:
+        return None
+    ema50 = c.ewm(span=p["ema_len"], adjust=False, min_periods=p["ema_len"]).mean()
+    s150 = c.rolling(p["sma_short"], min_periods=p["sma_short"]).mean()
+    s200 = c.rolling(p["sma_long"], min_periods=p["sma_long"]).mean()
+    s200_prev = s200.shift(p["sma_rise_lb"])
+    hi = h.rolling(p["range_lookback"], min_periods=p["range_lookback"]).max()
+    lo = l.rolling(p["range_lookback"], min_periods=p["range_lookback"]).min()
+    vol_liq = v.rolling(p["liq_len"], min_periods=p["liq_len"]).mean()
+    v50 = v.rolling(p["vol_len"], min_periods=p["vol_len"]).mean()
+    pivot = h.rolling(p["pivot_lookback"], min_periods=p["pivot_lookback"]).max().shift(1)
+    if mk == "US":
+        liq = (vol_liq >= p["us_min_vol"]) & (c > p["us_min_close"])
+    else:
+        liq = vol_liq * c > p["in_min_turnover"]
+    screen = (
+        (c > ema50) & (c > s150) & (c > s200) & (s200 > s200_prev)
+        & (c >= p["low_mult"] * lo) & (c >= p["high_mult"] * hi) & liq
+    )
+    brk = (
+        (c > pivot) & (v > p["vol_mult"] * v50)
+        & (c >= l + 0.5 * (h - l)) & (c <= 1.05 * pivot)
+        & pivot.notna() & v50.notna()
+    )
+    prev_brk = brk.shift(1, fill_value=False)
+    fresh = screen & brk & ~prev_brk
+    if not bool(screen.iloc[-1]):
+        return None
+    is_fresh = bool(fresh.iloc[-1])
+    is_brk = bool(brk.iloc[-1])
+    cl = float(c.iloc[-1])
+    ema_last = float(ema50.iloc[-1])
+    s150_last = float(s150.iloc[-1])
+    s200_last = float(s200.iloc[-1])
+    s200_prev_last = float(s200_prev.iloc[-1])
+    lo_last = float(lo.iloc[-1])
+    hi_last = float(hi.iloc[-1])
+    vol_liq_last = float(vol_liq.iloc[-1])
+    v_last = float(v.iloc[-1])
+    pivot_last = float(pivot.iloc[-1])
+    v50_last = float(v50.iloc[-1])
+    return {
+        "date": f.index[-1].strftime("%Y-%m-%d"),
+        "close": num(cl),
+        "ema50": num(ema_last),
+        "sma150": num(s150_last),
+        "sma200": num(s200_last),
+        "sma200_22d_ago": num(s200_prev_last),
+        "sma200_rising": bool(s200_last > s200_prev_last),
+        "low52w": num(lo_last),
+        "high52w": num(hi_last),
+        "pct_above_low": num((cl / lo_last - 1.0) * 100.0) if lo_last else None,
+        "pct_below_high": num((1.0 - cl / hi_last) * 100.0) if hi_last else None,
+        "vol_sma20": num(vol_liq_last),
+        "volume": num(v_last),
+        "pivot": num(pivot_last),
+        "vol_sma50": num(v50_last),
+        "vol_x_avg": num(v_last / v50_last) if v50_last else None,
+        "breakout": is_brk,
+        "fresh": is_fresh,
+        "signal": "FRESH BREAKOUT" if is_fresh else ("BREAKOUT" if is_brk else "SCREEN"),
+        "stop": num(cl * (1.0 - p["stop_pct"])),
+    }
+
+
+def build_rs_swing(prices: dict, params: dict | None = None) -> dict:
+    """RS Swing Trading: EOD Checklist & Screeners signals for both markets, using the
+    top-500 chart price frames. Lists every screen pass at the latest completed bar (fresh
+    breakouts first) so library.js builds the automatic watchlist "21. RS Swing Trading:
+    EOD Checklist & Screeners" from the same bundle."""
+    p = dict(RS_SWING_PARAMS if params is None else {**RS_SWING_PARAMS, **params})
+    out = {}
+    for mk, m in (prices.get("markets") or {}).items():
+        if mk not in RS_SWING_MARKETS:
+            continue
+        frames = m.get("frames") or {}
+        top = m.get("top") or list(frames)
+        asof = m.get("asof")
+        recs, skipped = [], 0
+        for sym in top:
+            f = frames.get(sym)
+            if f is None or len(f) < RS_SWING_HISTORY or (asof and f.index[-1].strftime("%Y-%m-%d") != asof):
+                skipped += 1
+                continue
+            row = _rs_swing_latest(f, mk, p)
+            if row is None:
+                continue
+            row["symbol"] = re.sub(r"\.(NS|BO)$", "", sym) if mk == "IN" else sym
+            recs.append(row)
+        recs.sort(key=lambda r: (not r["fresh"], not r["breakout"], r["symbol"]))
+        out[RS_SWING_MARKETS[mk]] = {
+            "records": recs, "asof": asof, "universe": len(top), "skipped": skipped,
+            "fresh": sum(1 for r in recs if r["fresh"]),
+            "breakouts": sum(1 for r in recs if r["breakout"]),
+            "params": p,
+            "rules": "v2 locked: trend/strength/liquidity screen + fresh 20-bar breakout; exits on close < EMA50 or -8% close stop",
+        }
+    return out
+
+
 # ------------------------------------------------------------------ signals: MTF Trend Strategy (Monthly->Weekly->Daily)
 MTF_ROW_COLS = ["symbol", "close", "atr14", "stop_B", "target_B", "risk_B_pct", "stop_A", "target_A", "risk_A_pct"]
 
@@ -2143,6 +2267,12 @@ def main(argv=None) -> int:
             print("  Auction Flow Pro  " + ", ".join(
                 f"{mk}: {len(v['records'])} open signal(s) from {v['universe']} ({v['skipped']} skipped)"
                 for mk, v in flow.items()))
+        rs = build_rs_swing(prices)
+        if rs:
+            signals["rs_swing"] = rs
+            print("  RS Swing          " + ", ".join(
+                f"{mk}: {len(v['records'])} screen pass(es), {v['fresh']} fresh breakout(s) from {v['universe']} ({v['skipped']} skipped)"
+                for mk, v in rs.items()))
 
     bundle = {
         "v": 1, "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

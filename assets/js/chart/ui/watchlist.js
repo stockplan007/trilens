@@ -25,7 +25,7 @@ export function createWatchlist(o) {
   const el = h('aside', { class: 'wl', 'aria-label': 'Watchlist' },
     h('div', { class: 'wl-head' },
       listSel,
-      menuBtn('⚡', 'Build the 22 watchlists: 20 Technical signals, US top 500, India top 500 (needs your Technical password; automatic once it is remembered)', () => fromSignals()),
+      menuBtn('⚡', 'Build the 23 watchlists: 21 Technical signals, US top 500, India top 500 (needs your Technical password; automatic once it is remembered)', () => fromSignals()),
       menuBtn('+', 'New list', async () => { const n = await promptDialog('New watchlist', 'Name', 'My list'); if (n) addList(n); }),
       menuBtn('✎', 'Rename this list', async () => { const l = activeList(); const n = await promptDialog('Rename watchlist', 'Name', l.name); if (n) renameList(l.id, n); }),
       menuBtn('🗑', 'Delete this list', () => { const l = activeList(); if (window.confirm(`Delete the list "${l.name}"?`)) deleteList(l.id); }),
@@ -95,7 +95,7 @@ export function createWatchlist(o) {
   const status = h('p', { class: 'tiny muted wl-status' });
   el.querySelector('.wl-foot').prepend(status);
 
-  // The 22 automatic lists (20 signals, US / India top 500), built here from your unlocked data.
+  // The 23 automatic lists (21 signals, US / India top 500), built here from your unlocked data.
   async function fromSignals(auto = false) {
     if (!auto) status.textContent = 'Opening your signal data…';
     const r = await refreshAutoLists(auto);

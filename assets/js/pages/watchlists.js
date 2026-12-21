@@ -15,9 +15,9 @@ export async function render(ctx) {
   ctx.setTitle('Watch Lists');
 
   const root = h('div');
-  root.append(pageHead('Watch Lists', 'The 22 automatic lists built from your Technical signals and stock prices.'));
+  root.append(pageHead('Watch Lists', 'The 23 automatic lists built from your Technical signals and stock prices.'));
 
-  // ---------------------------------------------------------------- the 22 automatic lists
+  // ---------------------------------------------------------------- the 23 automatic lists
   const autoBox = h('section', { style: { marginTop: '14px' } });
   const exportMsg = h('p', { class: 'tiny muted', role: 'status', style: { margin: '8px 0' } });
   let autoCur = store.get('wlAutoCur', AUTO_LIST_NAMES[0]);
@@ -32,7 +32,7 @@ export async function render(ctx) {
 
   async function paintAuto(manual = false) {
     const head = (...actions) => h('div', { class: 'row between wrap', style: { gap: '10px' } },
-      h('h2', { style: { margin: 0 } }, 'Signal & market lists (22)'),
+      h('h2', { style: { margin: 0 } }, 'Signal & market lists (23)'),
       actions.some(Boolean) ? h('div', { class: 'row wrap', style: { gap: '8px' } }, actions.filter(Boolean)) : null);
     autoBox.replaceChildren(head(), h('p', { class: 'muted small' }, 'Opening your signal data...'));
     const r = await refreshAutoLists(!manual);
@@ -40,8 +40,8 @@ export async function render(ctx) {
     if (r.state === 'locked') {
       pageItems = [];
       autoBox.replaceChildren(head(),
-        h('p', { class: 'soft small' }, 'These 22 lists are built from your encrypted Technical data: one per signal (20), US top 500 and India top 500. Enter your Technical password once; with "Remember on this device" ticked they then refresh by themselves.'),
-        lockScreen(r.env, () => paintAuto(true), { title: 'Unlock your 22 watchlists', text: 'Same password as the Technical page. It is checked on your device only.' }));
+        h('p', { class: 'soft small' }, 'These 23 lists are built from your encrypted Technical data: one per signal (21), US top 500 and India top 500. Enter your Technical password once; with "Remember on this device" ticked they then refresh by themselves.'),
+        lockScreen(r.env, () => paintAuto(true), { title: 'Unlock your 23 watchlists', text: 'Same password as the Technical page. It is checked on your device only.' }));
       return;
     }
     const all = chartLists.get().lists;
@@ -49,13 +49,13 @@ export async function render(ctx) {
     if (!lists.some((l) => l.name === autoCur)) autoCur = lists[0].name;
     const current = lists.find((l) => l.name === autoCur);
     pageItems = current.items;
-    const refresh = h('button', { class: 'btn', type: 'button', title: 'Rebuild the 22 lists from your latest published data', onClick: () => paintAuto(true) }, 'Refresh');
+    const refresh = h('button', { class: 'btn', type: 'button', title: 'Rebuild the 23 lists from your latest published data', onClick: () => paintAuto(true) }, 'Refresh');
     const exportBtn = h('button', { class: 'btn', type: 'button', title: 'Download one TradingView import file per automatic list, using the same list names', onClick: () => {
       try {
         const count = downloadTradingViewZip(lists);
         exportMsg.textContent = `Downloaded ${count} files named after these lists. Rename existing TradingView lists to match if needed, then import or replace each one there; this is not an automatic sync.`;
       } catch (e) { exportMsg.textContent = 'Could not export the watch lists: ' + e.message; }
-    } }, 'Export 22 for TradingView');
+    } }, 'Export 23 for TradingView');
     const focus = focusSymbol();
     const next = stepList(current.items, 1);
     const nextBtn = next
