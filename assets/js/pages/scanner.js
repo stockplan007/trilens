@@ -15,8 +15,7 @@ export const TABS = [
 
 // Which sg.<key> sections each page's Signals tab shows. Strategies/Results/Automation/Library
 // are identical on every page - only the Signals tab is split, by the owner's own request.
-export const SCANNER_KEYS = new Set(['accumulation', 'reversal', 'revenue_dip', 'context', 'analog',
-  'basebreakout', 'weinstein', 'vcp', 'bbladder', 'mtf', 'msr', 'breakretest', 'pbmtf', 'dbe', 'dbpyramid', 'inversehs', 'ema_playbook', 'ema_vcp', 'sma_touch', 'auction_flow', 'rs_swing', 'bull_reversal']);
+export const SCANNER_KEYS = new Set(['revenue_dip', 'context', 'analog', 'basebreakout', 'weinstein', 'vcp', 'bbladder', 'mtf', 'msr', 'breakretest', 'pbmtf', 'dbe', 'dbpyramid', 'inversehs', 'ema_playbook', 'ema_vcp', 'sma_touch', 'auction_flow', 'rs_swing', 'bull_reversal']);
 export const FUNDAMENTAL_KEYS = new Set(['master_framework', 'alpha_framework', 'fundamental', 'akshat', 'tef', 'rachana_tps']);
 
 export async function renderPage(ctx, { title, sub, allow, page }) {
@@ -671,7 +670,7 @@ function signals(b, ctx, allow) {
       h('div', { style: { height: '10px' } }), box));
     paint();
   }
-  const acc = allow.has('accumulation') ? (sg.accumulation || {}) : {};
+  const acc = false;
   const accMks = ['US', 'IN'].filter((k) => acc[k]);
   if (accMks.length) {
     let cur = accMks.find((k) => hasRows(acc[k])) || accMks[0];
@@ -683,7 +682,7 @@ function signals(b, ctx, allow) {
       h('div', { style: { height: '10px' } }), box));
     paint();
   }
-  if (allow.has('reversal') && sg.reversal && Object.keys(sg.reversal).length) {
+  // reversal section removed by user deletion; nothing to render.
     let cur = firstMarket(sg.reversal);
     const box = h('div');
     const paint = () => {
