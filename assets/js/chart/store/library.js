@@ -90,6 +90,9 @@ export function deleteList(id) {
 export function selectList(id) { watchlists.set((w) => ({ ...w, active: id })); }
 export function addToList(id, symbol) { patchList(id, (l) => (l.items.some((x) => x.symbol === symbol) ? l : { ...l, items: [...l.items, { symbol, flag: null }] })); }
 export function removeFromList(id, symbol) { patchList(id, (l) => ({ ...l, items: l.items.filter((x) => x.symbol !== symbol) })); }
+export function clearSignalRow(listId, key) {
+  patchList(listId, (l) => ({ ...l, items: [] }));
+}
 /** Cycle an item's colour flag: none -> each flag -> none. */
 export function cycleFlag(id, symbol) {
   patchList(id, (l) => ({ ...l, items: l.items.map((x) => {
@@ -241,7 +244,9 @@ export const defaultStyle = (type) => drawStyles.get().defaults[type] || null;
 // symbols never pass through the public repository. One list per Technical signal, in the
 // Signals tab's order, with exactly the same numbered names. India symbols get ".NS" so the
 // two markets stay apart.
-export const SIGNAL_LISTS = TECH_SIGNALS.map(({ key }) => [key, TECH_TITLES.get(key)]);
+export const SIGNAL_LISTS = TECH_SIGNALS
+  .filter(({ key }) => !(key === 'accumulation' || key === 'reversal'))
+  .map(({ key }) => [key, TECH_TITLES.get(key)]);
 const isIndia = (k) => /^(in|ind|india|nse|bse)$/i.test(String(k));
 
 /** Every symbol/ticker field under one signal's data, India tagged by its market key. */
