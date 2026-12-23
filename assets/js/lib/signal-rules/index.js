@@ -1,6 +1,6 @@
 // Watchlist indicators: one built-in indicator per Technical watchlist, named identically to
 // the watchlist (numbered from the shared signal catalog), all driven by the rule definitions
-// in rules1..rules6. The chart, the indicator picker, saved alerts and the parity tests all read
+// in rules1..rules7. The chart, the indicator picker, saved alerts and the parity tests all read
 // this registry, so the indicator and the watchlist can never drift apart in name or order.
 
 import { TECH_SIGNALS, TECH_TITLES } from '../signal-catalog.js';
@@ -11,15 +11,16 @@ import * as r3 from './rules3.js';
 import * as r4 from './rules4.js';
 import * as r5 from './rules5.js';
 import * as r6 from './rules6.js';
+import * as r7 from './rules7.js';
 
 const byId = {};
-for (const group of [r1, r2, r3, r4, r5, r6]) {
+for (const group of [r1, r2, r3, r4, r5, r6, r7]) {
   for (const [key, rule] of Object.entries(group)) {
     if (rule && typeof rule === 'object' && rule.id === key && typeof rule.compute === 'function') byId[key] = rule;
   }
 }
 
-/** The 21 watchlist rules, in the shared catalog's order, named exactly like TECH_TITLES. */
+/** The 22 watchlist rules, in the shared catalog's order, named exactly like TECH_TITLES. */
 export const RULES = TECH_SIGNALS.map(({ key }) => {
   const rule = byId[key];
   if (!rule) throw new Error(`Missing signal rule: ${key}`);

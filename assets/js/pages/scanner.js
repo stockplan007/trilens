@@ -16,7 +16,7 @@ export const TABS = [
 // Which sg.<key> sections each page's Signals tab shows. Strategies/Results/Automation/Library
 // are identical on every page - only the Signals tab is split, by the owner's own request.
 export const SCANNER_KEYS = new Set(['accumulation', 'reversal', 'revenue_dip', 'context', 'analog',
-  'basebreakout', 'weinstein', 'vcp', 'bbladder', 'mtf', 'msr', 'breakretest', 'pbmtf', 'dbe', 'dbpyramid', 'inversehs', 'ema_playbook', 'ema_vcp', 'sma_touch', 'auction_flow', 'rs_swing']);
+  'basebreakout', 'weinstein', 'vcp', 'bbladder', 'mtf', 'msr', 'breakretest', 'pbmtf', 'dbe', 'dbpyramid', 'inversehs', 'ema_playbook', 'ema_vcp', 'sma_touch', 'auction_flow', 'rs_swing', 'bull_reversal']);
 export const FUNDAMENTAL_KEYS = new Set(['master_framework', 'alpha_framework', 'fundamental', 'akshat', 'tef', 'rachana_tps']);
 
 export async function renderPage(ctx, { title, sub, allow, page }) {
@@ -791,6 +791,38 @@ function signals(b, ctx, allow) {
     };
     root.append(h('section', null, ...sigHead(T('rs_swing'), null, 'Locked v2 daily EOD checklist on completed bars: close > EMA50, SMA150 and SMA200; SMA200 today > SMA200 22 sessions ago; close >= 1.30x 252-day low and >= 0.75x 252-day high; US SMA20(volume) >= 500,000 and close > $10; India SMA20(volume) x close > INR 10 crore. Fresh breakout trigger: close > prior 20-bar pivot high, volume > 1.5x SMA50(volume), close in the upper half of the day\'s range, close <= 1.05x pivot. Exits: close < entry close x 0.92 (-8% close stop) or close < EMA50. Lists every stock passing the checklist on the latest completed bar; FRESH BREAKOUT rows also pass the breakout trigger and did not break out on the prior bar.'),
       Object.keys(sg.rs_swing).length > 1 ? segmented(Object.keys(sg.rs_swing).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
+      h('div', { style: { height: '10px' } }), box));
+    paint();
+  }
+  if (allow.has('bull_reversal') && sg.bull_reversal && Object.keys(sg.bull_reversal).length) {
+    let cur = firstMarket(sg.bull_reversal);
+    const box = h('div');
+    const paint = () => {
+      const r = sg.bull_reversal[cur] || {};
+      const recs = r.records || [];
+      const info = h('div', { class: 'row wrap', style: { gap: '8px', marginBottom: '10px' } },
+        r.asof ? badge(`As of ${r.asof}`, 'outline') : null,
+        r.universe != null ? badge(`${recs.length} of ${r.universe} symbols`, 'outline') : null,
+        badge(`${r.fresh || 0} fresh breakout${(r.fresh || 0) === 1 ? '' : 's'}`, 'gain'),
+        badge(`${r.awaiting || 0} retest watch`, 'outline'));
+      if (!recs.length) { box.replaceChildren(info, h('div', { class: 'empty' }, 'No bullish reversal setup is active today.')); return; }
+      const cols = [
+        { label: 'symbol', render: (row) => row.symbol },
+        { label: 'signal', render: (row) => badge(row.signal || 'SETUP', row.fresh ? 'gain' : 'outline') },
+        { label: 'close', align: 'r', render: (row) => cell(row.close) },
+        { label: 'EMA20', align: 'r', render: (row) => cell(row.ema20) },
+        { label: 'BOS level', align: 'r', render: (row) => cell(row.bos_level) },
+        { label: 'HL', align: 'r', render: (row) => cell(row.hl_low) },
+        { label: 'sweep low', align: 'r', render: (row) => cell(row.sweep_low) },
+        { label: 'ATR14', align: 'r', render: (row) => cell(row.atr14) },
+        { label: 'stop', align: 'r', render: (row) => cell(row.stop) },
+        { label: 'TP1 120d high', align: 'r', render: (row) => cell(row.tp1) },
+        { label: 'R:R now', align: 'r', render: (row) => row.rr_now != null ? fmt.num(row.rr_now, 2) : 'n/a' },
+      ];
+      box.replaceChildren(info, dataTable(cols, recs, { compact: true }));
+    };
+    root.append(h('section', null, ...sigHead(T('bull_reversal'), null, 'Locked v3 long-only reversal on completed bars: downtrend context into the last swing-low demand zone (age <= 120 bars), liquidity sweep below the zone with a rejection wick and close back above it, a higher low after the sweep, then a BOS close above the last lower high with a full-body candle. Entry at the BOS close (aggressive variant chosen in Step 4). Stop below the HL (or sweep low) minus 0.5 ATR14; TP1 = prior 120-bar high; at TP1 move the stop to breakeven and trail under EMA20. Entry requires close > EMA20 with EMA20 rising and R:R >= 2 to TP1. Lists fresh breakout entries and BOS-complete setups waiting for a retest.'),
+      Object.keys(sg.bull_reversal).length > 1 ? segmented(Object.keys(sg.bull_reversal).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
       h('div', { style: { height: '10px' } }), box));
     paint();
   }

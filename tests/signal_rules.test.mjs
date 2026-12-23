@@ -55,11 +55,11 @@ function rowsToBars(rows) {
   return bars;
 }
 
-test('21 native indicators exactly match the catalog order and names', () => {
-  assert.equal(TECH_SIGNALS.length, 21);
-  assert.equal(RULES.length, 21);
-  assert.equal(BUILTINS.length, 21);
-  for (let i = 0; i < 21; i++) {
+test('22 native indicators exactly match the catalog order and names', () => {
+  assert.equal(TECH_SIGNALS.length, 22);
+  assert.equal(RULES.length, 22);
+  assert.equal(BUILTINS.length, 22);
+  for (let i = 0; i < 22; i++) {
     const key = TECH_SIGNALS[i].key;
     assert.equal(RULES[i].id, key);
     assert.equal(RULES[i].name, TECH_TITLES.get(key));
@@ -173,13 +173,13 @@ test('multi-seed synthetic parity coverage yields chart entry/exit/target eviden
       if (hasEntry && hasExitOrTarget) tested.push(rule.id);
     }
   }
-  // All 21 rules are executable; synthetic coverage is deterministic for the market patterns
+  // All 22 rules are executable; synthetic coverage is deterministic for the market patterns
   // that expose entry/exit/target combinations. VCP and Analog have focused fixtures below.
   for (const rule of RULES) {
     const res = runNative(rule.id, makeBars(900, 1234), {});
     assert.equal(res.ok, true, rule.name);
   }
-  assert.ok(tested.length >= 15, `only ${tested.length}/21 rules produced synthetic entry+exit/target coverage: ${tested.join(', ')}`);
+  assert.ok(tested.length >= 15, `only ${tested.length}/22 rules produced synthetic entry+exit/target coverage: ${tested.join(', ')}`);
 });
 
 function auctionRows(exitAtTp2) {
@@ -349,6 +349,59 @@ test('RS Swing fresh needs a prior bar without raw breakout even when that bar f
   const inFeat = rsSwingFeatures(inBars, resolveInputs(rs_swing, { market: 'India' }).values);
   assert.equal(inFeat.screen[299], 1);
   assert.equal(inFeat.fresh[299], 1);
+});
+
+function bullRevRows(extra) {
+  const start = Date.UTC(2022, 0, 3) / 1000, day = 86400;
+  const anchors = [[0, 100], [150, 108], [180, 109], [200, 110], [215, 130], [230, 120],
+    [245, 127], [260, 112], [269, 113.8], [270, 114], [282, 111.5], [294, 126.7], [295, 128], ...extra];
+  const last = anchors[anchors.length - 1][0];
+  const cl = new Float64Array(last + 1);
+  for (let z = 0; z < anchors.length - 1; z++) {
+    const [i0, p0] = anchors[z], [i1, p1] = anchors[z + 1];
+    for (let i = i0; i <= i1; i++) cl[i] = p0 + (p1 - p0) * (i - i0) / (i1 - i0);
+  }
+  const rows = [];
+  for (let i = 0; i <= last; i++) {
+    rows.push({ time: start + i * day, open: i ? cl[i - 1] : cl[i] - 0.1, high: cl[i] + 0.4, low: cl[i] - 0.4, close: cl[i], volume: 1_000_000 });
+  }
+  rows[180].high = 250;   // old major high inside the 120-bar TP1 window
+  rows[270].low = 109.5;  // sweep below the 112 demand zone
+  rows[295] = { ...rows[295], open: 125, high: 128.5, low: 124.8, close: 128 };  // BOS candle
+  return rows;
+}
+
+test('Bullish Reversal v3 plots EMA20/target/ATR, breakout entry and stop / EMA20 exits causally', () => {
+  const bars = rowsToBars(bullRevRows([[305, 260], [315, 118]]));
+  const res = runNative('bull_reversal', bars, {});
+  assert.equal(res.ok, true, JSON.stringify(res.diagnostics));
+  assert.equal(res.meta.title, '22. Bullish Reversal (Sweep, HL, BOS, Retest)');
+  const names = res.plots.map((p) => p.title);
+  for (const title of ['EMA 20', '120-bar high (TP1)']) assert.ok(names.includes(title), title);
+  assert.ok(res.subPlots.some((p) => p.title === 'ATR 14'));
+  const marks = markerList(res);
+  const entry = marks.find((m) => m.title === 'Entry');
+  assert.equal(entry.i, 295);
+  assert.equal(entry.text, 'Fresh Breakout Entry 128.00');
+  const ex = marks.find((m) => m.title === 'Exit / Stop-loss');
+  assert.equal(ex.i, 310);
+  assert.match(ex.text, /^Exit EMA20 189\.00$/);
+
+  const stopRes = runNative('bull_reversal', rowsToBars(bullRevRows([[305, 105]])), {});
+  assert.equal(stopRes.ok, true);
+  const stopEx = markerList(stopRes).find((m) => m.title === 'Exit / Stop-loss');
+  assert.equal(stopEx.i, 303);
+  assert.match(stopEx.text, /^Exit stop 109\.60$/);
+
+  const fullMarks = markerList(res);
+  for (const n of [280, 295, 296, 300, 311]) {
+    const partial = runNative('bull_reversal', prefix(bars, n), {});
+    assert.equal(partial.ok, true);
+    assert.deepEqual(markerList(partial), fullMarks.filter((m) => m.i < n), `markers changed by truncation at ${n}`);
+    for (let k = 0; k < res.plots.length; k++) {
+      assert.ok(seriesNear(res.plots[k].values.slice(0, n), partial.plots[k].values, 1e-7), `plot ${k} changed at ${n}`);
+    }
+  }
 });
 
 test('entry, exit and target arrays always match alert condition titles', () => {

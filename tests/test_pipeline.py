@@ -207,6 +207,44 @@ class StockPrices(unittest.TestCase):
         self.assertEqual((by["CALM"]["signal"], by["CALM"]["fresh"], by["CALM"]["breakout"]), ("SCREEN", False, False))
         self.assertEqual([(r["symbol"], r["fresh"]) for r in got["India"]["records"]], [("AAA", True)])
 
+    def test_bull_reversal_v3_sweep_hl_bos_and_stale(self):
+        pd = _pd
+        import numpy as np
+        idx = pd.bdate_range("2022-01-03", periods=296)
+        anchors = [(0, 100), (150, 108), (180, 109), (200, 110), (215, 130), (230, 120),
+                   (245, 127), (260, 112), (269, 113.8), (270, 114), (282, 111.5),
+                   (294, 126.7), (295, 128)]
+        cl = np.full(296, np.nan)
+        for (i0, p0), (i1, p1) in zip(anchors, anchors[1:]):
+            for i in range(i0, i1 + 1):
+                cl[i] = p0 + (p1 - p0) * (i - i0) / (i1 - i0)
+        o = np.concatenate([[cl[0] - 0.1], cl[:-1]])
+        h = cl + 0.4
+        l = cl - 0.4
+        v = np.full(296, 1_000_000.0)
+        h[180] = 250.0     # old major high inside the TP1 window
+        l[270] = 109.5     # sweep below the 112 demand zone
+        o[295], h[295], l[295], cl[295] = 125.0, 128.5, 124.8, 128.0
+        frame = pd.DataFrame({"Open": o, "High": h, "Low": l, "Close": cl, "Volume": v}, index=idx)
+        asof = idx[-1].strftime("%Y-%m-%d")
+        frames = {"BULL": bt._ohlcv(frame, pd), "STALE": bt._ohlcv(frame, pd).iloc[:-1]}
+        prices = {"markets": {
+            "US": {"top": ["BULL", "STALE"], "frames": frames, "asof": asof},
+            "IN": {"top": ["AAA.NS"], "frames": {"AAA.NS": bt._ohlcv(frame, pd)}, "asof": asof},
+        }}
+        got = bt.build_bull_reversal(prices)
+        self.assertEqual(sorted(got), ["India", "US"])
+        us = got["US"]
+        self.assertEqual((us["asof"], us["universe"], us["skipped"], us["fresh"], us["awaiting"]), (asof, 2, 1, 1, 0))
+        self.assertEqual([r["symbol"] for r in us["records"]], ["BULL"])
+        row = us["records"][0]
+        self.assertEqual((row["signal"], row["fresh"], row["breakout"]), ("FRESH BREAKOUT", True, True))
+        self.assertAlmostEqual(row["bos_level"], 127.4, places=6)
+        self.assertAlmostEqual(row["tp1"], 250.0, places=6)
+        self.assertLess(row["stop"], row["hl_low"])
+        self.assertGreater(row["rr_now"], 2.0)
+        self.assertEqual([(r["symbol"], r["fresh"]) for r in got["India"]["records"]], [("AAA", True)])
+
     def test_encoding_roundtrip(self):
         f = bt._ohlcv(self.frame(8, base=123.45), _pd)
         e = bt.encode_prices("AAA", f)

@@ -1191,6 +1191,163 @@ def build_rs_swing(prices: dict, params: dict | None = None) -> dict:
     return out
 
 
+# ------------------------------------------------------------------ signals: Bullish Reversal (daily, v3 locked)
+# Locked Step 5 logic: downtrend exhaustion reversal - liquidity sweep below the last swing-low
+# demand zone, higher low, then a BOS close above the last lower high. Entries at the BOS close,
+# stop below the HL (or sweep low) minus 0.5 ATR, TP1 at the prior 120-bar major high with
+# breakeven + EMA20 trail. Lists BOS-complete setups (retest watch) plus fresh entries.
+BULL_REV_PARAMS = {
+    "ema_len": 20, "atr_len": 14, "pivot_k": 2, "zone_age": 120, "eq_tol": 0.003,
+    "wick_frac": 0.5, "bos_body": 0.6, "stop_buf": 0.5, "min_rr": 2.0,
+    "major_lookback": 120, "retest_max": 60, "min_bars": 260,
+}
+BULL_REV_MARKETS = {"US": "US", "IN": "India"}
+
+
+def _bull_rev_pivots(X: "np.ndarray", k: int, lows: bool) -> "np.ndarray":
+    import numpy as np
+    n = len(X)
+    out = np.zeros(n, dtype=bool)
+    if n < 2 * k + 1:
+        return out
+    core = np.ones(n - 2 * k, dtype=bool)
+    mid = X[k:n - k]
+    for off in range(1, k + 1):
+        if lows:
+            core &= (mid < X[k - off:n - k - off]) & (mid <= X[k + off:n - k + off])
+        else:
+            core &= (mid > X[k - off:n - k - off]) & (mid >= X[k + off:n - k + off])
+    out[k:n - k] = core
+    return out
+
+
+def _bull_rev_latest(f, p: dict) -> dict | None:
+    """State of one price frame on its last bar: None unless a BOS-complete setup or fresh
+    breakout entry is active there."""
+    import numpy as np
+    import pandas as pd
+    o = f["o"].astype(float).to_numpy()
+    h = f["h"].astype(float).to_numpy()
+    l = f["l"].astype(float).to_numpy()
+    c = f["c"].astype(float).to_numpy()
+    n = len(c)
+    if n < p["min_bars"]:
+        return None
+    years = np.array([ts.year for ts in f.index])
+    tr = np.maximum(h - l, np.maximum(np.abs(h - np.append(c[0], c[:-1])), np.abs(l - np.append(c[0], c[:-1]))))
+    atr = pd.Series(tr).rolling(p["atr_len"], min_periods=p["atr_len"]).mean().to_numpy()
+    ema20 = pd.Series(c).ewm(span=p["ema_len"], adjust=False, min_periods=p["ema_len"]).mean().to_numpy()
+    k = int(p["pivot_k"])
+    pl = _bull_rev_pivots(l, k, True)
+    ph = _bull_rev_pivots(h, k, False)
+    idx07 = np.flatnonzero(years <= 2007)
+    idx19 = np.flatnonzero(years <= 2019)
+    b2007 = int(idx07[-1]) if len(idx07) else -1
+    b2019 = int(idx19[-1]) if len(idx19) else -1
+    sl, sh = [], []
+    st, ctx = 0, {}
+    last = None
+    for i in range(n):
+        j = i - k
+        if j >= 0:
+            if pl[j]:
+                sl.append(j)
+            if ph[j]:
+                sh.append(j)
+        boundary = (i == b2007) or (i == b2019)
+        entry_allowed = (years[i] not in (2008, 2020)) and not boundary
+        if st == 0:
+            if len(sl) >= 2 and len(sh) >= 2 and i - sl[-1] <= p["zone_age"]:
+                zl = float(l[sl[-1]])
+                rng = h[i] - l[i]
+                wick = min(o[i], c[i]) - l[i]
+                if ((h[sh[-1]] < h[sh[-2]]) and (l[sl[-1]] < l[sl[-2]]) and rng > 0
+                        and wick >= p["wick_frac"] * rng and l[i] <= zl * (1.0 + p["eq_tol"]) and c[i] > zl):
+                    wedge = bool((h[sh[-1]] < h[sh[-2]]) and (l[sl[-1]] < l[sl[-2]])
+                                 and (h[sh[-2]] - h[sh[-1]]) > (l[sl[-2]] - l[sl[-1]]))
+                    ctx = {"sweep_idx": i, "sweep_low": float(l[i]), "lh_level": float(h[sh[-1]]),
+                           "hl_low": None, "wedge": wedge, "bos_idx": None,
+                           "atr": float(atr[i]) if np.isfinite(atr[i]) else float("nan"),
+                           "tp2": float(np.max(h[max(0, i - p["major_lookback"]):i])), "bos_level": None}
+                    st = 1
+        elif st == 1:
+            if c[i] < ctx["sweep_low"]:
+                st = 0
+            elif sl and sl[-1] > ctx["sweep_idx"] and l[sl[-1]] > ctx["sweep_low"]:
+                ctx["hl_low"] = float(l[sl[-1]])
+                st = 2
+        elif st == 2:
+            if c[i] > ctx["lh_level"]:
+                body = abs(c[i] - o[i])
+                rng = h[i] - l[i]
+                if rng > 0 and body >= p["bos_body"] * rng and (ctx["hl_low"] is not None or ctx["wedge"]):
+                    ctx["bos_level"] = ctx["lh_level"]
+                    ctx["bos_idx"] = i
+                    st = 3
+        elif st == 3:
+            base_low = ctx["hl_low"] if ctx["hl_low"] is not None else ctx["sweep_low"]
+            if c[i] < base_low or i - ctx["sweep_idx"] > p["retest_max"] + 60:
+                st = 0
+        if i == n - 1:
+            last = {"state": st, "i": i}
+    if last is None or last["state"] != 3:
+        return None
+    i = last["i"]
+    entry = float(c[i])
+    stop = (ctx["hl_low"] if ctx["hl_low"] is not None else ctx["sweep_low"]) - p["stop_buf"] * ctx["atr"]
+    above = [float(h[x]) for x in sh if h[x] > entry]
+    tp1 = ctx["tp2"] if ctx["tp2"] > entry else (min(above) if above else None)
+    rr = (tp1 - entry) / (entry - stop) if (tp1 is not None and stop < entry) else None
+    fresh = bool(
+        ctx["bos_idx"] == i and entry_allowed
+        and c[i] > ema20[i] and (i == 0 or ema20[i] >= ema20[i - 1])
+        and stop < entry and tp1 is not None and rr is not None and rr >= p["min_rr"]
+    )
+    return {
+        "date": f.index[i].strftime("%Y-%m-%d"),
+        "signal": "FRESH BREAKOUT" if fresh else "RETEST WATCH",
+        "fresh": fresh, "breakout": True,
+        "close": num(entry), "ema20": num(float(ema20[i])),
+        "bos_level": num(ctx["bos_level"]), "hl_low": num(ctx["hl_low"]),
+        "sweep_low": num(ctx["sweep_low"]), "atr14": num(ctx["atr"]),
+        "stop": num(stop), "tp1": num(tp1), "rr_now": num(rr) if rr is not None else None,
+    }
+
+
+def build_bull_reversal(prices: dict, params: dict | None = None) -> dict:
+    """Bullish Reversal (Sweep, HL, BOS, Retest) signals for both markets, using the top-500
+    chart price frames. Lists BOS-complete setups (retest watch) and fresh breakout entries so
+    library.js builds the automatic watchlist "22. Bullish Reversal (Sweep, HL, BOS, Retest)"."""
+    p = dict(BULL_REV_PARAMS if params is None else {**BULL_REV_PARAMS, **params})
+    out = {}
+    for mk, m in (prices.get("markets") or {}).items():
+        if mk not in BULL_REV_MARKETS:
+            continue
+        frames = m.get("frames") or {}
+        top = m.get("top") or list(frames)
+        asof = m.get("asof")
+        recs, skipped = [], 0
+        for sym in top:
+            f = frames.get(sym)
+            if f is None or len(f) < p["min_bars"] or (asof and f.index[-1].strftime("%Y-%m-%d") != asof):
+                skipped += 1
+                continue
+            row = _bull_rev_latest(f, p)
+            if row is None:
+                continue
+            row["symbol"] = re.sub(r"\.(NS|BO)$", "", sym) if mk == "IN" else sym
+            recs.append(row)
+        recs.sort(key=lambda r: (not r["fresh"], r["symbol"]))
+        out[BULL_REV_MARKETS[mk]] = {
+            "records": recs, "asof": asof, "universe": len(top), "skipped": skipped,
+            "fresh": sum(1 for r in recs if r["fresh"]),
+            "awaiting": sum(1 for r in recs if not r["fresh"]),
+            "params": p,
+            "rules": "v3 locked: sweep below demand zone + HL + BOS breakout entry; stop below HL - 0.5 ATR; TP1 major high, breakeven + EMA20 trail",
+        }
+    return out
+
+
 # ------------------------------------------------------------------ signals: MTF Trend Strategy (Monthly->Weekly->Daily)
 MTF_ROW_COLS = ["symbol", "close", "atr14", "stop_B", "target_B", "risk_B_pct", "stop_A", "target_A", "risk_A_pct"]
 
@@ -2273,6 +2430,12 @@ def main(argv=None) -> int:
             print("  RS Swing          " + ", ".join(
                 f"{mk}: {len(v['records'])} screen pass(es), {v['fresh']} fresh breakout(s) from {v['universe']} ({v['skipped']} skipped)"
                 for mk, v in rs.items()))
+        br = build_bull_reversal(prices)
+        if br:
+            signals["bull_reversal"] = br
+            print("  Bull Reversal     " + ", ".join(
+                f"{mk}: {len(v['records'])} setup(s), {v['fresh']} fresh breakout(s), {v['awaiting']} retest watch from {v['universe']} ({v['skipped']} skipped)"
+                for mk, v in br.items()))
 
     bundle = {
         "v": 1, "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

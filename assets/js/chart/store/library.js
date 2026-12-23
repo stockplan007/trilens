@@ -110,7 +110,7 @@ export function moveInList(id, symbol, dir) {
 // ------------------------------------------------------------------ indicator templates & layouts
 /** @typedef {{ id: string, name: string, studies: { ref: string, inputs: object, styles: object, hidden: boolean }[] }} Template */
 // Saved templates/layouts may still mention the retired built-ins (EMA, RSI, …): keep only
-// live references (user scripts and the 21 watchlist built-ins) when loading from storage.
+// live references (user scripts and the 22 watchlist built-ins) when loading from storage.
 const liveStudies = (list) => (Array.isArray(list) ? list.filter((s) => s && isKnownRef(s.ref)) : []);
 export const templates = createStore(
   load('chart:templates', [], Array.isArray)
@@ -258,7 +258,7 @@ export function symbolsOf(node, market = '', out = [], depth = 0) {
   return out;
 }
 
-/** @returns {{ name: string, symbols: string[] }[]} the 21 signal lists (empty ones included) */
+/** @returns {{ name: string, symbols: string[] }[]} the 22 signal lists (empty ones included) */
 export function buildSignalLists(bundle) {
   const sg = (bundle && bundle.signals) || {};
   return SIGNAL_LISTS.map(([key, name]) => ({ name, symbols: [...new Set(symbolsOf(sg[key]))] }));
