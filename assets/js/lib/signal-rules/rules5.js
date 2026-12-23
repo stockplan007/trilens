@@ -1,4 +1,4 @@
-// Watchlist indicator 20: AUCTION FLOW PRO [Kelly carter] (locked v3).
+// Watchlist indicator 18: AUCTION FLOW PRO [Kelly carter] (locked v3).
 //
 // Long-only auction-range breakout + retest on daily bars. This file is the single source of
 // truth for the chart indicator: the same features and trade simulation drive the plots,

@@ -1,4 +1,4 @@
-// Built-in indicators: one per Technical watchlist (22), named identically to the watchlist.
+// Built-in indicators: one per Technical watchlist (20), named identically to the watchlist.
 // Each one is a native rule from assets/js/lib/signal-rules (the same single source of truth
 // that documents the scanner logic), so it needs no Pine source and runs through the same
 // worker, inputs dialog, styles, alerts and chart renderer as a user's Pine scripts.

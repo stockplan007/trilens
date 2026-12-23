@@ -1,6 +1,6 @@
 # Trilens
 
-A free personal market desk that works on your Android phone and your PC: your Reversal bot, Accumulation bot and every other scanner you run, every strategy you have tested with its rules and results, the automation schedule, and a library for anything you upload. Built from your own scanner folders, read on your PC.
+A free personal market desk that works on your Android phone and your PC: every scanner you run, every strategy you have tested with its rules and results, the automation schedule, and a library for anything you upload. Built from your own scanner folders, read on your PC.
 
 It costs nothing. The site is a set of static files on GitHub Pages. There is no watchlist and no live market data - it is entirely your own scanner output, encrypted before it ever leaves your PC.
 

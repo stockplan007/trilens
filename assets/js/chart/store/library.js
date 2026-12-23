@@ -22,26 +22,41 @@ export const watchlists = createStore(
   load('chart:watchlists', structuredClone(DEFAULT_LISTS), (v) => v && Array.isArray(v.lists) && v.lists.length && v.lists.every((l) => l.id && Array.isArray(l.items))),
   (s) => store.set('chart:watchlists', s),
 );
-// Lists saved with older numbering (unnumbered first, then the 01-18 + 19 sequence) are renamed
-// in place, so existing lists keep their symbols, flags and position instead of being duplicated.
+// Lists saved with older names are renamed in place, so existing lists keep their symbols,
+// flags and position instead of being duplicated.
 const LEGACY_SIGNAL_KEYS = [
-  ['01 Weinstein Stage-2', 'weinstein'], ['02 Revenue Dip', 'revenue_dip'], ['03 VCP Positional', 'vcp'],
-  ['04 BB Ladder', 'bbladder'], ['05 EMA Playbook', 'ema_playbook'], ['06 Master S/R', 'msr'],
-  ['07 Pullback-Retest MTF', 'pbmtf'], ['08 Inverse H&S', 'inversehs'], ['09 Break & Retest', 'breakretest'],
-  ['10 Market Context', 'context'], ['11 Analog Setup', 'analog'], ['12 Base + Breakout', 'basebreakout'],
-  ['13 MTF Trend', 'mtf'], ['14 Logic 3 DBE', 'dbe'], ['15 Double-Bottom Pyramid', 'dbpyramid'],
-  ['16 Accumulation Bot', 'accumulation'], ['17 Reversal Bot', 'reversal'],
+  ['01 Weinstein Stage-2', 'weinstein'],
+  ['02 Revenue Dip', 'revenue_dip'],
+  ['03 VCP Positional', 'vcp'],
+  ['04 BB Ladder', 'bbladder'],
+  ['05 EMA Playbook', 'ema_playbook'],
+  ['06 Master S/R', 'msr'],
+  ['07 Pullback-Retest MTF', 'pbmtf'],
+  ['08 Inverse H&S', 'inversehs'],
+  ['09 Break & Retest', 'breakretest'],
+  ['10 Market Context', 'context'],
+  ['11 Analog Setup', 'analog'],
+  ['12 Base + Breakout', 'basebreakout'],
+  ['13 MTF Trend', 'mtf'],
+  ['14 Logic 3 DBE', 'dbe'],
+  ['15 Double-Bottom Pyramid', 'dbpyramid'],
   ['18. SMA Touch Score (US 3.0/1.5R, IN 75)', 'sma_touch'],
   ['01. Weinstein Stage-2 scanner (30-week MA bull market bottom)', 'weinstein'],
-  ['02. Revenue trend and price dip', 'revenue_dip'], ['03. VCP Positional scanner', 'vcp'],
-  ['04. BB Ladder', 'bbladder'], ['05. Multi-Timeframe EMA Trade Execution Checklist', 'ema_playbook'],
-  ['06. EMA-VCP Positional Strategy', 'ema_vcp'], ['07. Master Support & Resistance Framework', 'msr'],
-  ['08. Pullback-Retest MTF Swing Strategy', 'pbmtf'], ['09. Inverse head & shoulders', 'inversehs'],
-  ['10. Break & Retest Master Framework', 'breakretest'], ['11. Market context classifier', 'context'],
-  ['12. Analog setup scanner', 'analog'], ['13. Base + breakout scanner', 'basebreakout'],
-  ['14. MTF Trend Strategy', 'mtf'], ['15. Logic 3 DBE', 'dbe'], ['16. Double-bottom pyramid scanner', 'dbpyramid'],
-  ['17. Reversal bot', 'reversal'], ['18. Accumulation bot', 'accumulation'],
-  ['18. Reversal bot', 'reversal'], ['19. Accumulation bot', 'accumulation'],
+  ['02. Revenue trend and price dip', 'revenue_dip'],
+  ['03. VCP Positional scanner', 'vcp'],
+  ['04. BB Ladder', 'bbladder'],
+  ['05. Multi-Timeframe EMA Trade Execution Checklist', 'ema_playbook'],
+  ['06. EMA-VCP Positional Strategy', 'ema_vcp'],
+  ['07. Master Support & Resistance Framework', 'msr'],
+  ['08. Pullback-Retest MTF Swing Strategy', 'pbmtf'],
+  ['09. Inverse head & shoulders', 'inversehs'],
+  ['10. Break & Retest Master Framework', 'breakretest'],
+  ['11. Market context classifier', 'context'],
+  ['12. Analog setup scanner', 'analog'],
+  ['13. Base + breakout scanner', 'basebreakout'],
+  ['14. MTF Trend Strategy', 'mtf'],
+  ['15. Logic 3 DBE', 'dbe'],
+  ['16. Double-bottom pyramid scanner', 'dbpyramid'],
   ['19. SMA Touch Score (US 3.0/1.5R, IN 75)', 'sma_touch'],
 ];
 export const LEGACY_SIGNAL_NAMES = new Map(LEGACY_SIGNAL_KEYS
@@ -113,7 +128,7 @@ export function moveInList(id, symbol, dir) {
 // ------------------------------------------------------------------ indicator templates & layouts
 /** @typedef {{ id: string, name: string, studies: { ref: string, inputs: object, styles: object, hidden: boolean }[] }} Template */
 // Saved templates/layouts may still mention the retired built-ins (EMA, RSI, …): keep only
-// live references (user scripts and the 22 watchlist built-ins) when loading from storage.
+// live references (user scripts and the 20 watchlist built-ins) when loading from storage.
 const liveStudies = (list) => (Array.isArray(list) ? list.filter((s) => s && isKnownRef(s.ref)) : []);
 export const templates = createStore(
   load('chart:templates', [], Array.isArray)
@@ -244,9 +259,7 @@ export const defaultStyle = (type) => drawStyles.get().defaults[type] || null;
 // symbols never pass through the public repository. One list per Technical signal, in the
 // Signals tab's order, with exactly the same numbered names. India symbols get ".NS" so the
 // two markets stay apart.
-export const SIGNAL_LISTS = TECH_SIGNALS
-  .filter(({ key }) => !(key === 'accumulation' || key === 'reversal'))
-  .map(({ key }) => [key, TECH_TITLES.get(key)]);
+export const SIGNAL_LISTS = TECH_SIGNALS.map(({ key }) => [key, TECH_TITLES.get(key)]);
 const isIndia = (k) => /^(in|ind|india|nse|bse)$/i.test(String(k));
 
 /** Every symbol/ticker field under one signal's data, India tagged by its market key. */
@@ -263,7 +276,7 @@ export function symbolsOf(node, market = '', out = [], depth = 0) {
   return out;
 }
 
-/** @returns {{ name: string, symbols: string[] }[]} the 22 signal lists (empty ones included) */
+/** @returns {{ name: string, symbols: string[] }[]} the 20 signal lists (empty ones included) */
 export function buildSignalLists(bundle) {
   const sg = (bundle && bundle.signals) || {};
   return SIGNAL_LISTS.map(([key, name]) => ({ name, symbols: [...new Set(symbolsOf(sg[key]))] }));

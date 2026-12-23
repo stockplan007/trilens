@@ -20,7 +20,7 @@ for (const group of [r1, r2, r3, r4, r5, r6, r7]) {
   }
 }
 
-/** The 22 watchlist rules, in the shared catalog's order, named exactly like TECH_TITLES. */
+/** The 20 watchlist rules, in the shared catalog's order, named exactly like TECH_TITLES. */
 export const RULES = TECH_SIGNALS.map(({ key }) => {
   const rule = byId[key];
   if (!rule) throw new Error(`Missing signal rule: ${key}`);

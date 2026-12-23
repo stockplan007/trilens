@@ -1,4 +1,4 @@
-// The 24 automatic watchlists: one per Technical signal (22, same numbered names as the
+// The 22 automatic watchlists: one per Technical signal (20, same numbered names as the
 // Signals tab), plus US top 500 and India top 500.
 // Built in the browser from your unlocked data; nothing is written to the repository.
 // Used by the chart's watchlist panel (build button and on open) and by the Watch Lists page.

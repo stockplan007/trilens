@@ -1,4 +1,4 @@
-// Watchlist indicator 22: Bullish Reversal (Sweep, HL, BOS, Retest) - locked v3.
+// Watchlist indicator 20: Bullish Reversal (Sweep, HL, BOS, Retest) - locked v3.
 //
 // Downtrend exhaustion reversal: liquidity sweep below the last swing-low demand zone with a
 // rejection wick, a higher low, then a BOS close above the last lower high. Entry at the BOS

@@ -55,11 +55,11 @@ function rowsToBars(rows) {
   return bars;
 }
 
-test('22 native indicators exactly match the catalog order and names', () => {
-  assert.equal(TECH_SIGNALS.length, 22);
-  assert.equal(RULES.length, 22);
-  assert.equal(BUILTINS.length, 22);
-  for (let i = 0; i < 22; i++) {
+test('20 native indicators exactly match the catalog order and names', () => {
+  assert.equal(TECH_SIGNALS.length, 20);
+  assert.equal(RULES.length, 20);
+  assert.equal(BUILTINS.length, 20);
+  for (let i = 0; i < 20; i++) {
     const key = TECH_SIGNALS[i].key;
     assert.equal(RULES[i].id, key);
     assert.equal(RULES[i].name, TECH_TITLES.get(key));
@@ -211,7 +211,7 @@ test('Auction Flow v3 plots entry/exit markers, target levels and matches its ca
   const closed = rowsToBars(auctionRows(true));
   const res = runNative('auction_flow', closed, {});
   assert.equal(res.ok, true, JSON.stringify(res.diagnostics));
-  assert.equal(res.meta.title, '20. AUCTION FLOW PRO [Kelly carter]');
+  assert.equal(res.meta.title, '18. AUCTION FLOW PRO [Kelly carter]');
   const names = res.plots.map((p) => p.title);
   for (const title of ['EMA 21', 'EMA 50', 'EMA 200', '20-bar auction high', '20-bar auction low']) {
     assert.ok(names.includes(title), title);
@@ -274,7 +274,7 @@ test('RS Swing v2 plots screen/breakout plots, fresh entry and -8% / EMA50 exits
   const bars = rowsToBars(rsSwingRows('stop'));
   const res = runNative('rs_swing', bars, {});
   assert.equal(res.ok, true, JSON.stringify(res.diagnostics));
-  assert.equal(res.meta.title, '21. RS Swing Trading: EOD Checklist & Screeners');
+  assert.equal(res.meta.title, '19. RS Swing Trading: EOD Checklist & Screeners');
   const names = res.plots.map((p) => p.title);
   for (const title of ['EMA 50', 'SMA 150', 'SMA 200', '20-bar pivot high', '252-bar low', '252-bar high']) {
     assert.ok(names.includes(title), title);
@@ -375,7 +375,7 @@ test('Bullish Reversal v3 plots EMA20/target/ATR, breakout entry and stop / EMA2
   const bars = rowsToBars(bullRevRows([[305, 260], [315, 118]]));
   const res = runNative('bull_reversal', bars, {});
   assert.equal(res.ok, true, JSON.stringify(res.diagnostics));
-  assert.equal(res.meta.title, '22. Bullish Reversal (Sweep, HL, BOS, Retest)');
+  assert.equal(res.meta.title, '20. Bullish Reversal (Sweep, HL, BOS, Retest)');
   const names = res.plots.map((p) => p.title);
   for (const title of ['EMA 20', '120-bar high (TP1)']) assert.ok(names.includes(title), title);
   assert.ok(res.subPlots.some((p) => p.title === 'ATR 14'));

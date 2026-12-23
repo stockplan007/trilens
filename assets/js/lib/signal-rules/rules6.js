@@ -1,4 +1,4 @@
-// Watchlist indicator 21: RS Swing Trading: EOD Checklist & Screeners (locked v2).
+// Watchlist indicator 19: RS Swing Trading: EOD Checklist & Screeners (locked v2).
 //
 // Daily EOD trend/strength/liquidity screen plus a fresh 20-bar breakout trigger. The chart
 // indicator, the automatic watchlist and the scanner-parity tests share these exact rules.

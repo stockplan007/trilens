@@ -90,7 +90,7 @@ function sigHead(title, runAt, desc) {
 function signals(b, ctx, allow) {
   const root = h('div', { class: 'stack', style: { '--gap': '30px' } });
   const sg = b.signals || {};
-  // Numbering comes from the shared catalog: 01-21 on the Technical page, 01-06 on the
+  // Numbering comes from the shared catalog: 01-20 on the Technical page, 01-06 on the
   // Fundamental page, and the same numbered names in the automatic watchlists.
   const T = (key) => (allow.has('weinstein') ? TECH_TITLES : FUND_TITLES).get(key) || key;
   if (allow.has('sma_touch') && sg.sma_touch && Object.keys(sg.sma_touch).length) {
@@ -670,64 +670,6 @@ function signals(b, ctx, allow) {
       h('div', { style: { height: '10px' } }), box));
     paint();
   }
-  const acc = false;
-  const accMks = ['US', 'IN'].filter((k) => acc[k]);
-  if (accMks.length) {
-    let cur = accMks.find((k) => hasRows(acc[k])) || accMks[0];
-    const box = h('div');
-    const paint = () => box.replaceChildren(accumulationBlock(cur, acc[cur]));
-    root.append(h('section', null,
-      sectionHead(T('accumulation')),
-      accMks.length > 1 ? segmented(accMks.map((k) => ({ id: k, label: k === 'US' ? 'US' : 'India' })), cur, (v) => { cur = v; paint(); }) : null,
-      h('div', { style: { height: '10px' } }), box));
-    paint();
-  }
-  // reversal section removed by user deletion; nothing to render.
-    let cur = firstMarket(sg.reversal);
-    const box = h('div');
-    const paint = () => {
-      const r = sg.reversal[cur] || {};
-      const configs = r.configs || {};
-      const names = Object.keys(configs).sort((x, y) => {
-        const ix = REV_CONFIG_ORDER.indexOf(x), iy = REV_CONFIG_ORDER.indexOf(y);
-        return (ix < 0 ? 999 : ix) - (iy < 0 ? 999 : iy);
-      });
-      if (!names.length) { box.replaceChildren(r.text ? h('pre', { class: 'txt' }, r.text) : h('div', { class: 'empty' }, 'No report found.')); return; }
-      const banners = h('div', null,
-        r.headline ? h('div', { class: 'banner' }, icon('info'), h('div', null, r.headline)) : null,
-        r.throttle ? h('div', { class: 'banner warn' }, icon('alert'), h('div', null, r.throttle)) : null,
-        r.gates ? h('p', { class: 'soft small', style: { margin: '-6px 0 16px', whiteSpace: 'pre-line' } }, r.gates) : null);
-      const blocks = names.map((cfg) => {
-        const rows = configs[cfg];
-        const counts = {};
-        for (const row of rows) counts[row.state] = (counts[row.state] || 0) + 1;
-        const chips = h('div', { class: 'row wrap', style: { gap: '8px', marginBottom: '8px' } },
-          ...['ACTIONABLE', 'PENDING', 'TRIGGERED'].filter((s) => counts[s]).map((s) => badge(`${counts[s]} ${REV_STATE_LABEL[s]}`, REV_STATE_KIND[s])));
-        const cols = [
-          { label: 'symbol', render: (row) => row.symbol },
-          { label: 'state', render: (row) => badge(REV_STATE_LABEL[row.state] || row.state, REV_STATE_KIND[row.state]) },
-          { label: 'timeframe', render: (row) => row.timeframe || '—' },
-          { label: 'date', render: (row) => row.date || '—' },
-          { label: 'pattern', render: (row) => row.pattern || '—' },
-          { label: 'close', align: 'r', render: (row) => cell(row.close) },
-          { label: 'entry trigger', align: 'r', render: (row) => row.confirm_close != null ? `confirmed @ ${cell(row.confirm_close)}` : row.trigger_above != null ? `needs close > ${cell(row.trigger_above)}` : '—' },
-          { label: 'stop', align: 'r', render: (row) => cell(row.stop) },
-          { label: 'target', align: 'r', render: (row) => cell(row.target) },
-          { label: 'risk', align: 'r', render: (row) => row.risk_pct != null ? fmt.pct(row.risk_pct, 2, false) : '—' },
-          { label: 'bars ago', align: 'r', render: (row) => cell(row.bars_ago) },
-          { label: 'action', render: (row) => row.action || '—' },
-        ];
-        return h('div', { style: { marginBottom: '28px' } },
-          h('h3', { style: { margin: '0 0 8px' } }, cfg),
-          chips, dataTable(cols, rows, { compact: true }));
-      });
-      box.replaceChildren(banners, ...blocks);
-    };
-    root.append(h('section', null, ...sigHead(T('reversal'), sg.reversal[cur]?.run_at, sg.reversal[cur]?.asof ? `Data through ${sg.reversal[cur].asof}.` : ''),
-      Object.keys(sg.reversal).length > 1 ? segmented(Object.keys(sg.reversal).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
-      h('div', { style: { height: '10px' } }), box));
-    paint();
-  }
   if (allow.has('auction_flow') && sg.auction_flow && Object.keys(sg.auction_flow).length) {
     let cur = firstMarket(sg.auction_flow);
     const box = h('div');
@@ -927,21 +869,6 @@ function cell(v) {
   return String(v);
 }
 
-// The order the owner listed these 8 configs in -- unlisted ones (if the scanner ever adds a
-// new config) sort last rather than disappearing.
-const REV_CONFIG_ORDER = [
-  'FIB33 pullback + EMA20 cross (daily, 1:1.8R)',
-  'FIB33 pullback + EMA20 cross (weekly, 1:1.8R)',
-  'EMA20 cross + confirm 1:1.8R + trend200 + breadth50 + liquid250 (t=5.04)',
-  'VCP Positional V1_CORE (weekly gate + market gate + volume, 8% final contraction)',
-  'Weinstein Stage-2 W1_MA_EXIT',
-  'S3 range break long 2.0R',
-  'v5 trend200 4R',
-  'v6 L11 rsi30 ema200',
-];
-const REV_STATE_LABEL = { ACTIONABLE: 'actionable', PENDING: 'pending', TRIGGERED: 'triggered' };
-const REV_STATE_KIND = { ACTIONABLE: 'gain', PENDING: 'outline', TRIGGERED: 'outline' };
-
 // Tags from market_context.py / MARKET_CONTEXT_FRAMEWORK.md, in decision-tree order.
 const CONTEXT_TAGS = ['NEW_ATH_BREAKOUT', 'DOWNTREND_BREAK', 'UPTREND_PULLBACK_SMALL', 'UPTREND_PULLBACK_DEEP', 'DOWNTREND_INTACT', 'RANGE_CORRECTION_300D', 'UNCLASSIFIED'];
 const CONTEXT_LABEL = { NEW_ATH_BREAKOUT: 'new ATH', DOWNTREND_BREAK: 'downtrend break', UPTREND_PULLBACK_SMALL: 'small pullback', UPTREND_PULLBACK_DEEP: 'deep pullback', DOWNTREND_INTACT: 'downtrend', RANGE_CORRECTION_300D: '300d range', UNCLASSIFIED: 'unclassified' };
@@ -956,56 +883,6 @@ function contextDetail(row) {
   if (row.context === 'UPTREND_PULLBACK_SMALL' || row.context === 'UPTREND_PULLBACK_DEEP') return row.retracement_pct != null ? `${fmt.num(row.retracement_pct, 1)}% retracement` : '—';
   if (row.context === 'RANGE_CORRECTION_300D') return row.range_low != null && row.range_high != null ? `range ${cell(row.range_low)}–${cell(row.range_high)}${row.pressing_upper_band ? ', pressing upper band' : ''}` : '—';
   return '—';
-}
-
-const CHECKS = ['A1', 'A2', 'A3', 'A4', 'A5', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7'];
-function accumulationBlock(mk, a) {
-  const cur = a.cur || (mk === 'IN' ? '₹' : '$');
-  const money = (v) => (v == null ? '—' : cur + fmt.num(v, v >= 1000 ? 0 : 2));
-  const open = a.gate;
-  const ts = fmtRunAt(a.scanned_at || a.date);
-  const wrap = h('div', null,
-    ts ? h('div', { class: 'tiny muted', style: { marginBottom: '6px' } }, ts) : null,
-    h('div', { class: 'row wrap', style: { gap: '8px', marginBottom: '12px' } },
-      badge(`Market ${a.regime || 'unknown'}`, open ? 'gain' : 'loss'),
-      badge(open ? 'Buy gate open' : 'Buy gate closed: no new buys', open ? 'gain' : 'loss'),
-      badge(`${(a.buys || []).length} buy`, (a.buys || []).length ? 'gain' : 'outline'),
-      badge(`${(a.watch || []).length} on watch`, 'outline'),
-      badge(`${(a.near || []).length} near miss`, 'outline')));
-  const checksCell = (r) => h('div', { class: 'checks', title: 'A = preliminary, B = the seven points' }, CHECKS.map((k) => h('span', { class: r.checks?.[k] === true ? 'y' : r.checks?.[k] === false ? 'n' : 'u', title: k + (r.checks?.[k] === true ? ' pass' : r.checks?.[k] === false ? ' fail' : ' not applicable') }, k)));
-  const mkRows = (rows, withChecks) => {
-    // Within a bucket the verdict is usually one fixed sentence driven by the market regime
-    // (not a per-symbol judgement) -- show it once above the table instead of on every row;
-    // only show it per-row (as its own column) when it actually varies, e.g. near-misses.
-    const verdicts = new Set(rows.map((r) => r.verdict).filter(Boolean));
-    const uniform = verdicts.size === 1 ? [...verdicts][0] : null;
-    const cols = [
-      { label: 'symbol', render: (r) => r.ticker.replace(/\.NS$/, '') },
-      { label: 'sector', render: (r) => [r.sector, r.industry && r.industry !== r.sector ? r.industry : null].filter(Boolean).join(', ') || '—' },
-      { label: 'grade', render: (r) => badge(`Grade ${r.grade}`, r.grade === 'A+' ? 'gain' : 'outline') },
-      !uniform ? { label: 'status', render: (r) => r.verdict || '—' } : null,
-      { label: 'close', align: 'r', render: (r) => money(r.close) },
-      { label: 'pivot', align: 'r', render: (r) => money(r.pivot) },
-      { label: 'stop', align: 'r', render: (r) => money(r.stop) },
-      { label: 'risk', align: 'r', render: (r) => r.risk_pct != null ? fmt.pct(r.risk_pct * 100, 1, false) : '—' },
-      { label: 'reward:risk', align: 'r', render: (r) => fmt.num(r.rr, 1) },
-      { label: 'shares', align: 'r', render: (r) => r.shares ? fmt.int(r.shares) : '—' },
-      { label: 'earnings', align: 'r', render: (r) => r.earnings ? fmt.shortDate(r.earnings) : '—' },
-      { label: 'RS rating', align: 'r', render: (r) => r.rs_rating != null ? fmt.int(r.rs_rating) : '—' },
-      withChecks ? { label: 'checklist', render: checksCell } : null,
-    ].filter(Boolean);
-    return h('div', null,
-      uniform ? h('p', { class: 'soft small', style: { margin: '0 0 10px' } }, uniform) : null,
-      dataTable(cols, rows, { compact: true }));
-  };
-  if (a.buys?.length) wrap.append(h('h3', { style: { margin: '14px 0 4px' } }, 'Breakouts today'), mkRows(a.buys, true));
-  if (a.watch?.length) wrap.append(h('h3', { style: { margin: '18px 0 4px' } }, 'Watchlist: set an alert at the pivot'), mkRows(a.watch, true));
-  if (a.near?.length) {
-    const d = h('details', { style: { marginTop: '18px' } }, h('summary', { class: 'small soft', style: { cursor: 'pointer', padding: '6px 0' } }, `Near misses (${a.near.length})`), mkRows(a.near, true));
-    wrap.append(d);
-  }
-  if (!a.buys?.length && !a.watch?.length && !a.near?.length) wrap.append(h('div', { class: 'empty' }, 'The scan found nothing today.'));
-  return wrap;
 }
 
 // ------------------------------------------------------------------ strategies

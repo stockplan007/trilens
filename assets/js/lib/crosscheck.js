@@ -4,11 +4,10 @@
 // pure read of whatever is already in the published bundle, so it stays current automatically
 // every time a fresh bundle is published -- there is nothing here to keep in sync by hand.
 //
-// "Source" = one of the named sections already on the Scanner/Fundamental Analysis pages (the
-// Reversal bot's 8 configs each count as their own source, since they're separately named
-// scanners sharing one report). A symbol showing up twice WITHIN one source (e.g. both a daily
-// and a weekly row in the same scanner) still counts as one confirmation from that source --
-// only distinct sources count toward the occurrence total.
+// "Source" = one of the named sections already on the Scanner/Fundamental Analysis pages. A
+// symbol showing up twice WITHIN one source (e.g. both a daily and a weekly row in the same
+// scanner) still counts as one confirmation from that source -- only distinct sources count
+// toward the occurrence total.
 
 function pushRow(out, seen, source, market, symbol, sector, runAt, score) {
   if (!symbol) return;
@@ -53,32 +52,6 @@ function fromBuckets(sg, key, label, bucketNames, scoreField, out, seen) {
   }
 }
 
-function fromReversalConfigs(sg, out, seen) {
-  const byMarket = sg.reversal;
-  if (!byMarket) return;
-  for (const market of Object.keys(byMarket)) {
-    const bucket = byMarket[market] || {};
-    for (const [cfg, rows] of Object.entries(bucket.configs || {})) {
-      for (const r of rows || []) pushRow(out, seen, `Reversal: ${cfg}`, market, r.symbol, null, bucket.run_at, null);
-    }
-  }
-}
-
-function fromAccumulation(sg, out, seen) {
-  const byMarket = sg.accumulation;
-  if (!byMarket) return;
-  for (const mk of Object.keys(byMarket)) {
-    const a = byMarket[mk] || {};
-    const market = mk === 'IN' ? 'India' : mk;
-    // a.scanned_at is already-formatted display text ("Tue 17 Nov 07:03"), not a sortable
-    // date like every other source's run_at/asof -- a.date (plain YYYY-MM-DD) is, so use that
-    // for "last updated" instead of mixing an unsortable format into the comparison.
-    for (const bn of ['buys', 'watch', 'near']) {
-      for (const r of a[bn] || []) pushRow(out, seen, 'Accumulation bot', market, (r.ticker || '').replace(/\.NS$/, ''), r.sector, a.date || null, null);
-    }
-  }
-}
-
 // [signal key, display name, score field to carry through if present (or null)]
 const SIMPLE_SOURCES = [
   ['context', 'Market context classifier', null],
@@ -113,8 +86,6 @@ export function collectOccurrences(sg, keys) {
   for (const [key, label, scoreField] of STRATEGY_SOURCES) if (keys.has(key)) fromStrategies(sg, key, label, scoreField, out, seen);
   if (keys.has('pbmtf')) fromBuckets(sg, 'pbmtf', 'Pullback-Retest MTF Swing Strategy', ['signals', 'watchlist'], 'alignment_score', out, seen);
   if (keys.has('rachana_tps')) fromBuckets(sg, 'rachana_tps', 'CA Rachana Ranade Framework', ['records', 'watchlist'], 'total_score', out, seen);
-  if (keys.has('reversal')) fromReversalConfigs(sg, out, seen);
-  if (keys.has('accumulation')) fromAccumulation(sg, out, seen);
   return out;
 }
 
