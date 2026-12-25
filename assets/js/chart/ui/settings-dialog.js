@@ -26,7 +26,7 @@ export function chartSettingsDialog(o) {
   let draft = { ...saved };
   let committed = false;
   const preview = () => o.engine.setScale(draft);
-  const theme = { up: cssVar('--gain', '#2fcb92'), dn: cssVar('--loss', '#ff7a73'), bg: cssVar('--bg', '#0d1b2a'), grid: cssVar('--line-soft', '#1d3349'), ink: cssVar('--ink-2', '#a9b9c9'), cross: cssVar('--ink-3', '#7f95ab') };
+  const theme = { up: cssVar('--gain', '#26a69a'), dn: cssVar('--loss', '#ef5350'), bg: cssVar('--bg', '#131722'), grid: cssVar('--line-soft', '#1e222d'), ink: cssVar('--ink-2', '#a5b0bd'), cross: cssVar('--ink-3', '#7d8896') };
 
   // ---- controls
   const set = (k, v) => { if (v === undefined) delete draft[k]; else draft[k] = v; preview(); };

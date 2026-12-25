@@ -85,15 +85,15 @@ export class ChartEngine {
   }
 
   themeOptions() {
-    const ink3 = css('--ink-3') || '#7f95ab';
-    const grid = css('--line-soft') || '#1d3349';
+    const ink3 = css('--ink-3') || '#7d8896';
+    const grid = css('--line-soft') || '#1e222d';
     return {
-      layout: { background: { color: css('--bg') || '#0d1b2a' }, textColor: css('--ink-2') || '#a9b9c9', fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 11, attributionLogo: true, panes: { separatorColor: css('--line') || '#27425c', separatorHoverColor: css('--accent-soft') || 'rgba(240,184,73,.14)', enableResize: true } },
+      layout: { background: { color: css('--bg') || '#131722' }, textColor: css('--ink-2') || '#a5b0bd', fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 11, attributionLogo: true, panes: { separatorColor: css('--line') || '#2a2e39', separatorHoverColor: css('--accent-soft') || 'rgba(41,98,255,.16)', enableResize: true } },
       grid: { vertLines: { color: grid }, horzLines: { color: grid } },
-      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: ink3, labelBackgroundColor: css('--surface-3') || '#223a54' }, horzLine: { color: ink3, labelBackgroundColor: css('--surface-3') || '#223a54' } },
-      rightPriceScale: { borderColor: css('--line') || '#27425c' },
-      leftPriceScale: { borderColor: css('--line') || '#27425c' },
-      timeScale: { borderColor: css('--line') || '#27425c', timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 7 },
+      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: ink3, labelBackgroundColor: css('--surface-3') || '#2a2e39' }, horzLine: { color: ink3, labelBackgroundColor: css('--surface-3') || '#2a2e39' } },
+      rightPriceScale: { borderColor: css('--line') || '#2a2e39' },
+      leftPriceScale: { borderColor: css('--line') || '#2a2e39' },
+      timeScale: { borderColor: css('--line') || '#2a2e39', timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 7 },
     };
   }
 
@@ -640,7 +640,7 @@ export class ChartEngine {
     // a custom background: legend text switches to light or dark so it stays readable
     const lum = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return null; const n = parseInt(m[1], 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
     const L = s.bg ? lum(s.bg) : null;
-    for (const [k, dark, light] of [['--ink', '#e8eef4', '#132235'], ['--ink-2', '#a9b9c9', '#3c5168'], ['--ink-3', '#7f95ab', '#5f7389']]) {
+    for (const [k, dark, light] of [['--ink', '#d1d4dc', '#131722'], ['--ink-2', '#a5b0bd', '#4c596f'], ['--ink-3', '#7d8896', '#8a94a6']]) {
       if (L === null) this.legendEl.style.removeProperty(k); else this.legendEl.style.setProperty(k, L < 0.5 ? dark : light);
     }
     // times: daily and longer bars keep their calendar date; shorter ones follow the chosen time zone
@@ -692,7 +692,7 @@ export class ChartEngine {
     const on = !!(this.scale && this.scale.watermark);
     if (!on) { if (this.watermark) { this.watermark.detach(); this.watermark = null; } return; }
     const text = (this.symbolLabel || '').split(' · ').slice(0, 2).join(' · ');
-    const opts = { horzAlign: 'center', vertAlign: 'center', lines: [{ text, color: withAlpha(css('--ink-3') || '#7f95ab', 0.18), fontSize: 48, fontStyle: 'bold' }] };
+    const opts = { horzAlign: 'center', vertAlign: 'center', lines: [{ text, color: withAlpha(css('--ink-3') || '#7d8896', 0.18), fontSize: 48, fontStyle: 'bold' }] };
     if (this.watermark) this.watermark.applyOptions(opts);
     else this.watermark = createTextWatermark(this.chart.panes()[0], opts);
   }

@@ -16,7 +16,7 @@ import { BUILTIN } from '../indicators/builtins.js';
  * @typedef {Object} Workspace
  * @property {'live'|'binance'|'bybit'|'synthetic'} feed  live = first reachable exchange (see data/live.js)
  * @property {number} v  saved-format version (2: live feed is the default)
- * @property {'1x1'|'1x2'|'2x2'} layout @property {number} active index of the focused cell
+ * @property {'1x1'|'1x2'|'1x3'|'2x2'|'2x3'|'3x1'|'3x2'} layout @property {number} active index of the focused cell
  * @property {{ symbol: boolean, tf: boolean, crosshair: boolean }} sync  what follows the focused cell
  * @property {Cell[]} cells  always four; the layout decides how many are shown
  * @property {{ open: boolean, height: number, scriptId: string|null, draft: string, tab: 'editor'|'library' }} editor
@@ -26,7 +26,9 @@ import { BUILTIN } from '../indicators/builtins.js';
 
 const KEY_WS = 'chart:workspace';
 const KEY_SCRIPTS = 'chart:scripts';
-export const LAYOUT_CELLS = { '1x1': 1, '1x2': 2, '2x2': 4 };
+export const LAYOUT_CELLS = { '1x1': 1, '1x2': 2, '1x3': 3, '2x2': 4, '2x3': 6, '3x1': 3, '3x2': 6 };
+/** Layout ids in toolbar order. */
+export const LAYOUTS = ['1x1', '1x2', '1x3', '2x2', '2x3', '3x1', '3x2'];
 export const CHART_TYPES = ['candles', 'bars', 'line', 'area'];
 
 const study = (uidv, ref) => ({ uid: uidv, ref, inputs: {}, styles: {}, hidden: false });
@@ -169,7 +171,12 @@ export function setLayout(layout) {
     const active = w.active < n ? w.active : 0;
     const sym = w.cells[active] && w.cells[active].symbol;
     // choosing a split layout puts every visible chart on the symbol currently shown
-    const cells = layout !== '1x1' && sym ? w.cells.map((c, k) => (k < n && c.symbol !== sym ? { ...c, symbol: sym } : c)) : w.cells;
+    let cells = w.cells;
+    if (layout !== '1x1' && sym) {
+      cells = w.cells.map((c, k) => (k < n && c.symbol !== sym ? { ...c, symbol: sym } : c));
+    }
+    // layouts with more panes than saved cells have get default cells appended
+    while (cells.length < n) cells = cells.concat([{ symbol: sym || 'BTCUSDT.P', tf: '1h', studies: [] }]);
     const sync = layout === '1x1' ? w.sync : { ...w.sync, symbol: true };
     return { ...w, layout, active, cells, sync };
   });

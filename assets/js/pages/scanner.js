@@ -4,6 +4,7 @@ import { lineChart, columns } from '../lib/charts.js';
 import { pageHead, sectionHead, tabsBar, segmented, chipGroup, dataTable } from '../lib/ui.js';
 import { loadBundle, notPublished, lockScreen } from '../lib/bundle.js';
 import { TECH_TITLES, FUND_TITLES } from '../lib/signal-catalog.js';
+import { store } from '../lib/store.js';
 
 export const TABS = [
   { id: 'signals', label: 'Signals' },
@@ -87,6 +88,23 @@ function sigHead(title, runAt, desc) {
   ];
 }
 
+// ---- Column customization: per-signal show/hide, saved in this browser ----
+const COL_STORE = 'scannerCols';
+const colPrefs = () => store.get(COL_STORE, null) || {};
+const colHiddenFor = (key) => { const list = colPrefs()[key]; return Array.isArray(list) ? list : []; };
+const setColHidden = (key, hidden) => { const m = colPrefs(); m[key] = hidden; store.set(COL_STORE, m); };
+const colVisibleFor = (key, cols) => { const list = colHiddenFor(key); return list.length ? cols.filter((_, i) => !list.includes(i)) : cols; };
+// Chips above each signal table: tap to hide or show that column.
+const colToggleRow = (key, cols, refresh) => h('div', { class: 'row wrap', style: { gap: '6px', marginTop: '8px' } },
+  cols.map((c, i) => {
+    const off = colHiddenFor(key).includes(i);
+    return h('button', { type: 'button', class: 'chip' + (off ? '' : ' on'), 'aria-pressed': String(!off), title: (off ? 'Show the ' : 'Hide the ') + c.label + ' column', onClick: () => {
+      const now = colHiddenFor(key);
+      setColHidden(key, now.includes(i) ? now.filter((x) => x !== i) : [...now, i]);
+      if (typeof refresh === 'function') refresh();
+    } }, c.label);
+  }));
+
 function signals(b, ctx, allow) {
   const root = h('div', { class: 'stack', style: { '--gap': '30px' } });
   const sg = b.signals || {};
@@ -117,7 +135,7 @@ function signals(b, ctx, allow) {
         { label: 'ATR14', align: 'r', render: (row) => cell(row.atr14) },
         { label: 'ATR %', align: 'r', render: (row) => row.atr_pct != null ? fmt.pct(row.atr_pct, 2, false) : '—' },
       ];
-      box.replaceChildren(info, dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(info, colToggleRow('sma_touch', cols, paint), dataTable(colVisibleFor('sma_touch', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('sma_touch'), null, 'Long-only daily score on completed bars: price touches the 50-day or 200-day SMA, closes above the open and above the 200-day SMA. Score starts at 50, plus 25 when a prior-day floor pivot is nearby and 25 when the 20/50/200-day SMAs are bunched; only rows at or above the market minimum are listed.'),
       Object.keys(sg.sma_touch).length > 1 ? segmented(Object.keys(sg.sma_touch).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -142,7 +160,7 @@ function signals(b, ctx, allow) {
         { label: 'MA flat', align: 'r', render: (row) => row.ma_flat_pct != null ? `${fmt.num(row.ma_flat_pct, 1)}%` : '—' },
         { label: 'R so far', align: 'r', render: (row) => row.r_so_far != null ? fmt.signed(row.r_so_far, 2) : '—' },
       ];
-      box.replaceChildren(dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(colToggleRow('weinstein', cols, paint), dataTable(colVisibleFor('weinstein', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('weinstein'), sg.weinstein[cur]?.run_at, 'TRIGGER: crossed back above a flattened-then-rising 30-week MA this week, volume-confirmed, after a genuine prior decline. MISSED: triggered 2-8 weeks ago, still open. SETUP: basing under the MA, not yet triggered. Backtested: 650 trades 2000-2026, 34.5% win, avg R +0.88, profit factor 4.82, t=4.34.'),
       Object.keys(sg.weinstein).length > 1 ? segmented(Object.keys(sg.weinstein).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -157,8 +175,8 @@ function signals(b, ctx, allow) {
       const recs = r.records || [];
       const gate = r.regime_on == null ? null : h('div', { class: 'row wrap', style: { gap: '8px', marginBottom: '10px' } }, badge(r.regime_on ? 'Market filter on' : 'Market filter off: no new entries', r.regime_on ? 'gain' : 'loss'), r.regime_gap_pct != null ? badge(`index ${r.regime_gap_pct > 0 ? '+' : ''}${fmt.num(r.regime_gap_pct, 1)}% vs 200-day average`, 'outline') : null);
       if (!recs.length) { box.replaceChildren(...[gate, h('div', { class: 'empty' }, 'No candidates in the latest file.')].filter(Boolean)); return; }
-      const cols = Object.keys(recs[0]).slice(0, 9);
-      box.replaceChildren(...[gate, dataTable(cols.map((c) => ({ label: c.replace(/_/g, ' '), align: typeof recs[0][c] === 'number' ? 'r' : '', render: (row) => cell(row[c]) })), recs, { compact: true })].filter(Boolean));
+      const cols = Object.keys(recs[0]).slice(0, 9).map((c) => ({ label: c.replace(/_/g, ' '), align: typeof recs[0][c] === 'number' ? 'r' : '', render: (row) => cell(row[c]) }));
+      box.replaceChildren(...[gate, colToggleRow('revenue_dip', cols, paint), dataTable(colVisibleFor('revenue_dip', cols), recs, { compact: true })].filter(Boolean));
     };
     root.append(h('section', null, ...sigHead(T('revenue_dip'), sg.revenue_dip[cur]?.run_at, 'A watch list, not a trading signal.'),
       Object.keys(sg.revenue_dip).length > 1 ? segmented(Object.keys(sg.revenue_dip).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -186,7 +204,7 @@ function signals(b, ctx, allow) {
         { label: 'shares @1% risk', align: 'r', render: (row) => cell(row.shares_1pct_risk) },
         { label: 'what it needs', render: (row) => row.action || '—' },
       ];
-      box.replaceChildren(dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(colToggleRow('vcp', cols, paint), dataTable(colVisibleFor('vcp', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('vcp'), sg.vcp[cur]?.run_at, 'TRIGGER: a 3+ leg shrinking base broke its pivot on expanding volume this close, with the weekly trend/RS gate and market breadth both open. MISSED: triggered 1-5 bars ago, still open. SETUP: basing under the pivot, not yet triggered. Backtested: 169 trades 2000-2026, avg R +0.25, t=2.20 -- but that edge is almost entirely India (t=2.59); the US leg alone is statistical noise (t=0.66). Provisional, watch only.'),
       Object.keys(sg.vcp).length > 1 ? segmented(Object.keys(sg.vcp).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -212,7 +230,7 @@ function signals(b, ctx, allow) {
         { label: 'pivots', align: 'r', render: (row) => row.n_pivots != null ? fmt.int(row.n_pivots) : '—' },
         { label: 'trough', render: (row) => row.trough_date || '—' },
       ];
-      box.replaceChildren(dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(colToggleRow('bbladder', cols, paint), dataTable(colVisibleFor('bbladder', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('bbladder'), sg.bbladder[cur]?.run_at, 'TRIGGER: broke above the ladder resistance, with the close back above the Bollinger basis, on the most recently closed bar. MISSED: triggered a few bars ago, still open. ARMED: the ladder is confirmed and the breakout order is live, not yet triggered. Backtested: 305 trades 2000-2026, 53.1% win, avg R +0.57, profit factor 2.19, t=6.64.'),
       Object.keys(sg.bbladder).length > 1 ? segmented(Object.keys(sg.bbladder).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -247,7 +265,7 @@ function signals(b, ctx, allow) {
           { label: 'risk', align: 'r', render: (row) => row.risk_pct != null ? fmt.pct(row.risk_pct, 2, false) : '—' },
           { label: 'runner trail', render: (row) => row.runner_trail || '—' },
         ];
-        inner.replaceChildren(dataTable(cols, recs, { compact: true }));
+        inner.replaceChildren(colToggleRow('ema_playbook', cols, paintInner), dataTable(colVisibleFor('ema_playbook', cols), recs, { compact: true }));
       };
       box.replaceChildren(
         names.length > 1 ? segmented(names.map((n) => ({ id: n, label: `${n} (${(strat[n]?.records || []).length})` })), curStrat, (v) => { curStrat = v; paintInner(); }) : null,
@@ -284,7 +302,7 @@ function signals(b, ctx, allow) {
           { label: 'breakout', render: (row) => row.breakout_confirmed ? badge('confirmed', 'gain') : badge('pending', 'outline') },
           { label: 'elite VDU', render: (row) => row.elite_vdu ? badge('yes', 'gain') : '--' },
         ];
-        inner.replaceChildren(dataTable(cols, recs, { compact: true }));
+        inner.replaceChildren(colToggleRow('ema_vcp', cols, paintInner), dataTable(colVisibleFor('ema_vcp', cols), recs, { compact: true }));
       };
       box.replaceChildren(
         names.length > 1 ? segmented(names.map((n) => ({ id: n, label: `${n} (${(strat[n]?.records || []).length})` })), curStrat, (v) => { curStrat = v; paintInner(); }) : null,
@@ -322,7 +340,7 @@ function signals(b, ctx, allow) {
           { label: 'confirmation', render: (row) => row.confirm_label || '—' },
           { label: 'confluence', render: (row) => row.confluence_label || '—' },
         ];
-        inner.replaceChildren(dataTable(cols, recs, { compact: true }));
+        inner.replaceChildren(colToggleRow('msr', cols, paintInner), dataTable(colVisibleFor('msr', cols), recs, { compact: true }));
       };
       box.replaceChildren(
         segmented(names.map((n) => ({ id: n, label: `${n} (${(strat[n]?.records || []).length})` })), curStrat, (v) => { curStrat = v; paintInner(); }),
@@ -358,7 +376,7 @@ function signals(b, ctx, allow) {
           { label: 'RR vs. swing', align: 'r', render: (row) => row.rr_to_prior_swing != null ? `${fmt.num(row.rr_to_prior_swing, 2)}R` : '—' },
           { label: 'risk', align: 'r', render: (row) => row.risk_pct != null ? fmt.pct(row.risk_pct, 2, false) : '—' },
         ];
-        inner.replaceChildren(dataTable(cols, recs, { compact: true }));
+        inner.replaceChildren(colToggleRow('pbmtf', cols, paintInner), dataTable(colVisibleFor('pbmtf', cols), recs, { compact: true }));
       };
       box.replaceChildren(
         h('div', { class: 'row between wrap', style: { gap: '8px', marginBottom: '10px' } },
@@ -390,7 +408,7 @@ function signals(b, ctx, allow) {
         { label: 'unrealized R', align: 'r', render: (row) => row.unrealized_r != null ? `${row.unrealized_r > 0 ? '+' : ''}${fmt.num(row.unrealized_r, 2)}R` : '—' },
         { label: 'config', render: (row) => row.config || '—' },
       ];
-      box.replaceChildren(dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(colToggleRow('inversehs', cols, paint), dataTable(colVisibleFor('inversehs', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('inversehs'), sg.inversehs[cur]?.run_at, 'Live setups only -- forming, awaiting a retest/reclaim, or an open trade -- not the backtest.'),
       Object.keys(sg.inversehs).length > 1 ? segmented(Object.keys(sg.inversehs).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -421,7 +439,7 @@ function signals(b, ctx, allow) {
           { label: 'R:R', align: 'r', render: (row) => row.rr_multiple != null ? `${fmt.num(row.rr_multiple, 2)}R` : '—' },
           { label: 'risk', align: 'r', render: (row) => row.risk_pct != null ? fmt.pct(row.risk_pct, 2, false) : '—' },
         ];
-        inner.replaceChildren(dataTable(cols, recs, { compact: true }));
+        inner.replaceChildren(colToggleRow('breakretest', cols, paintInner), dataTable(colVisibleFor('breakretest', cols), recs, { compact: true }));
       };
       box.replaceChildren(
         segmented(names.map((n) => ({ id: n, label: `${n} (${(strat[n]?.records || []).length})` })), curStrat, (v) => { curStrat = v; paintInner(); }),
@@ -449,7 +467,7 @@ function signals(b, ctx, allow) {
         { label: 'close', align: 'r', render: (row) => cell(row.close) },
         { label: 'detail', render: (row) => contextDetail(row) },
       ];
-      box.replaceChildren(chips, dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(chips, colToggleRow('context', cols, paint), dataTable(colVisibleFor('context', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('context'), sg.context[cur]?.run_at, sg.context[cur]?.universe ? `${sg.context[cur].universe} symbols scanned.` : ''),
       Object.keys(sg.context).length > 1 ? segmented(Object.keys(sg.context).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -473,7 +491,7 @@ function signals(b, ctx, allow) {
         { label: 'risk', align: 'r', render: (row) => row.risk_pct != null ? fmt.pct(row.risk_pct, 2, false) : '—' },
         { label: 'analogs', align: 'r', render: (row) => `${row.n_analogs_confirmed ?? '—'}/${row.n_analogs ?? '—'}` },
       ];
-      box.replaceChildren(dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(colToggleRow('analog', cols, paint), dataTable(colVisibleFor('analog', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('analog'), sg.analog[cur]?.run_at, 'Context-gated: only stocks currently tagged a fresh breakout, then validated against ≥2 confirmed historical retests on the same stock, daily-bar proxy for the 4H chart.'),
       Object.keys(sg.analog).length > 1 ? segmented(Object.keys(sg.analog).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -496,7 +514,7 @@ function signals(b, ctx, allow) {
         { label: 'width', align: 'r', render: (row) => row.zone_width_pct != null ? fmt.pct(row.zone_width_pct, 1, false) : '—' },
         { label: 'prior events', align: 'r', render: (row) => cell(row.n_prior_events) },
       ];
-      box.replaceChildren(dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(colToggleRow('basebreakout', cols, paint), dataTable(colVisibleFor('basebreakout', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('basebreakout'), sg.basebreakout[cur]?.run_at, 'The wider candidate list: every weekly base-and-breakout within the last 8 weeks on a stock currently tagged a fresh breakout -- no retest backtest or precedent gate yet.'),
       Object.keys(sg.basebreakout).length > 1 ? segmented(Object.keys(sg.basebreakout).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -519,7 +537,7 @@ function signals(b, ctx, allow) {
         { label: 'stop A / target A', align: 'r', render: (row) => row.stop_A != null ? `${cell(row.stop_A)} / ${cell(row.target_A)}` : '—' },
         { label: 'risk A', align: 'r', render: (row) => row.risk_A_pct != null ? fmt.pct(row.risk_A_pct, 1, false) : '—' },
       ];
-      box.replaceChildren(dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(colToggleRow('mtf', cols, paint), dataTable(colVisibleFor('mtf', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('mtf'), sg.mtf[cur]?.run_at, 'B = stop 2.0×ATR14 / target 2.0R, the stable pick. A = stop at the 3-day low / target 3R, the best backtested number but less stable across time. Entry is the next session’s open.'),
       Object.keys(sg.mtf).length > 1 ? segmented(Object.keys(sg.mtf).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -548,7 +566,7 @@ function signals(b, ctx, allow) {
         { label: 'action', render: (row) => row.action || '—' },
         { label: 'sizing', align: 'r', render: (row) => row.riskPct ? `risk ${row.riskPct} · alloc ${row.allocationPct}` : '—' },
       ];
-      box.replaceChildren(...[chips, dataTable(cols, recs, { compact: true })].filter(Boolean));
+      box.replaceChildren(...[chips, colToggleRow('master_framework', cols, paint), dataTable(colVisibleFor('master_framework', cols), recs, { compact: true })].filter(Boolean));
     };
     root.append(h('section', null, ...sigHead(T('master_framework'), sg.master_framework[cur]?.run_at, 'Quality (growth/margins/ROIC/debt/industry rank/management) x 60% + Opportunity (valuation/forecast growth/catalysts) x 40% = Investment Score, graded A+ to D. Scans StockLens’s own watchlist (8 US + 4 NSE), not the 1,003-name universe -- see the Strategies page for the full write-up.'),
       Object.keys(sg.master_framework).length > 1 ? segmented(Object.keys(sg.master_framework).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -577,7 +595,7 @@ function signals(b, ctx, allow) {
         { label: 'action', render: (row) => row.action || '—' },
         { label: 'sizing', align: 'r', render: (row) => row.riskPct ? `${row.riskPct} · alloc ${row.allocationPct}` : '—' },
       ];
-      box.replaceChildren(...[chips, dataTable(cols, recs, { compact: true })].filter(Boolean));
+      box.replaceChildren(...[chips, colToggleRow('alpha_framework', cols, paint), dataTable(colVisibleFor('alpha_framework', cols), recs, { compact: true })].filter(Boolean));
     };
     root.append(h('section', null, ...sigHead(T('alpha_framework'), sg.alpha_framework[cur]?.run_at, 'Stage 2-4 Oversold Opportunity Scanner: Price Dislocation (15) + Valuation (15) + Quality (20, mandatory) + Institutional (10) + Growth (15) + Catalyst (15) = 90 points. Price Dislocation and Quality are hard filters -- failing either forces Tier 4 regardless of raw score. Scans StockLens’s own watchlist (8 US + 4 NSE), not the 1,003-name universe. Stage 1 (macro/sentiment regime) is not scored -- see the Strategies page for why.'),
       Object.keys(sg.alpha_framework).length > 1 ? segmented(Object.keys(sg.alpha_framework).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -603,7 +621,7 @@ function signals(b, ctx, allow) {
         { label: 'volume ok', render: (row) => row.vol_ok ?? '—' },
         { label: 'bars ago', align: 'r', render: (row) => cell(row.bars_ago) },
       ];
-      box.replaceChildren(dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(colToggleRow('dbe', cols, paint), dataTable(colVisibleFor('dbe', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('dbe'), sg.dbe[cur]?.run_at, 'TRIGGER: the breakout fired on the last bar, act today. ARMED: steps 1-4 done, a buy-stop order is live for the next session. MISSED: broke out 2-4 bars ago. Validated, not live -- see the Strategies tab for the backtest.'),
       Object.keys(sg.dbe).length > 1 ? segmented(Object.keys(sg.dbe).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -629,7 +647,7 @@ function signals(b, ctx, allow) {
         { label: 'risk', align: 'r', render: (row) => row.risk_pct != null ? fmt.pct(row.risk_pct, 2, false) : '—' },
         { label: 'days since EMA reclaim', align: 'r', render: (row) => cell(row.days_since_entry1) },
       ];
-      box.replaceChildren(dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(colToggleRow('dbpyramid', cols, paint), dataTable(colVisibleFor('dbpyramid', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('dbpyramid'), sg.dbpyramid[cur]?.run_at, 'Watch = EMA20 reclaim only (historically the weak tranche, ~6% win rate alone). Confirmed = closed back above the base high. Full pyramid = breakout plus a held retest -- historically the strong tranche, 74% win rate / +0.38R in the 2000-2026 backtest. See the Strategies tab.'),
       Object.keys(sg.dbpyramid).length > 1 ? segmented(Object.keys(sg.dbpyramid).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -663,7 +681,7 @@ function signals(b, ctx, allow) {
         { label: 'analyst upside', align: 'r', render: (row) => row.analyst_upside_pct != null ? fmt.signed(row.analyst_upside_pct, 0) + '%' : '—' },
         { label: 'flags', align: 'r', render: (row) => `${row.red_flags ?? 0} flag${row.red_flags === 1 ? '' : 's'} · ${row.shenanigans ?? 0} shenanigan${row.shenanigans === 1 ? '' : 's'}` },
       ];
-      box.replaceChildren(...[chips, dataTable(cols, recs, { compact: true })].filter(Boolean));
+      box.replaceChildren(...[chips, colToggleRow('fundamental', cols, paint), dataTable(colVisibleFor('fundamental', cols), recs, { compact: true })].filter(Boolean));
     };
     root.append(h('section', null, ...sigHead(T('fundamental'), sg.fundamental[cur]?.run_at, 'The automatable slice only -- screening, financials and sector-relative valuation. SWOT, management and thesis review stay a manual call. Score is scaled to the data actually available; "quality veto" means 4+ combined red flags/shenanigans forced a Reject regardless of score. See the Strategies tab.'),
       Object.keys(sg.fundamental).length > 1 ? segmented(Object.keys(sg.fundamental).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -694,7 +712,7 @@ function signals(b, ctx, allow) {
         { label: 'close', align: 'r', render: (row) => cell(row.close) },
         { label: 'bars held', align: 'r', render: (row) => cell(row.bars_held) },
       ];
-      box.replaceChildren(info, dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(info, colToggleRow('auction_flow', cols, paint), dataTable(colVisibleFor('auction_flow', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('auction_flow'), null, 'Locked v3 long-only breakout + retest scan on daily completed bars: EMA21 > EMA50 > EMA200 and close > EMA200, prior 20-bar auction range (excluding the signal bar) with height >= 0.5 ATR14, ATR14 < 1.0x its 20-day average, breakout candle body >= 60% with close-location >= 0.75 and volume > 1.2x its 20-day average. Retest: within 10 bars touch the broken boundary and close back beyond it with a same-direction body >= 50% and CLV >= 0.5. Exit at TP2 (1.00 x range height) or the close of the 20th bar after entry; no stop-loss. Lists stocks whose trade is still open at the EOD scan date.'),
       Object.keys(sg.auction_flow).length > 1 ? segmented(Object.keys(sg.auction_flow).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -728,7 +746,7 @@ function signals(b, ctx, allow) {
         { label: 'vol / 50d SMA', align: 'r', render: (row) => row.vol_x_avg != null ? `${fmt.num(row.vol_x_avg, 2)}x` : 'n/a' },
         { label: '-8% stop', align: 'r', render: (row) => cell(row.stop) },
       ];
-      box.replaceChildren(info, dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(info, colToggleRow('rs_swing', cols, paint), dataTable(colVisibleFor('rs_swing', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('rs_swing'), null, 'Locked v2 daily EOD checklist on completed bars: close > EMA50, SMA150 and SMA200; SMA200 today > SMA200 22 sessions ago; close >= 1.30x 252-day low and >= 0.75x 252-day high; US SMA20(volume) >= 500,000 and close > $10; India SMA20(volume) x close > INR 10 crore. Fresh breakout trigger: close > prior 20-bar pivot high, volume > 1.5x SMA50(volume), close in the upper half of the day\'s range, close <= 1.05x pivot. Exits: close < entry close x 0.92 (-8% close stop) or close < EMA50. Lists every stock passing the checklist on the latest completed bar; FRESH BREAKOUT rows also pass the breakout trigger and did not break out on the prior bar.'),
       Object.keys(sg.rs_swing).length > 1 ? segmented(Object.keys(sg.rs_swing).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -760,7 +778,7 @@ function signals(b, ctx, allow) {
         { label: 'TP1 120d high', align: 'r', render: (row) => cell(row.tp1) },
         { label: 'R:R now', align: 'r', render: (row) => row.rr_now != null ? fmt.num(row.rr_now, 2) : 'n/a' },
       ];
-      box.replaceChildren(info, dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(info, colToggleRow('bull_reversal', cols, paint), dataTable(colVisibleFor('bull_reversal', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('bull_reversal'), null, 'Locked v3 long-only reversal on completed bars: downtrend context into the last swing-low demand zone (age <= 120 bars), liquidity sweep below the zone with a rejection wick and close back above it, a higher low after the sweep, then a BOS close above the last lower high with a full-body candle. Entry at the BOS close (aggressive variant chosen in Step 4). Stop below the HL (or sweep low) minus 0.5 ATR14; TP1 = prior 120-bar high; at TP1 move the stop to breakeven and trail under EMA20. Entry requires close > EMA20 with EMA20 rising and R:R >= 2 to TP1. Lists fresh breakout entries and BOS-complete setups waiting for a retest.'),
       Object.keys(sg.bull_reversal).length > 1 ? segmented(Object.keys(sg.bull_reversal).map((k) => ({ id: k, label: k })), cur, (v) => { cur = v; paint(); }) : null,
@@ -792,7 +810,7 @@ function signals(b, ctx, allow) {
         { label: 'stop', align: 'r', render: (row) => cell(row.stop_loss) },
         { label: '+20% / +40%', align: 'r', render: (row) => `${cell(row.partial_exit_1)} / ${cell(row.partial_exit_2)}` },
       ];
-      box.replaceChildren(...[chips, dataTable(cols, recs, { compact: true })].filter(Boolean));
+      box.replaceChildren(...[chips, colToggleRow('akshat', cols, paint), dataTable(colVisibleFor('akshat', cols), recs, { compact: true })].filter(Boolean));
     };
     root.append(h('section', null, ...sigHead(T('akshat'), sg.akshat[curAk]?.run_at, 'Industry -> Business Quality -> Valuation -> Supply/Demand -> VCP, 100-point Decision Matrix.'),
       Object.keys(sg.akshat).length > 1 ? segmented(Object.keys(sg.akshat).map((k) => ({ id: k, label: k })), curAk, (v) => { curAk = v; paint(); }) : null,
@@ -825,7 +843,7 @@ function signals(b, ctx, allow) {
         { label: 'golden rule', render: (row) => badge(row.goldenRuleBuy ? 'Buy' : 'No', row.goldenRuleBuy ? 'gain' : 'outline') },
         { label: 'sizing', align: 'r', render: (row) => row.riskPct ? `risk ${row.riskPct}% · ${row.allocationPct}%` : '—' },
       ];
-      box.replaceChildren(...[chips, dataTable(cols, recs, { compact: true })].filter(Boolean));
+      box.replaceChildren(...[chips, colToggleRow('tef', cols, paint), dataTable(colVisibleFor('tef', cols), recs, { compact: true })].filter(Boolean));
     };
     root.append(h('section', null, ...sigHead(T('tef'), sg.tef[curMk]?.run_at, 'Business Quality (20) + Fundamentals (25) + Valuation (15) + Turnaround (15) + Weekly VCP (30) + Daily Setup (30) + Hourly Entry (20) = 155-point Decision Matrix. Golden Rule = Fundamentals % and Technicals % both >= 70 and Total >= 115. See the Strategies page for the full write-up and known gaps.'),
       Object.keys(sg.tef).length > 1 ? segmented(Object.keys(sg.tef).map((k) => ({ id: k, label: k })), curMk, (v) => { curMk = v; paint(); }) : null,
@@ -850,7 +868,7 @@ function signals(b, ctx, allow) {
         { label: 'RR', align: 'r', render: (row) => row.rr != null ? fmt.num(row.rr, 2) : '—' },
         { label: 'RSI', align: 'r', render: (row) => row.rsi != null ? fmt.num(row.rsi, 1) : '—' },
       ];
-      box.replaceChildren(dataTable(cols, recs, { compact: true }));
+      box.replaceChildren(colToggleRow('rachana_tps', cols, paint), dataTable(colVisibleFor('rachana_tps', cols), recs, { compact: true }));
     };
     root.append(h('section', null, ...sigHead(T('rachana_tps'), sg.rachana_tps[curMk]?.run_at, 'Trend + Chart Pattern + RSI + Volume + Fibonacci Pivot + Candlestick + VCP + Risk/Reward, 175-point score. Backtested 1,003 symbols / 26 years: real edge (t=27, PF 1.65), but the pasted framework\'s own top tier (150+, "A+ Setup") backtested as the WEAKEST band, not the strongest -- see the Strategies page.'),
       h('div', { class: 'row', style: { gap: '8px', marginBottom: '10px' } },

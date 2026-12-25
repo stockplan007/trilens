@@ -345,7 +345,7 @@ export class ChartCell {
   // ---------------------------------------------------------------- alerts on the chart
   setAlertLines(list) {
     for (const l of this.alertLines) this.engine.candles.removePriceLine(l);
-    this.alertLines = list.map((a) => this.engine.candles.createPriceLine({ price: a.price, color: '#f0b849', lineWidth: 1, lineStyle: LineStyle.LargeDashed, axisLabelVisible: true, title: '⏰' }));
+    this.alertLines = list.map((a) => this.engine.candles.createPriceLine({ price: a.price, color: '#2962ff', lineWidth: 1, lineStyle: LineStyle.LargeDashed, axisLabelVisible: true, title: '⏰' }));
   }
 
   // ---------------------------------------------------------------- bar replay

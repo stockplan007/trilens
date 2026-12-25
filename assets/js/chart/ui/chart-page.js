@@ -7,7 +7,7 @@ import { MENU_TIMEFRAMES, HIDDEN_TF } from '../data/timeframes.js';
 import { ADAPTERS, FEEDS } from '../data/adapters.js';
 import { PineEngine } from '../pine/client.js';
 import { NEW_SCRIPT } from '../indicators/builtins.js';
-import { workspace, scripts, removeStudy, patchStudy, addStudy, setEditor, setDraw, setLayout, setActive, setSync, setCell, activeCell, LAYOUT_CELLS } from '../store/workspace.js';
+import { workspace, scripts, removeStudy, patchStudy, addStudy, setEditor, setDraw, setLayout, setActive, setSync, setCell, activeCell, LAYOUT_CELLS, LAYOUTS } from '../store/workspace.js';
 import { alerts, defaultStyle, watchlists, templates, layouts, drawStyles } from '../store/library.js';
 import { popMenu } from './menu.js';
 import { createPineDrawer } from './pine-drawer.js';
@@ -65,8 +65,10 @@ export function mountChartPage(root) {
   // ---------------------------------------------------------------- toolbar
   const btn = (label, title, onClick, cls = '') => h('button', { type: 'button', class: 'btn cx-tool ' + cls, title, onClick }, label);
   const seg = (label, title, onClick) => h('button', { type: 'button', title, 'aria-label': title, onClick }, label);
+  const LAYOUT_GLYPHS = { '1x1': '▢', '1x2': '◫', '1x3': '◧', '2x2': '⊞', '2x3': '▦', '3x1': '▤', '3x2': '▥' };
+  const LAYOUT_LABELS = { '1x1': 'One chart', '1x2': 'Two charts side by side', '1x3': 'Three charts side by side', '2x2': 'Four charts', '2x3': 'Three columns, two rows', '3x1': 'Three charts, one column', '3x2': 'Two columns, three rows' };
   const layoutSeg = h('div', { class: 'seg cx-tfs cx-layouts', role: 'group', 'aria-label': 'Layout' },
-    seg('▢', 'One chart', () => setLayout('1x1')), seg('◫', 'Two charts side by side', () => setLayout('1x2')), seg('⊞', 'Four charts', () => setLayout('2x2')));
+    LAYOUTS.map((id) => seg(LAYOUT_GLYPHS[id] || '▬', LAYOUT_LABELS[id] || id, () => setLayout(id))));
   const syncSeg = h('div', { class: 'seg cx-tfs cx-sync', role: 'group', 'aria-label': 'Sync between charts' },
     seg('Sym', 'Same contract on every chart', () => setSync({ symbol: !workspace.get().sync.symbol })),
     seg('TF', 'Same timeframe on every chart', () => setSync({ tf: !workspace.get().sync.tf })),
@@ -339,7 +341,7 @@ export function mountChartPage(root) {
   function paintToolbar() {
     const w = workspace.get();
     const c = w.cells[w.active];
-    const lay = ['1x1', '1x2', '2x2'];
+    const lay = LAYOUTS;
     [...layoutSeg.children].forEach((b, i) => b.setAttribute('aria-pressed', String(w.layout === lay[i])));
     [...syncSeg.children].forEach((b, i) => b.setAttribute('aria-pressed', String([w.sync.symbol, w.sync.tf, w.sync.crosshair][i])));
     syncSeg.classList.toggle('hide', w.layout === '1x1');

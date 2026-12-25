@@ -288,7 +288,7 @@ export class DrawingLayer {
   finishCreate() {
     const c = this.creating;
     const n = G.TOOL_POINTS[c.type];
-    const color = c.type === 'long' || c.type === 'short' || c.type === 'channel' ? css('--s1', '#3987e5') : css('--accent', '#f0b849');
+    const color = c.type === 'long' || c.type === 'short' || c.type === 'channel' ? css('--s1', '#2962ff') : css('--accent', '#2962ff');
     let points = c.points.slice(0, n).map(({ time, price }) => ({ time, price }));
     if (c.type === 'long' || c.type === 'short') points = G.defaultPosition(c.type, points[0], points[1]);
     const d = { id: uid(), type: c.type, points, color, width: c.type === 'fib' || c.type === 'text' ? 1 : 2, dash: 'solid', created: Date.now() };
@@ -404,7 +404,7 @@ export class DrawingLayer {
 
   previewDrawing() {
     const c = this.creating;
-    const color = css('--accent', '#f0b849');
+    const color = css('--accent', '#2962ff');
     let points = c.points;
     if (c.type === 'long' || c.type === 'short') points = G.defaultPosition(c.type, c.points[0], c.points[1]);
     if (c.type === 'channel' && points.length < 3) return { id: '__preview', type: 'trend', points, color, width: 2, preview: true };
@@ -458,7 +458,7 @@ export class DrawingLayer {
       case 'infoline': case 'angle': {
         if (s[0].x == null || s[1].x == null) break;
         line(s[0].x, s[0].y, s[1].x, s[1].y);
-        const bg = hexA(css('--bg', '#0d1b2a'), 0.85), ink = css('--ink', '#e8eef4');
+        const bg = hexA(css('--bg', '#131722'), 0.85), ink = css('--ink', '#d1d4dc');
         if (d.type === 'angle') {
           ctx.setLineDash([3, 3]); ctx.lineWidth = 1; line(s[0].x, s[0].y, s[0].x + 60, s[0].y); ctx.setLineDash([]);
           this.label(ctx, `${G.screenAngle(s[0].x, s[0].y, s[1].x, s[1].y).toFixed(1)}°`, s[0].x + 64, s[0].y - 10, ink, 'left', bg);
@@ -480,7 +480,7 @@ export class DrawingLayer {
         ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([]);
         line(s[0].x, (s[0].y + s[1].y) / 2, s[1].x, (s[0].y + s[1].y) / 2); line((s[0].x + s[1].x) / 2, s[0].y, (s[0].x + s[1].x) / 2, s[1].y);
         const span = m.days >= 1 ? `${m.bars} bars, ${Math.round(Math.abs(m.days))}d` : `${m.bars} bars`;
-        this.label(ctx, `${m.change >= 0 ? '+' : ''}${fmtNum(m.change, dec)} (${m.pct >= 0 ? '+' : ''}${m.pct.toFixed(2)}%) · ${span}`, xl + w / 2, s[1].y + (s[1].y > s[0].y ? 12 : -12), css('--ink', '#e8eef4'), 'center', hexA(css('--bg', '#0d1b2a'), 0.85));
+        this.label(ctx, `${m.change >= 0 ? '+' : ''}${fmtNum(m.change, dec)} (${m.pct >= 0 ? '+' : ''}${m.pct.toFixed(2)}%) · ${span}`, xl + w / 2, s[1].y + (s[1].y > s[0].y ? 12 : -12), css('--ink', '#d1d4dc'), 'center', hexA(css('--bg', '#131722'), 0.85));
         break;
       }
       case 'channel': {
@@ -504,9 +504,9 @@ export class DrawingLayer {
         const lines = String(d.text || '').split('\n').slice(0, 8);
         const w = Math.max(...lines.map((t) => ctx.measureText(t).width)) + 14, lh = 17, hgt = lines.length * lh + 8;
         const bx = s[0].x, by = s[0].y - hgt / 2;
-        ctx.fillStyle = hexA(css('--bg', '#0d1b2a'), 0.86); ctx.fillRect(bx, by, w, hgt);
+        ctx.fillStyle = hexA(css('--bg', '#131722'), 0.86); ctx.fillRect(bx, by, w, hgt);
         ctx.strokeStyle = d.color; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, w - 1, hgt - 1);
-        ctx.fillStyle = css('--ink', '#e8eef4'); ctx.textAlign = 'left';
+        ctx.fillStyle = css('--ink', '#d1d4dc'); ctx.textAlign = 'left';
         lines.forEach((t, i) => ctx.fillText(t, bx + 7, by + 4 + lh / 2 + i * lh));
         ctx.font = `11px ${fam}`;
         if (!d.preview) this.boxes.set(d.id, { x: bx, y: by, w, h: hgt });
@@ -539,9 +539,9 @@ export class DrawingLayer {
         const gain = css('--gain', '#2fcb92'), loss = css('--loss', '#ff7a73');
         ctx.fillStyle = hexA(gain, 0.18); ctx.fillRect(xl, Math.min(s[0].y, s[1].y), xr - xl, Math.abs(s[1].y - s[0].y));
         ctx.fillStyle = hexA(loss, 0.18); ctx.fillRect(xl, Math.min(s[0].y, s[2].y), xr - xl, Math.abs(s[2].y - s[0].y));
-        ctx.strokeStyle = css('--ink-2', '#a9b9c9'); ctx.lineWidth = 1; line(xl, s[0].y, xr, s[0].y);
+        ctx.strokeStyle = css('--ink-2', '#a5b0bd'); ctx.lineWidth = 1; line(xl, s[0].y, xr, s[0].y);
         const rr = G.riskReward(e.price, t.price, st.price);
-        const cx = (xl + xr) / 2, ink = css('--ink', '#e8eef4'), bg = hexA(css('--bg', '#0d1b2a'), 0.85);
+        const cx = (xl + xr) / 2, ink = css('--ink', '#d1d4dc'), bg = hexA(css('--bg', '#131722'), 0.85);
         this.label(ctx, `Target ${fmtNum(t.price, dec)} (${rr.rewardPct >= 0 ? '+' : ''}${rr.rewardPct.toFixed(2)}%)`, cx, s[1].y + (s[1].y < s[0].y ? 10 : -10), gain, 'center', bg);
         this.label(ctx, `Stop ${fmtNum(st.price, dec)} (${rr.riskPct >= 0 ? '+' : ''}${rr.riskPct.toFixed(2)}%)`, cx, s[2].y + (s[2].y > s[0].y ? -10 : 10), loss, 'center', bg);
         const side = rr.side === 'long' ? 'Long' : 'Short';
@@ -552,7 +552,7 @@ export class DrawingLayer {
     }
 
     if (selected && !d.preview) {
-      const fill = css('--bg', '#0d1b2a');
+      const fill = css('--bg', '#131722');
       for (const hd of this.handles(d)) {
         ctx.beginPath();
         ctx.setLineDash([]);

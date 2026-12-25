@@ -32,7 +32,7 @@ function applyTheme() {
   const pref = store.get('theme', 'auto');
   const t = pref === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : pref;
   document.documentElement.setAttribute('data-theme', t);
-  $('meta[name=theme-color]').setAttribute('content', t === 'light' ? '#edf1f5' : '#0d1b2a');
+  $('meta[name=theme-color]').setAttribute('content', t === 'light' ? '#f0f2f5' : '#131722');
   const btn = $('#theme');
   clear(btn).append(icon(t === 'light' ? 'moon' : 'sun'));
   btn.title = t === 'light' ? 'Switch to dark theme' : 'Switch to light theme';

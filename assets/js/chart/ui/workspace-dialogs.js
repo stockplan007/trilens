@@ -5,7 +5,7 @@
 import { h, sheet, clear } from '../../lib/dom.js';
 import { promptDialog } from './dialogs.js';
 import { templates, saveTemplate, deleteTemplate, layouts, saveLayout, applyLayout, deleteLayout } from '../store/library.js';
-import { workspace, applyStudies, activeCell } from '../store/workspace.js';
+import { workspace, applyStudies, activeCell, LAYOUT_CELLS } from '../store/workspace.js';
 import { BUILTIN } from '../indicators/builtins.js';
 import { getScript } from '../store/workspace.js';
 
@@ -29,7 +29,7 @@ export function templatesDialog() {
     clear(lBox);
     if (!layouts.get().length) lBox.append(h('p', { class: 'muted small', style: { padding: '8px 2px' } }, 'None saved yet.'));
     for (const l of layouts.get()) {
-      const n = l.layout === '2x2' ? 4 : l.layout === '1x2' ? 2 : 1;
+      const n = LAYOUT_CELLS[l.layout] || 1;
       lBox.append(row(l.name, `${l.layout} · ` + l.cells.slice(0, n).map((c) => `${c.symbol} ${c.tf}`).join(' | '), [
         small('Load', () => { applyLayout(l.id); bg.remove(); }, true),
         small('Delete', () => { if (window.confirm(`Delete layout "${l.name}"?`)) deleteLayout(l.id); }),

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trilens — technical signals and strategies</title>
 <meta name="description" content="A free personal market desk: your scanners' live signals, strategy research and backtests, and the automation that runs them.">
-<meta name="theme-color" content="#0d1b2a">
+<meta name="theme-color" content="#131722">
 <meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,6 +13,9 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plex-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.0/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.0/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.0/600.css">
 <script>
   // Set the theme before first paint so there is no flash.
   (function () {
@@ -20,7 +23,7 @@
       var p = JSON.parse(localStorage.getItem('trilens:theme') || '"auto"');
       var t = p === 'auto' || !p ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : p;
       document.documentElement.setAttribute('data-theme', t);
-      document.querySelector('meta[name=theme-color]').setAttribute('content', t === 'light' ? '#edf1f5' : '#0d1b2a');
+      document.querySelector('meta[name=theme-color]').setAttribute('content', t === 'light' ? '#f0f2f5' : '#131722');
     } catch (e) {}
   })();
 </script>
