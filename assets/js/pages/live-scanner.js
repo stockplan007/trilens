@@ -259,7 +259,11 @@ export async function render(ctx) {
       const meta = await getJSON('data/technical/meta.json', { fresh: true }).catch(() => null);
       if (!meta || !meta.built_at) return null;
       const b = (stockData.data && stockData.data.built_at) || '';
-      if (b && meta.built_at > b) return { message: `meta.json was published at ${meta.built_at} but the stock prices were last published at ${b}; the scan runs against the older price data. Run the publish that brings prices.json (PUBLISH.bat on your PC or the cloud publish workflow) to see the newest EOD candles.` };
+      if (b) {
+        const mt = Date.parse(meta.built_at || '');
+        const bt = Date.parse(b);
+        if (Number.isFinite(mt) && Number.isFinite(bt) && mt - bt > 60 * 60 * 1000) return { message: `meta.json was published at ${meta.built_at} but the stock prices were last published at ${b}; the scan runs against the older price data. Run the publish that brings prices.json (PUBLISH.bat on your PC or the cloud publish workflow) to see the newest EOD candles.` };
+      }
     } catch { }
     return null;
   }
