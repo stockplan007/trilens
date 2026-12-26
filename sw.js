@@ -1,6 +1,6 @@
 // Trilens service worker: app shell works offline; data is network-first with a saved fallback.
 // Every network fetch here bypasses the browser's HTTP cache, so a new VERSION always caches the new files.
-const VERSION = 'trilens-v86';
+const VERSION = 'trilens-v87';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'assets/css/app.css',
@@ -9,6 +9,7 @@ const SHELL = [
   'assets/js/lib/signal-rules/engine.js', 'assets/js/lib/signal-rules/rules1.js', 'assets/js/lib/signal-rules/rules2.js', 'assets/js/lib/signal-rules/rules3.js', 'assets/js/lib/signal-rules/rules4.js', 'assets/js/lib/signal-rules/rules5.js', 'assets/js/lib/signal-rules/rules6.js', 'assets/js/lib/signal-rules/rules7.js', 'assets/js/lib/signal-rules/index.js',
   'assets/js/pages/scanner.js', 'assets/js/pages/fundamentals.js',
   'assets/js/pages/results.js', 'assets/js/pages/results-menu.js', 'assets/js/pages/scanner-results.js', 'assets/js/pages/fundamental-results.js', 'assets/js/pages/watchlists.js', 'assets/js/pages/tv.js',
+  'assets/js/lib/live-scan.js', 'assets/js/pages/live-scanner.js',
   'assets/js/lib/crosscheck.js', 'assets/js/lib/sync.js', 'assets/js/lib/backup.js', 'assets/js/lib/settings-sync.js',
   'assets/js/pages/chart.js',
   'assets/js/chart/drawings/geometry.js', 'assets/js/chart/drawings/layer.js', 'assets/js/chart/drawings/store.js', 'assets/js/chart/store/tradingview-export.js', 'assets/js/chart/ui/draw-rail.js',

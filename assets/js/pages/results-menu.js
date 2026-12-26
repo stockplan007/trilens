@@ -12,6 +12,11 @@ const OPTIONS = [
     description: 'Symbols confirmed by multiple fundamentals-scoring frameworks.',
     path: '#/fundamental-results',
   },
+  {
+    title: 'Live Scanner',
+    description: 'Stocks whose Entry, Exit or Target signal triggered on the latest completed end-of-day candle in any automatic watchlist.',
+    path: '#/live-scanner',
+  },
 ];
 
 export function render(ctx) {

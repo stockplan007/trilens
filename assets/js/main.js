@@ -17,6 +17,7 @@ const PAGES = {
   results: () => import('./pages/results-menu.js'),
   'scanner-results': () => import('./pages/scanner-results.js'),
   'fundamental-results': () => import('./pages/fundamental-results.js'),
+  'live-scanner': () => import('./pages/live-scanner.js'),
   watchlists: () => import('./pages/watchlists.js'),
   chart: () => import('./pages/chart.js'),
   tv: () => import('./pages/tv.js'),
@@ -165,7 +166,7 @@ async function route() {
   // Technical page, so send them there instead of falling back to the chart.
   const legacy = parts[0] === 'strategies' || parts[0] === 'library';
   const id = PAGES[parts[0]] ? parts[0] : legacy ? 'scanner' : 'chart'; // the chart is the home page
-  markNav(id === 'scanner-results' || id === 'fundamental-results' ? 'results' : id);
+  markNav(id === 'scanner-results' || id === 'fundamental-results' || id === 'live-scanner' ? 'results' : id);
   view.classList.add('loading');
   try {
     const mod = await PAGES[id]();

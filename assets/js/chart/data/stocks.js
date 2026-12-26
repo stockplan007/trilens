@@ -113,6 +113,22 @@ export const stockData = {
     return this._p;
   },
 
+  /**
+   * Re-read the published price files and unlock again, e.g. after a new EOD publish. Uses the
+   * remembered password (or the password this page already opened with), so a page that is
+   * already unlocked stays unlocked; otherwise the caller shows the lock screen again.
+   */
+  async refresh() {
+    const pass = this.pass;
+    this._p = null;
+    this.status = 'idle';
+    await this.load(true);
+    if (this.status === 'locked' && pass && cryptoAvailable()) {
+      try { await this.unlock(this.env, pass); } catch { /* stays locked */ }
+    }
+    return this;
+  },
+
   /** Used by the lock screen. Throws 'bad-password'. */
   async unlock(env, pass) { this.set(await decryptEnvelope(env, pass), pass); this._p = Promise.resolve(this); this.emit(); },
 
