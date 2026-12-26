@@ -1,4 +1,4 @@
-// Live Signal Scanner (#/live-scanner), opened from the Results page.
+// Live Signal Scanner (#/live-scanner), the Live Scanner tab in the bottom navigation.
 //
 // Scans every automatic signal watchlist on the latest completed EOD candle: each watchlist's
 // own rule (the same rule and default inputs as its chart built-in indicator) runs on the

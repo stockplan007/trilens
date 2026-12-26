@@ -6,10 +6,18 @@ import { resetBundle } from './lib/bundle.js';
 const NAV = [
   { id: 'chart', label: 'Chart', path: '#/', icon: 'chart' },
   { id: 'watchlists', label: 'Watch Lists', path: '#/watchlists', icon: 'watchlist' },
-  { id: 'scanner', label: 'Technical', path: '#/scanner', icon: 'scanner' },
-  { id: 'fundamentals', label: 'Fundamental', path: '#/fundamentals', icon: 'fundamentals' },
+  { id: 'live-scanner', label: 'Live Scanner', path: '#/live-scanner', icon: 'live' },
   { id: 'results', label: 'Results', path: '#/results', icon: 'results' },
 ];
+
+// Pages that live under the Results tab: Technical, Fundamental, their results pages and
+// every sub-page of them keep Results highlighted in the bottom navigation.
+const NAV_PARENT = {
+  scanner: 'results',
+  fundamentals: 'results',
+  'scanner-results': 'results',
+  'fundamental-results': 'results',
+};
 
 const PAGES = {
   scanner: () => import('./pages/scanner.js'),
@@ -166,7 +174,7 @@ async function route() {
   // Technical page, so send them there instead of falling back to the chart.
   const legacy = parts[0] === 'strategies' || parts[0] === 'library';
   const id = PAGES[parts[0]] ? parts[0] : legacy ? 'scanner' : 'chart'; // the chart is the home page
-  markNav(id === 'scanner-results' || id === 'fundamental-results' || id === 'live-scanner' ? 'results' : id);
+  markNav(NAV_PARENT[id] || id);
   view.classList.add('loading');
   try {
     const mod = await PAGES[id]();

@@ -23,6 +23,7 @@ export async function renderPage(ctx, { title, sub, allow, page }) {
   ctx.setTitle(title);
   const [tab = 'signals', id] = ctx.params;
   const root = h('div');
+  root.append(h('a', { class: 'back', href: '#/results', title: 'Back to Results' }, icon('back'), 'Results'));
   root.append(pageHead(title, sub));
   const loaded = await loadBundle();
   if (loaded.lock === 'not-published') { root.append(notPublished()); return root; }
