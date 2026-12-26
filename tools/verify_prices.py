@@ -1,15 +1,17 @@
-"""Verify the published site carries the end-of-day stock prices.
+"""Verify the published site carries the EOD stock prices and the precomputed Live Scanner scan.
 
-data/technical/prices.json must exist (an encrypted envelope, with a top-level
-built_at) and its built_at must not lag data/technical/meta.json's built_at by
-more than an hour: within one publish the page is built seconds after the
-prices, so a gap of over an hour means the stock prices were not published.
+data/technical/prices.json and data/technical/live-scan.json must exist as encrypted
+envelopes with a top-level built_at, and neither may lag meta.json's built_at by more than
+an hour: within one publish they are built seconds around the bundle, so a gap means the
+stock prices or the scan result were not published with the page.
 """
 from __future__ import annotations
 
 import json
 import sys
 from datetime import datetime, timedelta
+
+STALE = timedelta(hours=1)
 
 
 def ts(s: str):
@@ -19,27 +21,54 @@ def ts(s: str):
         return None
 
 
-def main() -> int:
+def sealed(path: str, plain_keys: tuple[str, ...]):
+    """-> (envelope, error)."""
     try:
-        env = json.load(open('data/technical/prices.json', encoding='utf-8'))
+        env = json.load(open(path, encoding='utf-8'))
     except FileNotFoundError:
-        print('::error::data/technical/prices.json is missing from the site repository')
-        return 1
+        return None, f'{path} is missing from the site repository'
+    except Exception as exc:
+        return None, f'{path} is not valid JSON: {exc}'
     if not isinstance(env, dict) or not env.get('built_at'):
-        print('::error::data/technical/prices.json is not a sealed envelope (no built_at)')
-        return 1
+        return None, f'{path} is not a sealed envelope (no built_at)'
+    if env.get('enc') is not True or not env.get('data') or any(k in env for k in plain_keys):
+        return None, f'{path} is NOT encrypted'
+    if env.get('iter', 0) < 100000:
+        return None, f'{path} uses too few key-stretching rounds'
+    return env, None
+
+
+def main() -> int:
+    problems: list[str] = []
+    prices, err = sealed('data/technical/prices.json', ('markets', 'series', 'recent'))
+    if err:
+        problems.append(err)
+    live, err = sealed('data/technical/live-scan.json', ('rows', 'lists', 'marketLatest'))
+    if err:
+        problems.append(err)
+
     try:
         meta = json.load(open('data/technical/meta.json', encoding='utf-8'))
     except FileNotFoundError:
-        print(f'prices.json present (built {env["built_at"]}); no meta.json to compare')
-        return 0
-    mb = meta.get('built_at')
-    pb = env['built_at']
-    t = ts(mb) - ts(pb) if (mb and pb) else timedelta(0)
-    if t > timedelta(hours=1):
-        print(f'::error::stock prices (built {pb}) lag the page (meta {mb}) by {t}')
+        meta = None
+    mb = meta.get('built_at') if isinstance(meta, dict) else None
+
+    labels = [('stock prices', prices), ('live scan report', live)]
+    for label, env in labels:
+        if not env:
+            continue
+        if mb:
+            t = ts(mb) - ts(env['built_at'])
+            if t is not None and t > STALE:
+                problems.append(f'{label} (built {env["built_at"]}) lag the page (meta {mb}) by {t}')
+        elif env is live:
+            problems.append('live-scan.json present but meta.json is missing')
+
+    if problems:
+        for p in problems:
+            print('::error::' + p)
         return 1
-    print(f'prices.json present (built {pb}); meta built_at {mb}')
+    print(f'prices.json built {prices["built_at"]}; live-scan.json built {live["built_at"]}; meta built_at {mb}')
     return 0
 
 

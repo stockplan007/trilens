@@ -4,16 +4,21 @@
 // own rule (the same rule and default inputs as its chart built-in indicator) runs on the
 // published daily prices, and only Entry / Exit / Target markers on a stock's newest candle are
 // listed. Older signals, open positions with no new trigger and Watch / Setup markers never
-// appear. The page watches for newly published EOD data and rescans by itself; "Scan now"
-// checks again on demand. US top 500 and India top 500 are stock-universe lists with no rule
-// of their own, so they are counted and shown as skipped, never as "no signals".
+// appear. The scan itself is computed once at publish time (pipeline/build_technical.py runs the
+// same engine over the fresh prices and writes the sealed data/technical/live-scan.json), so
+// opening this page loads that report instantly instead of scanning every watchlist again.
+// The page watches for newly published EOD data and reloads the new scan by itself; "Scan now"
+// checks again on demand. An older publish without live-scan.json falls back to a local scan.
+// US top 500 and India top 500 are stock-universe lists with no rule of their own, so they are
+// counted and shown as skipped, never as "no signals".
 import { h, icon, badge, fmt, sheet } from '../lib/dom.js';
 import { pageHead, chipGroup, dataTable } from '../lib/ui.js';
 import { loadBundle, resetBundle, notPublished, lockScreen } from '../lib/bundle.js';
 import { getJSON } from '../lib/data.js';
+import { decryptEnvelope } from '../lib/crypto.js';
 import { stockData } from '../chart/data/stocks.js';
 import { RULE_BY_ID, runNative } from '../lib/signal-rules/index.js';
-import { scanLive, SIGNAL_KINDS, eodSummary, staleMarkets, marketName } from '../lib/live-scan.js';
+import { scanLive, SIGNAL_KINDS, LIVE_SCAN_ENGINE, eodSummary, staleMarkets, marketName } from '../lib/live-scan.js';
 
 const PRICE_PATHS = ['data/technical/prices.json', 'data/technical/prices.local.json'];
 const TICK_MS = 60 * 1000; // look for newly published data once a minute while the page is visible
@@ -71,7 +76,7 @@ export async function render(ctx) {
     S = { watchlist: 'all', kind: 'all', search: '', report: null, scanning: false, queued: false, priceDrift: null };
     const scanIcon = icon('refresh');
     const scanLabel = h('span', null, 'Scan now');
-    const scanBtn = h('button', { type: 'button', class: 'btn primary', title: 'Check for newly published EOD data and rescan every watchlist now', onClick: () => { start(true).catch(() => {}); } }, scanIcon, scanLabel);
+    const scanBtn = h('button', { type: 'button', class: 'btn primary', title: 'Check for newly published EOD data and reload the published scan', onClick: () => { start(true).catch(() => {}); } }, scanIcon, scanLabel);
     const statusText = h('span', { class: 'small muted', role: 'status', 'aria-live': 'polite' }, 'Starting…');
     const metaBox = h('div', { class: 'row wrap', style: { gap: '8px', alignItems: 'center' } });
     const coverageText = h('p', { class: 'small muted', style: { margin: '10px 0 0' } });
@@ -272,6 +277,20 @@ export async function render(ctx) {
     return null;
   }
 
+  // The scan is computed once during the EOD publish (pipeline/build_technical.py runs the
+  // same engine over the fresh prices and writes data/technical/live-scan.json, encrypted).
+  // Use it when it matches the data on this page and the current engine version.
+  async function publishedReport(dataKey) {
+    const env = await getJSON('data/technical/live-scan.json', { fresh: true }).catch(() => null);
+    if (!env || !env.enc || !stockData.pass) return null;
+    try {
+      const rep = await decryptEnvelope(env, stockData.pass);
+      if (!rep || !Array.isArray(rep.rows) || !Array.isArray(rep.lists) || !rep.marketLatest) return null;
+      if (rep.dataKey !== dataKey || rep.engine !== LIVE_SCAN_ENGINE) return null;
+      return rep;
+    } catch { return null; }
+  }
+
   // Re-read prices only when the published build changed, and the bundle when meta.json moved on.
   async function syncSources() {
     const env = await freshPriceEnvelope();
@@ -348,6 +367,20 @@ export async function render(ctx) {
         paintAll();
         return;
       }
+      // The daily EOD publish already ran this exact scan on the fresh prices and shipped the
+      // sealed report as data/technical/live-scan.json. Show that instantly instead of
+      // re-downloading the price history and re-running every watchlist on this device.
+      const pre = await publishedReport(dataKey);
+      if (!still()) return;
+      if (pre) {
+        S.report = pre;
+        lastScan = { key: dataKey, report: pre };
+        const when = new Date(pre.at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setScanning(false, `Published scan ${when} · rescans automatically when new EOD data is published`);
+        paintAll();
+        return;
+      }
+      // Fallback for an older publish without live-scan.json: scan here on the device.
       const report = await scanLive({
         bundle,
         data: stockData.data,

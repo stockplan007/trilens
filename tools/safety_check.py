@@ -41,6 +41,19 @@ def check() -> list[str]:
             problems.append(f"{rel} is NOT encrypted")
         elif env.get("iter", 0) < 100000:
             problems.append(f"{rel} uses too few key-stretching rounds")
+    live = tech / "live-scan.json"
+    if live.is_file():
+        rel = live.relative_to(ROOT).as_posix()
+        try:
+            env = json.loads(live.read_text(encoding="utf-8"))
+        except Exception:
+            problems.append(f"{rel} is not valid JSON")
+        else:
+            if (not isinstance(env, dict) or env.get("enc") is not True or not env.get("data")
+                    or any(k in env for k in ("rows", "lists", "marketLatest"))):
+                problems.append(f"{rel} is NOT encrypted")
+            elif env.get("iter", 0) < 100000:
+                problems.append(f"{rel} uses too few key-stretching rounds")
     return problems
 
 

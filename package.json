@@ -1,0 +1,9 @@
+{
+  "name": "trilens",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests",
+    "live-scan": "node tools/live_scan_build.mjs"
+  }
+}

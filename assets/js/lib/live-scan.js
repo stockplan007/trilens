@@ -12,6 +12,13 @@ import { buildSignalLists } from '../chart/store/library.js';
 /** The three signal kinds a watchlist rule can trigger. */
 export const SIGNAL_KINDS = ['Entry', 'Exit', 'Target'];
 
+/**
+ * Version of the scan engine + signal rules. Bump this whenever scanLive, the catalog or any
+ * rule in signal-rules changes: a publish-time report (data/technical/live-scan.json) is only
+ * used when its engine matches, otherwise the page falls back to scanning on the device.
+ */
+export const LIVE_SCAN_ENGINE = 1;
+
 // The two automatic stock-universe lists carry no Entry/Exit/Target rule of their own. They are
 // counted as skipped and shown as such, never as "no signals".
 export const UNIVERSE_LISTS = [['US', 'US top 500'], ['IN', 'India top 500']];
@@ -300,6 +307,8 @@ export async function scanLive({ bundle, data, getBars, runRule, hasRule, prepar
 
   return {
     at: Date.now(),
+    engine: LIVE_SCAN_ENGINE,
+    dataKey: `${(bundle && bundle.built_at) || ''}|${(data && data.built_at) || ''}`,
     lists, listReports, skipped,
     rows, counts, failures, stale, marketLatest,
     markets: idx.markets,

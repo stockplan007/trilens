@@ -2342,6 +2342,52 @@ def write_prices(out_dir: Path, prices: dict, password: str, today: date | None 
             "total_mb": sum(p.stat().st_size for p in pdir.glob("*.json")) / 1048576}
 
 
+def build_live_scan(out_dir: Path, password: str, built_at: str) -> dict | None:
+    """Precompute the Live Signal Scanner report from the just-built bundle + prices, using the
+    site's own JS scan engine (tools/live_scan_build.mjs). It is written encrypted as
+    live-scan.json next to prices.json, so opening the Live Signal Scanner only loads this
+    report instead of downloading the price history and scanning every watchlist again.
+    Returns the report, or None when Node.js is missing or the scan failed."""
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    script = ROOT / "tools" / "live_scan_build.mjs"
+    target = out_dir / "live-scan.json"
+    if not node or not script.exists():
+        note("Live scan skipped: Node.js or tools/live_scan_build.mjs is missing (the page will scan in the browser)")
+        return None
+    try:
+        target.unlink()  # never leave a report from an older build next to new prices
+    except FileNotFoundError:
+        pass
+    req = {"root": str(out_dir.resolve()), "password": password}
+    try:
+        r = subprocess.run([node, str(script)], input=json.dumps(req), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", cwd=str(ROOT), timeout=1800,
+                           env={**os.environ, "NODE_NO_WARNINGS": "1"})
+    except Exception as exc:  # noqa: BLE001
+        note(f"Live scan failed to run: {exc}")
+        return None
+    if r.returncode != 0:
+        lines = ((r.stderr or "") + "\n" + (r.stdout or "")).strip().splitlines()
+        note("Live scan failed: " + (lines[-1] if lines else f"exit {r.returncode}"))
+        return None
+    try:
+        report = json.loads(r.stdout)
+    except Exception as exc:  # noqa: BLE001
+        note(f"Live scan returned unreadable output: {exc}")
+        return None
+    report["built_at"] = built_at
+    target.write_text(json.dumps(encrypt(report, password), separators=(",", ":")), encoding="utf-8")
+    ml = report.get("marketLatest") or {}
+    latest = ", ".join(f"{k} {v}" for k, v in ml.items() if v)
+    print(f"  Live scan         {len(report.get('rows') or [])} live signal(s) from {report.get('symbolsScanned', 0)} stocks,"
+          f" {report.get('listsScanned', 0)}/{report.get('listsTotal', 0)} watchlists scanned"
+          + (f" (latest EOD {latest})" if latest else ""))
+    return report
+
+
 # ------------------------------------------------------------------ encryption
 def encrypt(obj: dict, password: str) -> dict:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -2478,6 +2524,10 @@ def main(argv=None) -> int:
               f" {r['written']} new or changed, {r['kept']} unchanged, {r['removed']} removed.")
     elif prices:
         print("  Stock prices were read but not written: no password set (config/local.json).")
+    if prices and pw:
+        live = build_live_scan(out_dir, pw, bundle["built_at"])
+        if not live and os.environ.get("TRILENS_REQUIRE_LIVE_SCAN"):
+            raise SystemExit("the Live Signal Scanner report (live-scan.json) could not be built")
     meta["stock_markets"] = sorted(prices["markets"]) if prices else []
     (out_dir / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
 
