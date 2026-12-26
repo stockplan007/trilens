@@ -28,8 +28,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Require the stock prices
-        run: |
-          test -f data/technical/prices.json || { echo "::error::data/technical/prices.json is missing from the site repository - the Live Signal Scanner and the charts need it"; exit 1; }
+        run: python3 tools/verify_prices.py
 
       - name: Assemble the site
         run: |
