@@ -13,10 +13,12 @@
 // counted and shown as skipped, never as "no signals".
 import { h, icon, badge, fmt, sheet } from '../lib/dom.js';
 import { pageHead, chipGroup, dataTable } from '../lib/ui.js';
+import { store } from '../lib/store.js';
 import { loadBundle, resetBundle, notPublished, lockScreen } from '../lib/bundle.js';
 import { getJSON } from '../lib/data.js';
 import { decryptEnvelope } from '../lib/crypto.js';
 import { stockData } from '../chart/data/stocks.js';
+import { setCell, workspace } from '../chart/store/workspace.js';
 import { RULE_BY_ID, runNative } from '../lib/signal-rules/index.js';
 import { scanLive, SIGNAL_KINDS, LIVE_SCAN_ENGINE, eodSummary, staleMarkets, marketName } from '../lib/live-scan.js';
 
@@ -37,6 +39,14 @@ export function cleanup() {
 }
 
 const priceText = (r) => (r.market === 'IN' ? fmt.money(r.price, 'INR') : r.market === 'US' ? fmt.money(r.price, 'USD') : fmt.num(r.price, 2));
+
+// Open a signal's stock directly in the chart, the same way the Watch Lists page does.
+function openInChart(r) {
+  store.set('wlLastOpen', r.symbol);
+  if (r.watchlist) store.set('wlCurrentList', r.watchlist);
+  setCell(workspace.get().active, { symbol: r.symbol });
+  location.hash = '#/';
+}
 
 export async function render(ctx) {
   ctx.setTitle('Live Signal Scanner');
@@ -241,7 +251,10 @@ export async function render(ctx) {
     const cols = [
       { label: 'Signal Date', nw: true, render: (r) => r.date },
       { label: 'Watchlist', render: (r) => r.watchlist },
-      { label: 'Stock', nw: true, render: (r) => r.symbol },
+      { label: 'Stock', nw: true, render: (r) => h('button', {
+        type: 'button', class: 'cell-btn', title: `Open ${r.symbol} in the chart`,
+        'aria-label': `Open ${r.symbol} in the chart`, onClick: () => openInChart(r),
+      }, r.symbol) },
       { label: 'Signal (Entry/Exit/Target)', nw: true, render: (r) => h('span', { title: r.text || r.kind }, badge(r.kind, KIND_BADGE[r.kind] || '')) },
       { label: 'Price', align: 'r', nw: true, render: (r) => priceText(r) },
     ];
