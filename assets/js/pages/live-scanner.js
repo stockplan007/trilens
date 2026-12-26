@@ -19,6 +19,7 @@ import { getJSON } from '../lib/data.js';
 import { decryptEnvelope } from '../lib/crypto.js';
 import { stockData } from '../chart/data/stocks.js';
 import { setCell, workspace } from '../chart/store/workspace.js';
+import { TF } from '../chart/data/timeframes.js';
 import { RULE_BY_ID, runNative } from '../lib/signal-rules/index.js';
 import { scanLive, SIGNAL_KINDS, LIVE_SCAN_ENGINE, eodSummary, staleMarkets, marketName } from '../lib/live-scan.js';
 
@@ -41,10 +42,16 @@ export function cleanup() {
 const priceText = (r) => (r.market === 'IN' ? fmt.money(r.price, 'INR') : r.market === 'US' ? fmt.money(r.price, 'USD') : fmt.num(r.price, 2));
 
 // Open a signal's stock directly in the chart, the same way the Watch Lists page does.
+// Stock prices are end-of-day only, so an intraday chart timeframe is switched to 1D;
+// otherwise the chart would stay empty on that stock.
 function openInChart(r) {
   store.set('wlLastOpen', r.symbol);
   if (r.watchlist) store.set('wlCurrentList', r.watchlist);
-  setCell(workspace.get().active, { symbol: r.symbol });
+  const ws = workspace.get();
+  const cur = ws.cells[ws.active] || ws.cells[0] || {};
+  const patch = { symbol: r.symbol };
+  if (!TF[cur.tf] || !TF[cur.tf].calendar) patch.tf = '1D';
+  setCell(ws.active, patch);
   location.hash = '#/';
 }
 
