@@ -64,7 +64,7 @@ export async function render(ctx) {
 
   // ---------------------------------------------------------------- scan UI
   function buildScanner() {
-    S = { watchlist: 'all', kind: 'all', search: '', report: null, scanning: false, queued: false };
+    S = { watchlist: 'all', kind: 'all', search: '', report: null, scanning: false, queued: false, priceDrift: null };
     const scanIcon = icon('refresh');
     const scanLabel = h('span', null, 'Scan now');
     const scanBtn = h('button', { type: 'button', class: 'btn primary', title: 'Check for newly published EOD data and rescan every watchlist now', onClick: () => { start(true).catch(() => {}); } }, scanIcon, scanLabel);
@@ -145,8 +145,11 @@ export async function render(ctx) {
   function paintWarnings() {
     if (!ui) return;
     const rep = S.report;
-    if (!rep) { ui.warnBox.replaceChildren(); return; }
     const out = [];
+    if (S.priceDrift) {
+      out.push(warnBanner('The published page is newer than the stock prices.', S.priceDrift.message));
+    }
+    if (!rep) { ui.warnBox.replaceChildren(...out); return; }
     for (const m of staleMarkets(rep.marketLatest, Date.now(), STALE_DAYS)) {
       out.push(warnBanner(`${marketName(m.market)} prices look stale.`,
         `The newest completed EOD candle is ${m.date}, ${m.days} days ago. Signals are checked against that candle only; run PUBLISH.bat on your PC after the next scan to bring in newer prices.`));
@@ -249,6 +252,18 @@ export async function render(ctx) {
     return null;
   }
 
+  // The published page (meta.json) can be newer than the published stock prices; that means
+  // this scanner still runs against the older price data. Reported as an explicit warning.
+  async function priceDrift() {
+    try {
+      const meta = await getJSON('data/technical/meta.json', { fresh: true }).catch(() => null);
+      if (!meta || !meta.built_at) return null;
+      const b = (stockData.data && stockData.data.built_at) || '';
+      if (b && meta.built_at > b) return { message: `meta.json was published at ${meta.built_at} but the stock prices were last published at ${b}; the scan runs against the older price data. Run the publish that brings prices.json (PUBLISH.bat on your PC or the cloud publish workflow) to see the newest EOD candles.` };
+    } catch { }
+    return null;
+  }
+
   // Re-read prices only when the published build changed, and the bundle when meta.json moved on.
   async function syncSources() {
     const env = await freshPriceEnvelope();
@@ -314,6 +329,7 @@ export async function render(ctx) {
         return;
       }
       if (sync.state === 'error') { setScanning(false, 'Stock prices could not be opened'); showMessage('Could not open the stock prices', sync.message); return; }
+      try { const d = await priceDrift(); if (d) S.priceDrift = d; } catch { }
       const report = await scanLive({
         bundle,
         data: stockData.data,
