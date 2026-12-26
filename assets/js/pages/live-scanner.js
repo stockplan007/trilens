@@ -20,6 +20,10 @@ const TICK_MS = 60 * 1000; // look for newly published data once a minute while 
 const STALE_DAYS = 4;      // a weekend or short holiday gap is normal; older is flagged stale
 const KIND_BADGE = { Entry: 'gain', Exit: 'loss', Target: 'accent' };
 
+// Last completed scan, keyed by the published data version (bundle built_at + prices built_at).
+// Reused when the page is opened again with unchanged data, so it does not rescan every time.
+let lastScan = null;
+
 // Live page instances. The router calls cleanup() before it swaps the view, at which point the
 // previous page's root is still in the document and a same-page re-render's root is not.
 const instances = new Set();
@@ -334,6 +338,16 @@ export async function render(ctx) {
       }
       if (sync.state === 'error') { setScanning(false, 'Stock prices could not be opened'); showMessage('Could not open the stock prices', sync.message); return; }
       try { const d = await priceDrift(); if (d) S.priceDrift = d; } catch { }
+      // Reuse the last scan when the published data (bundle + prices built_at) is unchanged;
+      // only a new publish or an explicit "Scan now" rescans.
+      const dataKey = `${(bundle && bundle.built_at) || ''}|${(stockData.data && stockData.data.built_at) || ''}`;
+      if (!manual && lastScan && lastScan.key === dataKey) {
+        S.report = lastScan.report;
+        const when = new Date(lastScan.report.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setScanning(false, `Last scanned ${when} · data unchanged, rescans automatically when new EOD data is published`);
+        paintAll();
+        return;
+      }
       const report = await scanLive({
         bundle,
         data: stockData.data,
@@ -347,6 +361,7 @@ export async function render(ctx) {
       });
       if (!report || !still()) return;
       S.report = report;
+      lastScan = { key: dataKey, report };
       const when = new Date(report.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       setScanning(false, `Last scanned ${when} · rescans automatically when new EOD data is published`);
       paintAll();
